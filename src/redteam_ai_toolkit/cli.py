@@ -398,6 +398,7 @@ def build_parser() -> argparse.ArgumentParser:
     sweep.add_argument("--definition", type=Path, required=True, help="The sweep definition (TOML).")
     sweep.add_argument("--node", default="", help="Execution node ID; omit to run on this host.")
     sweep.add_argument("--plan", action="store_true", help="Print the blocks the sweep would scan and run nothing.")
+    sweep.add_argument("--check-manifest", type=Path, help="Import existing host and configuration check reports.")
     sweep.add_argument("--render", metavar="SWEEP_ID", default="",
                        help="Print a finished sweep's report again with today's known-state list, and run nothing.")
 
@@ -675,7 +676,7 @@ def run_sweep(args: argparse.Namespace) -> int:
     if args.render:
         print(sweep.rerender(args.workspace, args.render, definition.known), end="")
         return 0
-    record = sweep.Sweep(args.workspace, definition, args.node).execute()
+    record = sweep.Sweep(args.workspace, definition, args.node, check_manifest=args.check_manifest).execute()
     print(json.dumps({key: record[key] for key in ("id", "status", "counts", "failed")}))
     print(f"Report: {args.workspace / sweep.SWEEPS / record['id'] / 'report.md'}")
     return 1 if record["failed"] else 0

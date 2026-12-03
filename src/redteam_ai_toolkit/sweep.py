@@ -28,6 +28,7 @@ from redteam_ai_toolkit import scope
 from redteam_ai_toolkit.adapters.base import counted, parse_xml
 from redteam_ai_toolkit.adapters.web import NUCLEI_MAX_SECONDS, NUCLEI_SECONDS
 from redteam_ai_toolkit.audit import AuditEvent
+from redteam_ai_toolkit.host_checks import load_checks, report_lines
 from redteam_ai_toolkit.live_tools import LiveTools
 from redteam_ai_toolkit.models import Engagement, EnvironmentProfile
 from redteam_ai_toolkit.storage import (_lock_file, _unlock_file, atomic_json, load_engagement, save_engagement,
@@ -560,6 +561,8 @@ def render_report(snapshot: dict[str, Any], difference: dict[str, Any], known: K
                              f"{counted(len(items), 'finding')}")
                 lines += [f"  - {_finding(item)}" for item in items]
         lines += ["", "</details>", ""]
+    if "host_checks" in snapshot:
+        lines.extend(report_lines(snapshot["host_checks"]))
     failed = snapshot.get("failed", [])
     lines += [f"## Runs that did not complete ({len(failed)})", ""]
     lines += [f"- {item['tool']} {item['target']}: {item['status']}, {item['error']}" for item in failed] or ["None."]
@@ -602,6 +605,7 @@ class Sweep:
     definition: Definition
     node_id: str = ""
     say: Callable[[str], None] = print
+    check_manifest: Path | None = None
     runs: LiveTools = field(init=False)
 
     def __post_init__(self) -> None:
@@ -692,6 +696,8 @@ class Sweep:
             if note(job, key):
                 snapshot["findings"] += _nuclei_findings(self.runs.directory / job["id"] / "nuclei.jsonl", key)
         self.say(f"{counted(len(endpoints), 'web endpoint')} checked")
+        if self.check_manifest is not None:
+            snapshot["host_checks"] = load_checks(self.check_manifest, moment)
         difference = compare(previous_snapshot(self.workspace, sweep_id), snapshot)
         atomic_json(directory / "snapshot.json", snapshot)
         atomic_json(directory / "diff.json", difference)

@@ -206,6 +206,20 @@ def test_a_sweep_never_hands_an_excluded_address_to_a_tool(tmp_path, fakes):
     assert assets == {"192.0.2.2"}
 
 
+def test_sweep_keeps_host_check_evidence_for_rerender(tmp_path, fakes):
+    workspace = tmp_path / "engagement"
+    manifest = tmp_path / "checks.toml"
+    manifest.write_text('[[check]]\nasset = "node"\ntool = "conftest"\nreport = "policy.json"\n', encoding="utf-8")
+    report = tmp_path / "policy.json"
+    moment = datetime(2026, 12, 3, tzinfo=timezone.utc)
+    report.write_text(json.dumps({"captured_at": moment.isoformat(),
+                                  "data": [{"successes": 1, "warnings": [{"msg": "Review gateway policy"}]}]}),
+                      encoding="utf-8")
+    record = sweep.Sweep(workspace, definition(tmp_path), say=lambda text: None, check_manifest=manifest).execute(moment)
+    report.unlink()
+    assert "Review gateway policy" in sweep.rerender(workspace, record["id"], sweep.KnownList())
+
+
 def test_the_sweep_runs_each_tool_with_its_light_options(tmp_path, fakes):
     fakes.answer(HOSTS, cert="AA" * 32, nuclei=[])
     sweep.Sweep(tmp_path / "engagement", definition(tmp_path), say=lambda text: None).execute()
