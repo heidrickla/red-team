@@ -1,0 +1,29 @@
+# The gates a change to red-team lands under: `ship land` runs each on the staged tree before the commit.
+# They are the CI workflow's own steps (.github/workflows/ci.yml) plus the vendored airgap-theme check.
+# Python runs from $HOME/venvs/red-team (hypothesis, ruff and pytest at the versions CI installs).
+
+[[gate]]
+name = "ruff"
+command = ["sh", "-c", "\"$HOME/venvs/red-team/bin/python\" -m ruff check src tests scripts"]
+
+# Without XDG_RUNTIME_DIR the executor runs steps in a process group, as on a CI runner: an agent
+# sandbox mounts the cgroup tree read-only, so the systemd-scope boundary could not stop its steps.
+[[gate]]
+name = "pytest"
+command = ["sh", "-c", "unset XDG_RUNTIME_DIR; \"$HOME/venvs/red-team/bin/python\" -m pytest -q -p no:cacheprovider"]
+env = { PYTHONPATH = "src" }
+
+[[gate]]
+name = "catalog-fixtures"
+command = ["sh", "-c", "\"$HOME/venvs/red-team/bin/python\" ui/scripts/catalog_fixtures.py --check"]
+env = { PYTHONPATH = "src" }
+
+# Lint, tests and build of the console; the built UI is committed, so a build that changes it is stale.
+[[gate]]
+name = "ui"
+command = ["sh", "-c", "cd ui && npm ci --no-audit --no-fund --silent && npm run lint && npm run test && npm run build && git diff --exit-code -- ../src/redteam_ai_toolkit/static/dist"]
+
+# ui/src/airgap-theme is airgap-theme vendored byte for byte; theme-sync is built in that repository (THEME_SYNC names it).
+[[gate]]
+name = "theme-sync"
+command = ["sh", "-c", "\"${THEME_SYNC:-$HOME/PersonalProjects/airgap-theme/target/release/theme-sync}\" check ui/src/airgap-theme"]

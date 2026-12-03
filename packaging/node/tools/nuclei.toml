@@ -1,0 +1,11 @@
+[tool]
+name = "nuclei"
+binary = "nuclei"
+version = "3.11.1"
+install = "github-release"
+url = "https://github.com/projectdiscovery/nuclei/releases/download/v3.11.1/nuclei_3.11.1_linux_amd64.zip"
+sha256 = "ea63d4ae232808cd7c6bc00d0142428e231fab59dae01042246097d195835ab6"
+image = ""
+version_args = ["-version"]
+signature = "Nuclei Engine Version: v?3\\.11\\.1"
+data = ["nuclei-templates v10.5.1 under /opt/redteam/data/nuclei-templates (https://github.com/projectdiscovery/nuclei-templates/archive/refs/tags/v10.5.1.tar.gz, sha256 30fe1cfaced4635f886e4a2673641bba86998dceec28e468274524e789aa56eb)"]

@@ -1,0 +1,444 @@
+{
+ "clientProblem1": [
+  {
+   "id": "engine_problem",
+   "severity": "WARN",
+   "finding": "No engine or GOST support via engine with your /opt/redteam/tools/testssl/3.2.5/testssl.sh-3.2.5/bin/openssl.Linux.x86_64"
+  }
+ ],
+ "clientProblem2": [
+  {
+   "id": "cmdline_ip-target",
+   "severity": "WARN",
+   "finding": "Target is not a server name: results may be completely wrong, at minimum trust may show false results."
+  }
+ ],
+ "Invocation": "testssl.sh --jsonfile-pretty testssl.json --quiet --color 0 --warnings batch --connect-timeout 10 --openssl-timeout 10 --nodns none --protocols --server-defaults --cipher-per-proto --vulnerable 192.0.2.10:443",
+ "at": "lab-node-01:/opt/redteam/tools/testssl/3.2.5/testssl.sh-3.2.5/bin/openssl.Linux.x86_64",
+ "version": "3.2.5 ",
+ "openssl": "OpenSSL 1.0.2-bad from Fri Mar 28 16:54:51 2025",
+ "startTime": "1794053697",
+ "scanResult": [
+  {
+   "targetHost": "192.0.2.10",
+   "ip": "192.0.2.10",
+   "port": "443",
+   "rDNS": "(instructed to skip DNS queries)",
+   "service": "HTTP",
+   "pretest": [
+    {
+     "id": "pre_128cipher",
+     "severity": "INFO",
+     "finding": "No 128 cipher limit bug"
+    }
+   ],
+   "protocols": [
+    {
+     "id": "SSLv2",
+     "severity": "OK",
+     "finding": "not offered"
+    },
+    {
+     "id": "SSLv3",
+     "severity": "OK",
+     "finding": "not offered"
+    },
+    {
+     "id": "TLS1",
+     "severity": "INFO",
+     "finding": "not offered"
+    },
+    {
+     "id": "TLS1_1",
+     "severity": "INFO",
+     "finding": "not offered"
+    },
+    {
+     "id": "TLS1_2",
+     "severity": "OK",
+     "finding": "offered"
+    },
+    {
+     "id": "TLS1_3",
+     "severity": "OK",
+     "finding": "offered with final"
+    },
+    {
+     "id": "NPN",
+     "severity": "INFO",
+     "finding": "not offered"
+    },
+    {
+     "id": "ALPN",
+     "severity": "INFO",
+     "finding": "http/1.1"
+    }
+   ],
+   "grease": [],
+   "ciphers": [],
+   "serverPreferences": [],
+   "fs": [],
+   "serverDefaults": [
+    {
+     "id": "TLS_extensions",
+     "severity": "INFO",
+     "finding": "'max fragment length/#1' 'supported_groups/#10' 'EC point formats/#11' 'application layer protocol negotiation/#16' 'encrypt-then-mac/#22' 'extended master secret/#23' 'session ticket/#35' 'supported versions/#43' 'key share/#51' 'renegotiation info/#65281'"
+    },
+    {
+     "id": "TLS_session_ticket",
+     "severity": "INFO",
+     "finding": "valid for 300 seconds only (<daily)"
+    },
+    {
+     "id": "SSL_sessionID_support",
+     "severity": "INFO",
+     "finding": "yes"
+    },
+    {
+     "id": "sessionresumption_ticket",
+     "severity": "INFO",
+     "finding": "supported"
+    },
+    {
+     "id": "sessionresumption_ID",
+     "severity": "INFO",
+     "finding": "not supported"
+    },
+    {
+     "id": "TLS_timestamp",
+     "severity": "INFO",
+     "finding": "random"
+    },
+    {
+     "id": "certificate_compression",
+     "severity": "INFO",
+     "finding": "none"
+    },
+    {
+     "id": "clientAuth",
+     "severity": "INFO",
+     "finding": "none"
+    },
+    {
+     "id": "cert_numbers",
+     "severity": "INFO",
+     "finding": "1"
+    },
+    {
+     "id": "cert_signatureAlgorithm",
+     "severity": "OK",
+     "finding": "SHA256 with RSA"
+    },
+    {
+     "id": "cert_keySize",
+     "severity": "INFO",
+     "finding": "RSA 2048 bits (exponent is 65537)"
+    },
+    {
+     "id": "cert_keyUsage",
+     "severity": "INFO",
+     "finding": "No server key usage information"
+    },
+    {
+     "id": "cert_extKeyUsage",
+     "severity": "INFO",
+     "finding": "No server extended key usage information"
+    },
+    {
+     "id": "cert_serialNumber",
+     "severity": "INFO",
+     "finding": "0D00891BC8FD413FADA6F021E1BF2CD5B96E8846"
+    },
+    {
+     "id": "cert_serialNumberLen",
+     "severity": "INFO",
+     "finding": "20"
+    },
+    {
+     "id": "cert_fingerprintSHA1",
+     "severity": "INFO",
+     "finding": "E4A7D910112DEC541099C1CBD3C92FD72333D0B7"
+    },
+    {
+     "id": "cert_fingerprintSHA256",
+     "severity": "INFO",
+     "finding": "17BD7D6C71EDFEE68AE2D9E412B2061CCFDD8A74C5204AD913197F2C35260B4D"
+    },
+    {
+     "id": "cert_commonName",
+     "severity": "OK",
+     "finding": "target.example.com"
+    },
+    {
+     "id": "cert_commonName_wo_SNI",
+     "severity": "INFO",
+     "finding": "target.example.com"
+    },
+    {
+     "id": "cert_subjectAltName",
+     "severity": "HIGH",
+     "finding": "No SAN, browsers are complaining"
+    },
+    {
+     "id": "cert_trust",
+     "severity": "HIGH",
+     "finding": "certificate does not match supplied URI"
+    },
+    {
+     "id": "cert_chain_of_trust",
+     "severity": "CRITICAL",
+     "finding": "failed (self signed)."
+    },
+    {
+     "id": "cert_certificatePolicies_EV",
+     "severity": "INFO",
+     "finding": "no"
+    },
+    {
+     "id": "cert_expirationStatus",
+     "severity": "HIGH",
+     "finding": "expires < 30 days (29)"
+    },
+    {
+     "id": "cert_notBefore",
+     "severity": "INFO",
+     "finding": "2026-11-07 11:12"
+    },
+    {
+     "id": "cert_notAfter",
+     "severity": "HIGH",
+     "finding": "2026-12-07 11:12"
+    },
+    {
+     "id": "cert_extlifeSpan",
+     "severity": "OK",
+     "finding": "certificate has no extended life time according to browser forum"
+    },
+    {
+     "id": "cert_eTLS",
+     "severity": "INFO",
+     "finding": "not present"
+    },
+    {
+     "id": "cert_crlDistributionPoints",
+     "severity": "INFO",
+     "finding": "--"
+    },
+    {
+     "id": "cert_ocspURL",
+     "severity": "INFO",
+     "finding": "--"
+    },
+    {
+     "id": "cert_revocation",
+     "severity": "HIGH",
+     "finding": "Neither CRL nor OCSP URI provided"
+    },
+    {
+     "id": "OCSP_stapling",
+     "severity": "INFO",
+     "finding": "not offered"
+    },
+    {
+     "id": "cert_mustStapleExtension",
+     "severity": "INFO",
+     "finding": "--"
+    },
+    {
+     "id": "DNS_CAArecord",
+     "severity": "INFO",
+     "finding": "check skipped as instructed"
+    },
+    {
+     "id": "certificate_transparency",
+     "severity": "INFO",
+     "finding": "--"
+    },
+    {
+     "id": "certs_countServer",
+     "severity": "INFO",
+     "finding": "1"
+    },
+    {
+     "id": "certs_list_ordering_problem",
+     "severity": "INFO",
+     "finding": "no"
+    },
+    {
+     "id": "cert_caIssuers",
+     "severity": "INFO",
+     "finding": "target.example.com"
+    },
+    {
+     "id": "intermediate_cert_badOCSP",
+     "severity": "OK",
+     "finding": "intermediate certificate(s) is/are ok"
+    }
+   ],
+   "vulnerabilities": [
+    {
+     "id": "heartbleed",
+     "severity": "OK",
+     "cve": "CVE-2014-0160",
+     "cwe": "CWE-119",
+     "finding": "not vulnerable, no heartbeat extension"
+    },
+    {
+     "id": "CCS",
+     "severity": "OK",
+     "cve": "CVE-2014-0224",
+     "cwe": "CWE-310",
+     "finding": "not vulnerable"
+    },
+    {
+     "id": "ticketbleed",
+     "severity": "OK",
+     "cve": "CVE-2016-9244",
+     "cwe": "CWE-200",
+     "finding": "not vulnerable"
+    },
+    {
+     "id": "ROBOT",
+     "severity": "OK",
+     "cve": "CVE-2017-17382 CVE-2017-17427 CVE-2017-17428 CVE-2017-13098 CVE-2017-1000385 CVE-2017-13099 CVE-2016-6883 CVE-2012-5081 CVE-2017-6168",
+     "cwe": "CWE-203",
+     "finding": "not vulnerable"
+    },
+    {
+     "id": "secure_renego",
+     "severity": "OK",
+     "cwe": "CWE-310",
+     "finding": "supported"
+    },
+    {
+     "id": "secure_client_renego",
+     "severity": "OK",
+     "cve": "CVE-2011-1473",
+     "cwe": "CWE-310",
+     "finding": "not vulnerable"
+    },
+    {
+     "id": "CRIME_TLS",
+     "severity": "OK",
+     "cve": "CVE-2012-4929",
+     "cwe": "CWE-310",
+     "finding": "not vulnerable"
+    },
+    {
+     "id": "BREACH",
+     "severity": "MEDIUM",
+     "cve": "CVE-2013-3587",
+     "cwe": "CWE-310",
+     "finding": "potentially VULNERABLE, gzip HTTP compression detected  - only supplied '/' tested"
+    },
+    {
+     "id": "POODLE_SSL",
+     "severity": "OK",
+     "cve": "CVE-2014-3566",
+     "cwe": "CWE-310",
+     "finding": "not vulnerable, no SSLv3"
+    },
+    {
+     "id": "fallback_SCSV",
+     "severity": "OK",
+     "finding": "no protocol below TLS 1.2 offered"
+    },
+    {
+     "id": "SWEET32",
+     "severity": "OK",
+     "cve": "CVE-2016-2183 CVE-2016-6329",
+     "cwe": "CWE-327",
+     "finding": "not vulnerable"
+    },
+    {
+     "id": "FREAK",
+     "severity": "OK",
+     "cve": "CVE-2015-0204",
+     "cwe": "CWE-310",
+     "finding": "not vulnerable"
+    },
+    {
+     "id": "DROWN",
+     "severity": "OK",
+     "cve": "CVE-2016-0800 CVE-2016-0703",
+     "cwe": "CWE-310",
+     "finding": "not vulnerable on this host and port"
+    },
+    {
+     "id": "DROWN_hint",
+     "severity": "INFO",
+     "cve": "CVE-2016-0800 CVE-2016-0703",
+     "cwe": "CWE-310",
+     "finding": "Make sure you don't use this certificate elsewhere with SSLv2 enabled services, see https://search.censys.io/search?resource=hosts&virtual_hosts=INCLUDE&q=17BD7D6C71EDFEE68AE2D9E412B2061CCFDD8A74C5204AD913197F2C35260B4D"
+    },
+    {
+     "id": "LOGJAM",
+     "severity": "OK",
+     "cve": "CVE-2015-4000",
+     "cwe": "CWE-310",
+     "finding": "not vulnerable, no DH EXPORT ciphers,"
+    },
+    {
+     "id": "LOGJAM-common_primes",
+     "severity": "OK",
+     "cve": "CVE-2015-4000",
+     "cwe": "CWE-310",
+     "finding": "no DH key with <= TLS 1.2"
+    },
+    {
+     "id": "BEAST",
+     "severity": "OK",
+     "cve": "CVE-2011-3389",
+     "cwe": "CWE-20",
+     "finding": "not vulnerable, no SSL3 or TLS1"
+    },
+    {
+     "id": "LUCKY13",
+     "severity": "LOW",
+     "cve": "CVE-2013-0169",
+     "cwe": "CWE-310",
+     "finding": "potentially vulnerable, uses obsolete TLS CBC ciphers"
+    },
+    {
+     "id": "winshock",
+     "severity": "OK",
+     "cve": "CVE-2014-6321",
+     "cwe": "CWE-94",
+     "finding": "not vulnerable"
+    },
+    {
+     "id": "RC4",
+     "severity": "OK",
+     "cve": "CVE-2013-2566 CVE-2015-2808",
+     "cwe": "CWE-310",
+     "finding": "not vulnerable"
+    }
+   ],
+   "cipherTests": [
+    {
+     "id": "cipher-tls1_2_xc030",
+     "severity": "OK",
+     "finding": "TLSv1.2   xc030   ECDHE-RSA-AES256-GCM-SHA384       ECDH 256   AESGCM      256      TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+    },
+    {
+     "id": "cipher-tls1_2_xc028",
+     "severity": "LOW",
+     "finding": "TLSv1.2   xc028   ECDHE-RSA-AES256-SHA384           ECDH 256   AES         256      TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384"
+    },
+    {
+     "id": "cipher-tls1_2_xc014",
+     "severity": "LOW",
+     "finding": "TLSv1.2   xc014   ECDHE-RSA-AES256-SHA              ECDH 256   AES         256      TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA"
+    },
+    {
+     "id": "cipher-tls1_2_xcca8",
+     "severity": "OK",
+     "finding": "TLSv1.2   xcca8   ECDHE-RSA-CHACHA20-POLY1305       ECDH 253   ChaCha20    256      TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+    }
+   ],
+   "browserSimulations": [],
+   "rating": []
+  }
+ ],
+ "scanTime": 37
+}

@@ -1,0 +1,10 @@
+# First Sunday of each month at 05:00, the node's local time.
+[Unit]
+Description=Monthly red team sweep
+
+[Timer]
+OnCalendar=Sun *-*-01..07 05:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

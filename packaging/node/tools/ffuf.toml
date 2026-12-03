@@ -1,0 +1,11 @@
+[tool]
+name = "ffuf"
+binary = "ffuf"
+version = "2.3.0"
+install = "github-release"
+url = "https://github.com/ffuf/ffuf/releases/download/v2.3.0/ffuf_2.3.0_linux_amd64.tar.gz"
+sha256 = "b2a3c725fcb9da175159682f54d6e9149f2905b00d84d155e7efc5d599975ceb"
+image = ""
+version_args = ["-V"]
+signature = "ffuf version: 2\\.3\\.0"
+data = ["seclists 2026.2 under /opt/redteam/data/seclists (https://github.com/danielmiessler/SecLists/archive/refs/tags/2026.2.tar.gz, sha256 696d872f543bbbcdcbed64f1dd73671167b2d0281c074121cf63f3dd6ace386d), used file Discovery/Web-Content/common.txt"]

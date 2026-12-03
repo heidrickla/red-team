@@ -1,0 +1,16 @@
+{
+  "name": "Status Island",
+  "slug": "status-island",
+  "category": "Navigation",
+  "library": "Kokonut UI",
+  "author": "kokonutd",
+  "upstreamRepo": "https://github.com/kokonut-labs/kokonutui",
+  "upstreamPath": "components/kokonutui/status-island.tsx",
+  "upstreamDemoPath": "content/docs/navigation/status-island.mdx",
+  "upstreamCommit": "4d497b7b03f02ffd07225e638c0b9ace3f892dbb",
+  "license": "MIT",
+  "licenseFile": "LICENSES/kokonutui.txt",
+  "twentyFirstUrl": "https://21st.dev/@kokonutd/components/kokonut-status-island",
+  "frame": "center",
+  "changes": []
+}

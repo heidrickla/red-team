@@ -1,0 +1,18 @@
+# A monthly sweep, as a user unit of the node's run user (loginctl enable-linger <user>).
+# Install steps: README.md, "Recurring sweeps". The definition is your own; contrib/sweep/ holds an example.
+[Unit]
+Description=Red team sweep: light scan of every range in the definition, compared with last month
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+# The node's pinned tools come first, so the console host runs exactly the programs check-node verifies.
+Environment=PATH=/opt/redteam/bin:/usr/local/bin:/usr/bin:/bin
+# Each block's progress line reaches the journal as it is printed, not when the sweep ends.
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/redteam/console/venv/bin/redteam-ai sweep /opt/redteam/engagements/sweep --definition /opt/redteam/sweep/definition.toml
+Nice=10
+IOSchedulingClass=idle
+# About four minutes of nuclei per web endpoint, so a sweep of a large network runs for hours.
+TimeoutStartSec=36h

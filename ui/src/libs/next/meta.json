@@ -1,0 +1,6 @@
+{
+  "library": "none (ui-gallery stand-in)",
+  "note": "image.tsx and link.tsx replace next/image and next/link with plain img and a elements for Kokonut UI's Smooth Drawer demo. They are the ui-gallery's own files, not upstream code.",
+  "source": "the ui-gallery project, src/libs/next",
+  "files": ["image.tsx", "link.tsx"]
+}

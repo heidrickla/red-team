@@ -1,0 +1,11 @@
+[tool]
+name = "grype"
+binary = "grype"
+version = "0.121.2"
+install = "github-release"
+url = "https://github.com/anchore/grype/releases/download/v0.121.2/grype_0.121.2_linux_amd64.tar.gz"
+sha256 = "9c8965ced9df657e5e851c14021bae838802f711edd7a48f9bc3c923a8d28f12"
+image = ""
+version_args = ["version"]
+signature = "Version:\\s*0\\.121\\.2"
+data = ["grype vulnerability DB in the node user's grype cache, pulled by the provisioner with: grype db update"]

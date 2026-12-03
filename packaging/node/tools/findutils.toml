@@ -1,0 +1,11 @@
+[tool]
+name = "findutils"
+binary = "find"
+version = "4.9.0-5build1"
+install = "apt"                     # the bloodhound adapter lists collector output with find; Ubuntu 24.04 noble package
+url = "https://packages.ubuntu.com/noble/findutils"
+sha256 = ""
+image = ""
+version_args = ["--version"]
+signature = "find \\(GNU findutils\\) 4\\.9\\.0"
+data = []

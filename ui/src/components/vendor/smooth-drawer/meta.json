@@ -1,0 +1,21 @@
+{
+  "name": "Smooth Drawer",
+  "slug": "smooth-drawer",
+  "category": "Navigation",
+  "library": "Kokonut UI",
+  "author": "kokonutd",
+  "upstreamRepo": "https://github.com/kokonut-labs/kokonutui",
+  "upstreamPath": "components/kokonutui/smooth-drawer.tsx",
+  "upstreamDemoPath": "content/docs/navigation/smooth-drawer.mdx",
+  "upstreamCommit": "2bf3de5b07d0e3c4f5a9c069e6e0de7ddc2452fb",
+  "license": "MIT",
+  "licenseFile": "LICENSES/kokonutui.txt",
+  "twentyFirstUrl": "https://21st.dev/@kokonutd/components/smooth-drawer",
+  "frame": "center",
+  "changes": [
+    "smooth-drawer.tsx: import paths point at this repo's layout",
+    "Taken at the last commit with the design 21st.dev shows (2bf3de5, 2026-10-13); Kokonut UI reworked it on 2026-10-16.",
+    "button.tsx and drawer.tsx are the versions from the same commit.",
+    "next/image and next/link resolve to src/libs/next, which renders plain img and a elements."
+  ]
+}

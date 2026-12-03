@@ -1,0 +1,7 @@
+{
+  "status": 401,
+  "request": "GET /api/engagement without the session token",
+  "body": {
+    "error": "Session token required."
+  }
+}

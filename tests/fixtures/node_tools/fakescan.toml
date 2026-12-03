@@ -1,0 +1,15 @@
+[tool]
+name = "fakescan"
+binary = "fakescan"
+version = "1.0.0"
+install = "github-release"
+url = "https://example.invalid/fakescan_1.0.0_linux_amd64.tar.gz"
+sha256 = "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+image = ""
+version_args = ["--version"]
+signature = "fakescan 1\\.0\\.0"
+data = [
+    "fake-templates v2.0.0 under /opt/redteam/data/fake-templates (https://example.invalid/fake-templates/v2.0.0.tar.gz, sha256 dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd)",
+    "fakescan database in the node user's cache, pulled by the provisioner with: fakescan db update; fakescan db verify",
+    "profiles are configured by the node operator; the provisioner never writes them",
+]

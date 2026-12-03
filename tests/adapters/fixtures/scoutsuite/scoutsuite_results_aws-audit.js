@@ -1,0 +1,2 @@
+scoutsuite_results =
+{"account_id": "123456789012", "provider_code": "aws", "services": {"iam": {"findings": {"iam-root-account-no-mfa": {"level": "danger", "flagged_items": 1, "checked_items": 1}, "iam-user-no-mfa": {"level": "warning", "flagged_items": 3, "checked_items": 9}, "iam-password-policy": {"level": "warning", "flagged_items": 0, "checked_items": 1}}}, "s3": {"findings": {"s3-bucket-no-logging": {"level": "warning", "flagged_items": 2, "checked_items": 3}}}}}

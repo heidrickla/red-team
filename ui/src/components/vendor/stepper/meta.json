@@ -1,0 +1,20 @@
+{
+  "name": "Stepper",
+  "slug": "stepper",
+  "category": "Navigation",
+  "library": "Origin UI",
+  "author": "originui",
+  "upstreamRepo": "https://github.com/cosscom/ui",
+  "upstreamPath": "apps/origin/registry/default/ui/stepper.tsx",
+  "upstreamDemoPath": "apps/origin/registry/default/components/comp-513.tsx",
+  "upstreamCommit": "890a79a5368b3cdebbdd860aa1908f2843fd7ddc",
+  "license": "MIT",
+  "licenseFile": "LICENSES/originui.txt",
+  "twentyFirstUrl": "https://21st.dev/@originui/components/stepper",
+  "frame": "cell",
+  "theme": "origin",
+  "changes": [
+    "stepper.tsx: import paths point at this repo's layout",
+    "demo.tsx: import paths point at this repo's layout"
+  ]
+}

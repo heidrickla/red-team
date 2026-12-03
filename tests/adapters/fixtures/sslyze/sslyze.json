@@ -1,0 +1,430 @@
+{
+ "invalid_server_strings": [],
+ "server_scan_results": [
+  {
+   "uuid": "2acc5610-98ab-48e1-aeef-7c36f13d70ec",
+   "server_location": {
+    "hostname": "192.0.2.10",
+    "port": 443,
+    "connection_type": "DIRECT",
+    "ip_address": "192.0.2.10",
+    "http_proxy_settings": null
+   },
+   "network_configuration": {
+    "tls_server_name_indication": "192.0.2.10",
+    "tls_opportunistic_encryption": null,
+    "tls_client_auth_credentials": null,
+    "xmpp_to_hostname": null,
+    "network_timeout": 5,
+    "network_max_retries": 3
+   },
+   "connectivity_status": "COMPLETED",
+   "connectivity_error_trace": null,
+   "connectivity_result": {
+    "highest_tls_version_supported": "TLS_1_3",
+    "cipher_suite_supported": "TLS_AES_256_GCM_SHA384",
+    "client_auth_requirement": "DISABLED",
+    "supports_ecdh_key_exchange": true
+   },
+   "scan_status": "COMPLETED",
+   "scan_result": {
+    "certificate_info": {
+     "status": "COMPLETED",
+     "error_reason": null,
+     "error_trace": null,
+     "result": {
+      "hostname_used_for_server_name_indication": "192.0.2.10",
+      "certificate_deployments": [
+       {
+        "received_certificate_chain": [
+         {
+          "serial_number": 74228823858667045498093655502844385471511824454,
+          "not_valid_before": "2026-11-07T11:12:48Z",
+          "not_valid_after": "2026-12-07T11:12:48Z",
+          "subject_alternative_name": {
+           "dns_names": [],
+           "ip_addresses": []
+          },
+          "signature_hash_algorithm": {
+           "name": "sha256",
+           "digest_size": 32
+          },
+          "subject": {
+           "rfc4514_string": "CN=target.example.com",
+           "attributes": [
+            {
+             "oid": {
+              "name": "commonName",
+              "dotted_string": "2.5.4.3"
+             },
+             "value": "target.example.com",
+             "rfc4514_string": "CN=target.example.com"
+            }
+           ]
+          },
+          "issuer": {
+           "rfc4514_string": "CN=target.example.com",
+           "attributes": [
+            {
+             "oid": {
+              "name": "commonName",
+              "dotted_string": "2.5.4.3"
+             },
+             "value": "target.example.com",
+             "rfc4514_string": "CN=target.example.com"
+            }
+           ]
+          },
+          "fingerprint_sha256": "F719bHHt/uaK4tnkErIGHM/dinTFIErZExl/LDUmC00="
+         }
+        ],
+        "leaf_certificate_has_must_staple_extension": false,
+        "leaf_certificate_is_ev": false,
+        "leaf_certificate_signed_certificate_timestamps_count": 0,
+        "received_chain_contains_anchor_certificate": null,
+        "received_chain_has_valid_order": true,
+        "path_validation_results": [
+         {
+          "trust_store": {
+           "name": "Android",
+           "version": "16.0.0_r4"
+          },
+          "verified_certificate_chain": null,
+          "validation_error": "validation failed: missing required extension: leaf server certificate has no subjectAltName (encountered processing <Certificate(subject=<Name(CN=target.example.com)>, ...)>)",
+          "was_validation_successful": false
+         },
+         {
+          "trust_store": {
+           "name": "Apple",
+           "version": "iOS 26, iPadOS 26, macOS 26, tvOS 26, visionOS 26 and watchOS 26"
+          },
+          "verified_certificate_chain": null,
+          "validation_error": "validation failed: missing required extension: leaf server certificate has no subjectAltName (encountered processing <Certificate(subject=<Name(CN=target.example.com)>, ...)>)",
+          "was_validation_successful": false
+         },
+         {
+          "trust_store": {
+           "name": "Java",
+           "version": "jdk-13.0.2"
+          },
+          "verified_certificate_chain": null,
+          "validation_error": "validation failed: missing required extension: leaf server certificate has no subjectAltName (encountered processing <Certificate(subject=<Name(CN=target.example.com)>, ...)>)",
+          "was_validation_successful": false
+         },
+         {
+          "trust_store": {
+           "name": "Mozilla",
+           "version": "2026-03-28"
+          },
+          "verified_certificate_chain": null,
+          "validation_error": "validation failed: missing required extension: leaf server certificate has no subjectAltName (encountered processing <Certificate(subject=<Name(CN=target.example.com)>, ...)>)",
+          "was_validation_successful": false
+         },
+         {
+          "trust_store": {
+           "name": "Windows",
+           "version": "2026-03-28"
+          },
+          "verified_certificate_chain": null,
+          "validation_error": "validation failed: missing required extension: leaf server certificate has no subjectAltName (encountered processing <Certificate(subject=<Name(CN=target.example.com)>, ...)>)",
+          "was_validation_successful": false
+         }
+        ],
+        "verified_chain_has_sha1_signature": null,
+        "verified_chain_has_legacy_symantec_anchor": null,
+        "ocsp_response": null,
+        "ocsp_response_is_trusted": null,
+        "verified_certificate_chain": null
+       }
+      ],
+      "certificate_deployment_with_sni_disabled": {
+       "received_certificate_chain": [
+        {
+         "serial_number": 74228823858667045498093655502844385471511824454,
+         "not_valid_before": "2026-11-07T11:12:48Z",
+         "not_valid_after": "2026-12-07T11:12:48Z",
+         "subject_alternative_name": {
+          "dns_names": [],
+          "ip_addresses": []
+         },
+         "signature_hash_algorithm": {
+          "name": "sha256",
+          "digest_size": 32
+         },
+         "subject": {
+          "rfc4514_string": "CN=target.example.com",
+          "attributes": [
+           {
+            "oid": {
+             "name": "commonName",
+             "dotted_string": "2.5.4.3"
+            },
+            "value": "target.example.com",
+            "rfc4514_string": "CN=target.example.com"
+           }
+          ]
+         },
+         "issuer": {
+          "rfc4514_string": "CN=target.example.com",
+          "attributes": [
+           {
+            "oid": {
+             "name": "commonName",
+             "dotted_string": "2.5.4.3"
+            },
+            "value": "target.example.com",
+            "rfc4514_string": "CN=target.example.com"
+           }
+          ]
+         },
+         "fingerprint_sha256": "F719bHHt/uaK4tnkErIGHM/dinTFIErZExl/LDUmC00="
+        }
+       ],
+       "leaf_certificate_has_must_staple_extension": false,
+       "leaf_certificate_is_ev": false,
+       "leaf_certificate_signed_certificate_timestamps_count": 0,
+       "received_chain_contains_anchor_certificate": null,
+       "received_chain_has_valid_order": true,
+       "path_validation_results": [
+        {
+         "trust_store": {
+          "name": "Android",
+          "version": "16.0.0_r4"
+         },
+         "verified_certificate_chain": null,
+         "validation_error": "validation failed: missing required extension: leaf server certificate has no subjectAltName (encountered processing <Certificate(subject=<Name(CN=target.example.com)>, ...)>)",
+         "was_validation_successful": false
+        },
+        {
+         "trust_store": {
+          "name": "Apple",
+          "version": "iOS 26, iPadOS 26, macOS 26, tvOS 26, visionOS 26 and watchOS 26"
+         },
+         "verified_certificate_chain": null,
+         "validation_error": "validation failed: missing required extension: leaf server certificate has no subjectAltName (encountered processing <Certificate(subject=<Name(CN=target.example.com)>, ...)>)",
+         "was_validation_successful": false
+        },
+        {
+         "trust_store": {
+          "name": "Java",
+          "version": "jdk-13.0.2"
+         },
+         "verified_certificate_chain": null,
+         "validation_error": "validation failed: missing required extension: leaf server certificate has no subjectAltName (encountered processing <Certificate(subject=<Name(CN=target.example.com)>, ...)>)",
+         "was_validation_successful": false
+        },
+        {
+         "trust_store": {
+          "name": "Mozilla",
+          "version": "2026-03-28"
+         },
+         "verified_certificate_chain": null,
+         "validation_error": "validation failed: missing required extension: leaf server certificate has no subjectAltName (encountered processing <Certificate(subject=<Name(CN=target.example.com)>, ...)>)",
+         "was_validation_successful": false
+        },
+        {
+         "trust_store": {
+          "name": "Windows",
+          "version": "2026-03-28"
+         },
+         "verified_certificate_chain": null,
+         "validation_error": "validation failed: missing required extension: leaf server certificate has no subjectAltName (encountered processing <Certificate(subject=<Name(CN=target.example.com)>, ...)>)",
+         "was_validation_successful": false
+        }
+       ],
+       "verified_chain_has_sha1_signature": null,
+       "verified_chain_has_legacy_symantec_anchor": null,
+       "ocsp_response": null,
+       "ocsp_response_is_trusted": null,
+       "verified_certificate_chain": null
+      }
+     }
+    },
+    "ssl_2_0_cipher_suites": {
+     "status": "COMPLETED",
+     "error_reason": null,
+     "error_trace": null,
+     "result": {
+      "tls_version_used": "SSL_2_0",
+      "is_tls_version_supported": false,
+      "accepted_cipher_suites": [],
+      "rejected_cipher_suites": []
+     }
+    },
+    "ssl_3_0_cipher_suites": {
+     "status": "COMPLETED",
+     "error_reason": null,
+     "error_trace": null,
+     "result": {
+      "tls_version_used": "SSL_3_0",
+      "is_tls_version_supported": false,
+      "accepted_cipher_suites": [],
+      "rejected_cipher_suites": []
+     }
+    },
+    "tls_1_0_cipher_suites": {
+     "status": "COMPLETED",
+     "error_reason": null,
+     "error_trace": null,
+     "result": {
+      "tls_version_used": "TLS_1_0",
+      "is_tls_version_supported": false,
+      "accepted_cipher_suites": [],
+      "rejected_cipher_suites": []
+     }
+    },
+    "tls_1_1_cipher_suites": {
+     "status": "COMPLETED",
+     "error_reason": null,
+     "error_trace": null,
+     "result": {
+      "tls_version_used": "TLS_1_1",
+      "is_tls_version_supported": false,
+      "accepted_cipher_suites": [],
+      "rejected_cipher_suites": []
+     }
+    },
+    "tls_1_2_cipher_suites": {
+     "status": "COMPLETED",
+     "error_reason": null,
+     "error_trace": null,
+     "result": {
+      "tls_version_used": "TLS_1_2",
+      "is_tls_version_supported": true,
+      "accepted_cipher_suites": [
+       {
+        "cipher_suite": {
+         "name": "TLS_RSA_WITH_CAMELLIA_256_CBC_SHA256",
+         "openssl_name": "CAMELLIA256-SHA256",
+         "key_size": 256
+        },
+        "error_message": null
+       },
+       {
+        "cipher_suite": {
+         "name": "TLS_RSA_WITH_CAMELLIA_256_CBC_SHA",
+         "openssl_name": "CAMELLIA256-SHA",
+         "key_size": 256
+        },
+        "error_message": null
+       }
+      ],
+      "rejected_cipher_suites": []
+     }
+    },
+    "tls_1_3_cipher_suites": {
+     "status": "COMPLETED",
+     "error_reason": null,
+     "error_trace": null,
+     "result": {
+      "tls_version_used": "TLS_1_3",
+      "is_tls_version_supported": true,
+      "accepted_cipher_suites": [
+       {
+        "cipher_suite": {
+         "name": "TLS_CHACHA20_POLY1305_SHA256",
+         "openssl_name": "TLS_CHACHA20_POLY1305_SHA256",
+         "key_size": 256
+        },
+        "error_message": null
+       },
+       {
+        "cipher_suite": {
+         "name": "TLS_AES_256_GCM_SHA384",
+         "openssl_name": "TLS_AES_256_GCM_SHA384",
+         "key_size": 256
+        },
+        "error_message": null
+       }
+      ],
+      "rejected_cipher_suites": []
+     }
+    },
+    "tls_compression": {
+     "status": "COMPLETED",
+     "error_reason": null,
+     "error_trace": null,
+     "result": {
+      "supports_compression": false
+     }
+    },
+    "tls_1_3_early_data": {
+     "status": "NOT_SCHEDULED",
+     "error_reason": null,
+     "error_trace": null,
+     "result": null
+    },
+    "openssl_ccs_injection": {
+     "status": "COMPLETED",
+     "error_reason": null,
+     "error_trace": null,
+     "result": {
+      "is_vulnerable_to_ccs_injection": false
+     }
+    },
+    "tls_fallback_scsv": {
+     "status": "COMPLETED",
+     "error_reason": null,
+     "error_trace": null,
+     "result": {
+      "supports_fallback_scsv": true
+     }
+    },
+    "heartbleed": {
+     "status": "COMPLETED",
+     "error_reason": null,
+     "error_trace": null,
+     "result": {
+      "is_vulnerable_to_heartbleed": false
+     }
+    },
+    "robot": {
+     "status": "COMPLETED",
+     "error_reason": null,
+     "error_trace": null,
+     "result": {
+      "robot_result": "NOT_VULNERABLE_NO_ORACLE"
+     }
+    },
+    "session_renegotiation": {
+     "status": "COMPLETED",
+     "error_reason": null,
+     "error_trace": null,
+     "result": {
+      "supports_secure_renegotiation": true,
+      "is_vulnerable_to_client_renegotiation_dos": false,
+      "client_renegotiations_success_count": 0
+     }
+    },
+    "session_resumption": {
+     "status": "NOT_SCHEDULED",
+     "error_reason": null,
+     "error_trace": null,
+     "result": null
+    },
+    "elliptic_curves": {
+     "status": "NOT_SCHEDULED",
+     "error_reason": null,
+     "error_trace": null,
+     "result": null
+    },
+    "http_headers": {
+     "status": "NOT_SCHEDULED",
+     "error_reason": null,
+     "error_trace": null,
+     "result": null
+    },
+    "tls_extended_master_secret": {
+     "status": "NOT_SCHEDULED",
+     "error_reason": null,
+     "error_trace": null,
+     "result": null
+    }
+   }
+  }
+ ],
+ "date_scans_started": "2026-11-07T12:16:39.514722Z",
+ "date_scans_completed": "2026-11-07T12:16:39.959343Z",
+ "sslyze_version": "6.3.1",
+ "sslyze_url": "https://github.com/nabla-c0d3/sslyze"
+}

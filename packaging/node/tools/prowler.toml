@@ -1,0 +1,11 @@
+[tool]
+name = "prowler"
+binary = "prowler"
+version = "5.48.0"
+install = "pip"                     # from prowler.lock.txt into /opt/redteam/venvs/prowler; its sdist-only dependencies build from prowler.build.lock.txt
+url = "https://pypi.org/project/prowler/5.48.0/"
+sha256 = "63ded14566f2314150db354282821530965d0c2f31e5b431c8452fd1d46ad2e8"   # prowler-5.48.0-py3-none-any.whl
+image = ""
+version_args = ["--version"]
+signature = "Prowler 5\\.48\\.0"
+data = ["requires the aws-cli tool for the sts identity check that starts every run"]

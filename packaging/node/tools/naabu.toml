@@ -1,0 +1,11 @@
+[tool]
+name = "naabu"
+binary = "naabu"
+version = "2.7.0"
+install = "github-release"
+url = "https://github.com/projectdiscovery/naabu/releases/download/v2.7.0/naabu_2.7.0_linux_amd64.zip"
+sha256 = "0cc77c0ca32d2f519ffbaa7665bb0e7c88c40753ab22f03551d453a1a823e9f0"
+image = ""
+version_args = ["-version"]
+signature = "Current Version: 2\\.7\\.0"
+data = []

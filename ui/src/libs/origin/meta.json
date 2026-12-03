@@ -1,0 +1,14 @@
+{
+  "library": "Origin UI",
+  "upstreamRepo": "https://github.com/cosscom/ui",
+  "upstreamCommit": "890a79a5368b3cdebbdd860aa1908f2843fd7ddc",
+  "upstreamDir": "apps/origin/registry/default/ui",
+  "license": "MIT",
+  "licenseFile": "LICENSES/originui.txt",
+  "files": ["ui/alert-dialog.tsx", "ui/badge.tsx", "ui/button.tsx", "ui/checkbox.tsx", "ui/dropdown-menu.tsx", "ui/input.tsx", "ui/label.tsx", "ui/pagination.tsx", "ui/popover.tsx", "ui/select.tsx", "ui/table.tsx"],
+  "changes": [
+    "Every file: the import of cn points at @/lib/utils instead of @/registry/default/lib/utils.",
+    "alert-dialog.tsx and pagination.tsx: the import of button points at @/libs/origin/ui/button instead of @/registry/default/ui/button.",
+    "Checked 2026-11-07 by fetching each file at the commit and diffing: the import lines above are the only differences."
+  ]
+}

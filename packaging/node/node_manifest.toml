@@ -1,0 +1,317 @@
+# Written by packaging/node/node_tools.py on the node; the console's copy must match it exactly.
+format = 1
+root = "/opt/redteam"
+
+[[tool]]
+name = "aws-cli"
+binary = "aws"
+version = "2.39.6"
+install = "script"
+path = "/opt/redteam/tools/aws-cli/2.39.6/dist/v2/2.39.6/dist/aws"
+link = "/opt/redteam/bin/aws"
+sha256 = "5ef3588123c8d2a9b58358381701dd39932754f97001412fe525c2830a58b1af"
+link_sha256 = "5ef3588123c8d2a9b58358381701dd39932754f97001412fe525c2830a58b1af"
+source_sha256 = "7a121264f2637a3b90767aaf5bdd43ee88b8c925a931d0479fa2ce22b1a2fa76"
+signature = "aws-cli/2\\.39\\.6 "
+version_args = ["--version"]
+image = ""
+digest = ""
+
+[[tool]]
+name = "bloodhound"
+binary = "bloodhound-ce-python"
+version = "1.9.1"
+install = "pip"
+path = "/opt/redteam/venvs/bloodhound/bin/bloodhound-ce-python"
+link = "/opt/redteam/bin/bloodhound-ce-python"
+sha256 = "4a04fe45bcb4167b9d515073d09706181d2775b3753b9f9ab71b0a93cd8e9d76"
+link_sha256 = "4a04fe45bcb4167b9d515073d09706181d2775b3753b9f9ab71b0a93cd8e9d76"
+source_sha256 = "f777962e738cbd9dbe5b229e48bf63366abb209a7ee78eb728913a83fc3a9dd7"
+signature = "ingestor\\s+for\\s+BloodHound\\s+Community\\s+Edition"
+version_args = ["-h"]
+image = ""
+digest = ""
+
+[[tool]]
+name = "docker"
+binary = "docker"
+version = "29.1.3"
+install = "apt"
+path = "/usr/bin/docker"
+link = "/opt/redteam/bin/docker"
+sha256 = "7ed12b00293d64742419a6601ae97960a367a0ce97c88b06e3278cc0a409557b"
+link_sha256 = "7ed12b00293d64742419a6601ae97960a367a0ce97c88b06e3278cc0a409557b"
+source_sha256 = ""
+signature = "Docker version 29\\.1\\.3"
+version_args = ["--version"]
+image = ""
+digest = ""
+
+[[tool]]
+name = "ffuf"
+binary = "ffuf"
+version = "2.3.0"
+install = "github-release"
+path = "/opt/redteam/tools/ffuf/2.3.0/ffuf"
+link = "/opt/redteam/bin/ffuf"
+sha256 = "4b52c335d166cfb9a7ed0f1d8c5626f00d0c8510c3aeb4097bd60acba94ea52f"
+link_sha256 = "4b52c335d166cfb9a7ed0f1d8c5626f00d0c8510c3aeb4097bd60acba94ea52f"
+source_sha256 = "b2a3c725fcb9da175159682f54d6e9149f2905b00d84d155e7efc5d599975ceb"
+signature = "ffuf version: 2\\.3\\.0"
+version_args = ["-V"]
+image = ""
+digest = ""
+
+[[tool]]
+name = "findutils"
+binary = "find"
+version = "4.9.0-5build1"
+install = "apt"
+path = "/usr/bin/find"
+link = "/opt/redteam/bin/find"
+sha256 = "ac1ea1c5391de921aca1572f1bf25d03707beb3887b27c16a5b4948fd553941b"
+link_sha256 = "ac1ea1c5391de921aca1572f1bf25d03707beb3887b27c16a5b4948fd553941b"
+source_sha256 = ""
+signature = "find \\(GNU findutils\\) 4\\.9\\.0"
+version_args = ["--version"]
+image = ""
+digest = ""
+
+[[tool]]
+name = "gitleaks"
+binary = "gitleaks"
+version = "8.30.1"
+install = "github-release"
+path = "/opt/redteam/tools/gitleaks/8.30.1/gitleaks"
+link = "/opt/redteam/bin/gitleaks"
+sha256 = "88f91962aa2f93ac6ab281d553b9e125f5197bbbce38f9f2437f7299c32e5509"
+link_sha256 = "88f91962aa2f93ac6ab281d553b9e125f5197bbbce38f9f2437f7299c32e5509"
+source_sha256 = "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+signature = "(?m)^v?8\\.30\\.1\\s*$"
+version_args = ["version"]
+image = ""
+digest = ""
+
+[[tool]]
+name = "grype"
+binary = "grype"
+version = "0.121.2"
+install = "github-release"
+path = "/opt/redteam/tools/grype/0.121.2/grype"
+link = "/opt/redteam/bin/grype"
+sha256 = "e668ae615893f6b1525f6ee43473fa0111a082fa128409c0982809fd75f63e86"
+link_sha256 = "e668ae615893f6b1525f6ee43473fa0111a082fa128409c0982809fd75f63e86"
+source_sha256 = "9c8965ced9df657e5e851c14021bae838802f711edd7a48f9bc3c923a8d28f12"
+signature = "Version:\\s*0\\.121\\.2"
+version_args = ["version"]
+image = ""
+digest = ""
+
+[[tool]]
+name = "httpx"
+binary = "httpx"
+version = "1.12.0"
+install = "github-release"
+path = "/opt/redteam/tools/httpx/1.12.0/httpx"
+link = "/opt/redteam/bin/httpx"
+sha256 = "6d78b83b4da452a7e0bd3613c4fae04cbf523209f083904b563f4d4406a680b0"
+link_sha256 = "6d78b83b4da452a7e0bd3613c4fae04cbf523209f083904b563f4d4406a680b0"
+source_sha256 = "9d8439e8b6c9aa7d1e2314817a392e00d5178da3af5652f7475f88868f418f76"
+signature = "Current Version: v?1\\.12\\.0"
+version_args = ["-version"]
+image = ""
+digest = ""
+
+[[tool]]
+name = "kube-bench"
+binary = "kube-bench"
+version = "0.16.0"
+install = "github-release"
+path = "/opt/redteam/tools/kube-bench/0.16.0/kube-bench"
+link = "/opt/redteam/bin/kube-bench"
+sha256 = "cdd178c8ca0c3f124c8d22b3d5cf24b18789d5a6670d48a5e709194e6b2003a0"
+link_sha256 = "4b46b4947edaed1a17097a93993c223ac8815bc17c123070347453b6d95272df"
+source_sha256 = "82dbc7e598740dc9344d41f8ad0b8210d57c4c00bdb2c5f1d8a69a2b98baddcf"
+signature = "(?m)^v?0\\.16\\.0\\s*$"
+version_args = ["version"]
+image = ""
+digest = ""
+
+[[tool]]
+name = "naabu"
+binary = "naabu"
+version = "2.7.0"
+install = "github-release"
+path = "/opt/redteam/tools/naabu/2.7.0/naabu"
+link = "/opt/redteam/bin/naabu"
+sha256 = "34b22eb195238380947792e9c83f4276d2182871df1842d2eb927db0659e6276"
+link_sha256 = "34b22eb195238380947792e9c83f4276d2182871df1842d2eb927db0659e6276"
+source_sha256 = "0cc77c0ca32d2f519ffbaa7665bb0e7c88c40753ab22f03551d453a1a823e9f0"
+signature = "Current Version: 2\\.7\\.0"
+version_args = ["-version"]
+image = ""
+digest = ""
+
+[[tool]]
+name = "nmap"
+binary = "nmap"
+version = "7.94+git20230807.3be01efb1+dfsg-3build2"
+install = "apt"
+path = "/usr/bin/nmap"
+link = "/opt/redteam/bin/nmap"
+sha256 = "681a4b25588d9bbc2319009ed917f2b4dd9620bafa58f23415fbb0b18f006ef0"
+link_sha256 = "681a4b25588d9bbc2319009ed917f2b4dd9620bafa58f23415fbb0b18f006ef0"
+source_sha256 = ""
+signature = "Nmap version 7\\.94"
+version_args = ["--version"]
+image = ""
+digest = ""
+
+[[tool]]
+name = "nuclei"
+binary = "nuclei"
+version = "3.11.1"
+install = "github-release"
+path = "/opt/redteam/tools/nuclei/3.11.1/nuclei"
+link = "/opt/redteam/bin/nuclei"
+sha256 = "c49588140f357cbdddd5436dec11201953a4c5390faeec90777f9ee2cfd70251"
+link_sha256 = "c49588140f357cbdddd5436dec11201953a4c5390faeec90777f9ee2cfd70251"
+source_sha256 = "ea63d4ae232808cd7c6bc00d0142428e231fab59dae01042246097d195835ab6"
+signature = "Nuclei Engine Version: v?3\\.11\\.1"
+version_args = ["-version"]
+image = ""
+digest = ""
+
+[[tool]]
+name = "owasp-zap"
+binary = ""
+version = "2.17.0"
+install = "docker"
+path = ""
+link = ""
+sha256 = ""
+link_sha256 = ""
+source_sha256 = ""
+signature = ""
+version_args = []
+image = "ghcr.io/zaproxy/zaproxy:2.17.0"
+digest = "sha256:9624669db72f54d86c4b46a7064518bd9bf79d8c61a4c31befa9923489f328af"
+
+[[tool]]
+name = "prowler"
+binary = "prowler"
+version = "5.48.0"
+install = "pip"
+path = "/opt/redteam/venvs/prowler/bin/prowler"
+link = "/opt/redteam/bin/prowler"
+sha256 = "423a30ed4341b3b16efc9b88240dac6d8337515d7bb1538b87cbdcb5ae7588bb"
+link_sha256 = "423a30ed4341b3b16efc9b88240dac6d8337515d7bb1538b87cbdcb5ae7588bb"
+source_sha256 = "7d32ce9e2d9962ad45a259f1320d2772567adfaf52b29ae46d86d2c5f630b7e1"
+signature = "Prowler 5\\.48\\.0"
+version_args = ["--version"]
+image = ""
+digest = ""
+
+[[tool]]
+name = "scoutsuite"
+binary = "scout"
+version = "5.14.0"
+install = "pip"
+path = "/opt/redteam/venvs/scoutsuite/bin/scout"
+link = "/opt/redteam/bin/scout"
+sha256 = "6d976b46e35080e5c7ad0d9d2fae63fa9c841494985e3b6dff25bdd9ce8d7e2b"
+link_sha256 = "6d976b46e35080e5c7ad0d9d2fae63fa9c841494985e3b6dff25bdd9ce8d7e2b"
+source_sha256 = "d5bccc794f88e1135255d053cc6f5cf8aa2f8bae2f5c93d7b39dee48700bdb46"
+signature = "(?i)scout.*5\\.14\\.0"
+version_args = ["--version"]
+image = ""
+digest = ""
+
+[[tool]]
+name = "sslyze"
+binary = "sslyze"
+version = "6.3.1"
+install = "pip"
+path = "/opt/redteam/venvs/sslyze/bin/sslyze"
+link = "/opt/redteam/bin/sslyze"
+sha256 = "80c365ad705ad031ed05b6e9dfdba0a754c4ff753317c576efe5ac0d25326078"
+link_sha256 = "80c365ad705ad031ed05b6e9dfdba0a754c4ff753317c576efe5ac0d25326078"
+source_sha256 = "975399e1294349b41a2657f684f5d032566ec96422bd29a6911f217b5d186e10"
+signature = "SSLyze version 6\\.3\\.1"
+version_args = ["--help"]
+image = ""
+digest = ""
+
+[[tool]]
+name = "subfinder"
+binary = "subfinder"
+version = "2.17.0"
+install = "github-release"
+path = "/opt/redteam/tools/subfinder/2.17.0/subfinder"
+link = "/opt/redteam/bin/subfinder"
+sha256 = "bf4ad8590702b0bb92be9b3be185f96a230b047c9b97f2831cf8914344f0b15a"
+link_sha256 = "bf4ad8590702b0bb92be9b3be185f96a230b047c9b97f2831cf8914344f0b15a"
+source_sha256 = "a39c3e5c7a26ef3c430915c4d6cbf7716a00f26769a75e9405aba796142eba37"
+signature = "(?i)current version:?\\s*v?2\\.17\\.0"
+version_args = ["-version"]
+image = ""
+digest = ""
+
+[[tool]]
+name = "syft"
+binary = "syft"
+version = "1.57.0"
+install = "github-release"
+path = "/opt/redteam/tools/syft/1.57.0/syft"
+link = "/opt/redteam/bin/syft"
+sha256 = "103469021520fc36c94fe5d2139bb45506f520a8043c61b8dcb161053933ba9e"
+link_sha256 = "103469021520fc36c94fe5d2139bb45506f520a8043c61b8dcb161053933ba9e"
+source_sha256 = "9c077a7d43029b3b13e98a8db720661e700c4d58db6352153a06395ae4a2a704"
+signature = "Version:\\s*1\\.57\\.0"
+version_args = ["version"]
+image = ""
+digest = ""
+
+[[tool]]
+name = "testssl"
+binary = "testssl.sh"
+version = "3.2.5"
+install = "github-release"
+path = "/opt/redteam/tools/testssl/3.2.5/testssl.sh-3.2.5/testssl.sh"
+link = "/opt/redteam/bin/testssl.sh"
+sha256 = "cf49497b6c43bd3b906a017a91ea87a8ca73d0f8682bf947f802f4df04acecb3"
+link_sha256 = "28085daf4a9f57ed8d1b627ac75ee3247c2c119a0fcefc321d8447c89cc8300e"
+source_sha256 = "23bb53d50ae093b89631e9fff547c087f632bf35f7a3d7dc78dd4ffff56cd779"
+signature = "(?s)testssl\\.sh.*3\\.2\\.5"
+version_args = ["--version"]
+image = ""
+digest = ""
+
+[[tool]]
+name = "trivy"
+binary = "trivy"
+version = "0.76.2"
+install = "github-release"
+path = "/opt/redteam/tools/trivy/0.76.2/trivy"
+link = "/opt/redteam/bin/trivy"
+sha256 = "6a972c69606c7b3ea4c6bdcc6fc9332ea9ad38381624310c1e85cc77345909f3"
+link_sha256 = "6a972c69606c7b3ea4c6bdcc6fc9332ea9ad38381624310c1e85cc77345909f3"
+source_sha256 = "bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf"
+signature = "Version:\\s*0\\.76\\.2"
+version_args = ["--version"]
+image = ""
+digest = ""
+
+[[data]]
+name = "nuclei-templates"
+version = "v10.5.1"
+path = "/opt/redteam/data/nuclei-templates"
+url = "https://github.com/projectdiscovery/nuclei-templates/archive/refs/tags/v10.5.1.tar.gz"
+sha256 = "30fe1cfaced4635f886e4a2673641bba86998dceec28e468274524e789aa56eb"
+
+[[data]]
+name = "seclists"
+version = "2026.2"
+path = "/opt/redteam/data/seclists"
+url = "https://github.com/danielmiessler/SecLists/archive/refs/tags/2026.2.tar.gz"
+sha256 = "696d872f543bbbcdcbed64f1dd73671167b2d0281c074121cf63f3dd6ace386d"

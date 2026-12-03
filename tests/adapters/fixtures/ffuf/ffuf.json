@@ -1,0 +1,1 @@
+{"commandline":"ffuf","time":"2026-11-07T10:00:00Z","results":[{"input":{"FUZZ":"admin"},"status":301,"length":169,"words":5,"lines":8,"url":"http://127.0.0.1:8080/admin"},{"input":{"FUZZ":"login"},"status":200,"length":900,"words":50,"lines":20,"url":"http://127.0.0.1:8080/login"}],"config":{}}

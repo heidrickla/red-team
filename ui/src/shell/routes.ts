@@ -1,0 +1,63 @@
+export type ScreenId =
+  | "tasks"
+  | "runs"
+  | "run"
+  | "approvals"
+  | "evidence"
+  | "findings"
+  | "report"
+  | "scope"
+  | "nodes"
+  | "audit"
+  | "library"
+  | "settings";
+
+export interface RouteMatch {
+  screen: ScreenId;
+  /** The run id on `/runs/:id`. */
+  id?: string;
+}
+
+const PATHS: Record<string, ScreenId> = {
+  "/": "tasks",
+  "/runs": "runs",
+  "/approvals": "approvals",
+  "/evidence": "evidence",
+  "/findings": "findings",
+  "/report": "report",
+  "/scope": "scope",
+  "/nodes": "nodes",
+  "/audit": "audit",
+  "/library": "library",
+  "/settings": "settings",
+};
+
+export const SCREEN_LABELS: Record<ScreenId, string> = {
+  tasks: "Tasks",
+  runs: "Runs",
+  run: "Run",
+  approvals: "Approvals",
+  evidence: "Evidence",
+  findings: "Findings",
+  report: "Report",
+  scope: "Scope",
+  nodes: "Nodes",
+  audit: "Audit log",
+  library: "Library",
+  settings: "Settings",
+};
+
+export function pathFor(screen: Exclude<ScreenId, "run">): string {
+  return Object.keys(PATHS).find((path) => PATHS[path] === screen) ?? "/";
+}
+
+/** The screen for a path, or undefined for a path the console does not have. */
+export function matchRoute(path: string): RouteMatch | undefined {
+  const clean = path.replace(/\/+$/, "") || "/";
+  const run = /^\/runs\/([^/]+)$/.exec(clean);
+  if (run) {
+    return { screen: "run", id: decodeURIComponent(run[1]) };
+  }
+  const screen = PATHS[clean];
+  return screen ? { screen } : undefined;
+}

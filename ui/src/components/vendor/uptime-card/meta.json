@@ -1,0 +1,16 @@
+{
+  "name": "Uptime Card",
+  "slug": "uptime-card",
+  "category": "Status and metrics",
+  "library": "Kokonut UI",
+  "author": "kokonutd",
+  "upstreamRepo": "https://github.com/kokonut-labs/kokonutui",
+  "upstreamPath": "components/kokonutui/uptime-card.tsx",
+  "upstreamDemoPath": "content/docs/cards/uptime-card.mdx",
+  "upstreamCommit": "4d497b7b03f02ffd07225e638c0b9ace3f892dbb",
+  "license": "MIT",
+  "licenseFile": "LICENSES/kokonutui.txt",
+  "twentyFirstUrl": "https://21st.dev/@kokonutd/components/uptime-card",
+  "frame": "center",
+  "changes": []
+}

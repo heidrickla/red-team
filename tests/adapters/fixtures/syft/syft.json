@@ -1,0 +1,6 @@
+{"artifacts": [
+  {"name": "libfoo", "version": "1.0", "type": "deb"},
+  {"name": "libbar", "version": "2.0", "type": "deb"},
+  {"name": "requests", "version": "2.31.0", "type": "python"},
+  {"name": "left-pad", "version": "1.3.0", "type": "npm"}],
+ "source": {"type": "image", "target": {"userInput": "registry.lab/app:1.0"}}}

@@ -1,0 +1,23 @@
+# Known states for example.toml: findings already explained, kept out of the report's new list.
+# Read beside the definition; it is not part of the definition's identity hash.
+#
+# Each [[known]] entry:
+#   reason   why these findings are a known state (required)
+#   record   a Markdown file name, such as nas.md, where the device or service is described (optional)
+#   expires  a date; after it the entry suppresses nothing and the report lists it as expired (required)
+#   [known.match]
+#     tool    the tool that reported the finding: testssl or nuclei (required)
+#     checks  finding ids, or globs of them such as "cert_*" (required)
+#     hosts   addresses, CIDR blocks, first-last ranges, or ["any"] alone (required)
+#     ports   TCP ports; omitted means every port
+# A finding is known when one entry matches all four terms. Unknown keys are refused.
+
+[[known]]
+reason = "The hypervisors keep their self-signed management certificates"
+record = "hypervisors.md"
+expires = 2030-01-01
+[known.match]
+tool = "testssl"
+checks = ["cert_chain_of_trust", "cert_trust"]
+hosts = ["192.0.2.20-192.0.2.24"]
+ports = [443, 8000]

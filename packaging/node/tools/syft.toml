@@ -1,0 +1,11 @@
+[tool]
+name = "syft"
+binary = "syft"
+version = "1.57.0"
+install = "github-release"
+url = "https://github.com/anchore/syft/releases/download/v1.57.0/syft_1.57.0_linux_amd64.tar.gz"
+sha256 = "9c077a7d43029b3b13e98a8db720661e700c4d58db6352153a06395ae4a2a704"
+image = ""
+version_args = ["version"]
+signature = "Version:\\s*1\\.57\\.0"
+data = []

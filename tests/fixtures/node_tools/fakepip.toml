@@ -1,0 +1,11 @@
+[tool]
+name = "fakepip"
+binary = "fake-pip"
+version = "5.4.0"
+install = "pip"                     # pip install FakePip==5.4.0 into /opt/redteam/venvs/fakepip
+url = "https://pypi.org/project/FakePip/5.4.0/"
+sha256 = "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+image = ""
+version_args = ["--version"]
+signature = "FakePip 5\\.4\\.0"
+data = []

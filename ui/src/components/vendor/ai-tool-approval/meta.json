@@ -1,0 +1,16 @@
+{
+  "name": "AI Tool Approval",
+  "slug": "ai-tool-approval",
+  "category": "AI chat and agents",
+  "library": "Kokonut UI",
+  "author": "kokonutd",
+  "upstreamRepo": "https://github.com/kokonut-labs/kokonutui",
+  "upstreamPath": "components/kokonutui/ai-tool-approval.tsx",
+  "upstreamDemoPath": "content/docs/ai/ai-tool-approval.mdx",
+  "upstreamCommit": "4d497b7b03f02ffd07225e638c0b9ace3f892dbb",
+  "license": "MIT",
+  "licenseFile": "LICENSES/kokonutui.txt",
+  "twentyFirstUrl": "https://21st.dev/@kokonutd/components/ai-tool-approval",
+  "frame": "center",
+  "changes": []
+}

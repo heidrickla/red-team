@@ -1,0 +1,11 @@
+[tool]
+name = "scoutsuite"
+binary = "scout"
+version = "5.14.0"
+install = "pip"                     # from scoutsuite.lock.txt into /opt/redteam/venvs/scoutsuite; its sdist-only dependencies build from scoutsuite.build.lock.txt
+url = "https://pypi.org/project/ScoutSuite/5.14.0/"
+sha256 = "450f06f55dccadcc447f2c926e5452f97af0f7ebd0a0961545ae40bf35a30e8a"   # ScoutSuite-5.14.0-py3-none-any.whl
+image = ""
+version_args = ["--version"]
+signature = "(?i)scout.*5\\.14\\.0"
+data = ["requires the aws-cli tool for the sts identity check that starts every run"]

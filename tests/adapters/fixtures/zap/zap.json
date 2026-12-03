@@ -1,0 +1,24 @@
+{
+  "@programName": "ZAP",
+  "@version": "2.17.0",
+  "@generated": "Sat, 7 Nov 2026 10:00:00",
+  "site": [
+    {
+      "@name": "http://127.0.0.1:8080",
+      "@host": "127.0.0.1",
+      "@port": "8080",
+      "@ssl": "false",
+      "alerts": [
+        {"pluginid": "10020", "alertRef": "10020-1", "alert": "Missing Anti-clickjacking Header", "name": "Missing Anti-clickjacking Header",
+         "riskcode": "2", "confidence": "2", "riskdesc": "Medium (Medium)", "count": "3",
+         "instances": [{"uri": "http://127.0.0.1:8080/", "method": "GET"}]},
+        {"pluginid": "10021", "alertRef": "10021", "alert": "X-Content-Type-Options Header Missing", "name": "X-Content-Type-Options Header Missing",
+         "riskcode": "1", "confidence": "2", "riskdesc": "Low (Medium)", "count": "5", "instances": []},
+        {"pluginid": "10027", "alertRef": "10027", "alert": "Information Disclosure - Suspicious Comments", "name": "Information Disclosure - Suspicious Comments",
+         "riskcode": "0", "confidence": "1", "riskdesc": "Informational (Low)", "instances": [{"uri": "http://127.0.0.1:8080/a.js"}]},
+        {"pluginid": "40012", "alertRef": "40012", "alert": "Cross Site Scripting (Reflected)", "name": "Cross Site Scripting (Reflected)",
+         "riskcode": "3", "confidence": "3", "riskdesc": "High (High)", "count": "1", "instances": [{"uri": "http://127.0.0.1:8080/s"}]}
+      ]
+    }
+  ]
+}

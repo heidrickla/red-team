@@ -1,0 +1,1705 @@
+{
+  "source": "ui/scripts/catalog_fixtures.py: tools[].runtime.fields of the adapter catalog",
+  "tools": [
+    {
+      "name": "bloodhound",
+      "actions": [
+        "run",
+        "import"
+      ],
+      "fields": {
+        "run": [
+          {
+            "name": "domain",
+            "kind": "ad-domain",
+            "label": "AD domain",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "dc",
+            "kind": "ip",
+            "label": "Domain controller IP (the collector's only DNS server)",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "username",
+            "kind": "account",
+            "label": "Account name in the node's ticket cache",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "auth",
+            "kind": "choice",
+            "label": "Authentication",
+            "required": false,
+            "default": "kerberos-ccache",
+            "choices": [
+              "kerberos-ccache"
+            ],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ],
+        "import": [
+          {
+            "name": "path",
+            "kind": "local-file",
+            "label": "Saved output file",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "input.json",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "bloodhound-ce-importer",
+      "actions": [
+        "import"
+      ],
+      "fields": {
+        "import": [
+          {
+            "name": "path",
+            "kind": "local-file",
+            "label": "Saved output file",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "input.json",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "aws-cli",
+      "actions": [
+        "run"
+      ],
+      "fields": {
+        "run": [
+          {
+            "name": "profile",
+            "kind": "aws-profile",
+            "label": "AWS profile on the node",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "account",
+            "kind": "aws-account",
+            "label": "AWS account",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "regions",
+            "kind": "regions",
+            "label": "Regions",
+            "required": true,
+            "default": "us-east-1",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 4,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "call",
+            "kind": "choice",
+            "label": "Inventory call",
+            "required": true,
+            "default": "",
+            "choices": [
+              "sts get-caller-identity",
+              "iam get-account-summary",
+              "iam list-users",
+              "iam list-roles",
+              "s3api list-buckets",
+              "ec2 describe-instances",
+              "ec2 describe-security-groups",
+              "ec2 describe-vpcs",
+              "rds describe-db-instances",
+              "lambda list-functions",
+              "cloudtrail describe-trails"
+            ],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "kube-bench",
+      "actions": [
+        "run",
+        "import"
+      ],
+      "fields": {
+        "run": [
+          {
+            "name": "node",
+            "kind": "k8s-node",
+            "label": "Kubernetes node name (the execution node itself)",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "targets",
+            "kind": "choice",
+            "label": "Benchmark section",
+            "required": false,
+            "default": "node",
+            "choices": [
+              "master",
+              "node",
+              "etcd",
+              "policies",
+              "controlplane"
+            ],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "benchmark",
+            "kind": "choice",
+            "label": "CIS benchmark version (default: detected)",
+            "required": false,
+            "default": "",
+            "choices": [
+              "cis-1.5",
+              "cis-1.6",
+              "cis-1.7",
+              "cis-1.8",
+              "cis-1.9",
+              "cis-1.10",
+              "cis-1.11",
+              "cis-1.12",
+              "cis-1.20",
+              "cis-1.23",
+              "cis-1.24"
+            ],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ],
+        "import": [
+          {
+            "name": "path",
+            "kind": "local-file",
+            "label": "Saved output file",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "input.json",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "prowler",
+      "actions": [
+        "run",
+        "import"
+      ],
+      "fields": {
+        "run": [
+          {
+            "name": "profile",
+            "kind": "aws-profile",
+            "label": "AWS profile on the node",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "account",
+            "kind": "aws-account",
+            "label": "AWS account",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "regions",
+            "kind": "regions",
+            "label": "Regions",
+            "required": true,
+            "default": "us-east-1",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 4,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "severity",
+            "kind": "choice",
+            "label": "Severity filter",
+            "required": false,
+            "default": "",
+            "choices": [
+              "critical",
+              "high",
+              "medium",
+              "low",
+              "informational"
+            ],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ],
+        "import": [
+          {
+            "name": "path",
+            "kind": "local-file",
+            "label": "Saved output file",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "input.json",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "include_passing",
+            "kind": "choice",
+            "label": "Also import passing checks",
+            "required": false,
+            "default": "no",
+            "choices": [
+              "no",
+              "yes"
+            ],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "scoutsuite",
+      "actions": [
+        "run"
+      ],
+      "fields": {
+        "run": [
+          {
+            "name": "profile",
+            "kind": "aws-profile",
+            "label": "AWS profile on the node",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "account",
+            "kind": "aws-account",
+            "label": "AWS account",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "regions",
+            "kind": "regions",
+            "label": "Regions",
+            "required": true,
+            "default": "us-east-1",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 4,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "sslyze",
+      "actions": [
+        "run"
+      ],
+      "fields": {
+        "run": [
+          {
+            "name": "target",
+            "kind": "ip",
+            "label": "Target IP",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "port",
+            "kind": "port",
+            "label": "TCP port",
+            "required": false,
+            "default": "443",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "testssl",
+      "actions": [
+        "run"
+      ],
+      "fields": {
+        "run": [
+          {
+            "name": "target",
+            "kind": "ip",
+            "label": "Target IP",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "port",
+            "kind": "port",
+            "label": "TCP port",
+            "required": false,
+            "default": "443",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "starttls",
+            "kind": "choice",
+            "label": "STARTTLS protocol",
+            "required": false,
+            "default": "",
+            "choices": [
+              "smtp",
+              "imap",
+              "pop3",
+              "ftp",
+              "ldap"
+            ],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "checks",
+            "kind": "choice",
+            "label": "Checks",
+            "required": false,
+            "default": "full",
+            "choices": [
+              "full",
+              "light"
+            ],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "server_name",
+            "kind": "server-name",
+            "label": "Server name (SNI)",
+            "required": false,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "ca_bundle",
+            "kind": "node-path",
+            "label": "Extra CA bundle",
+            "required": false,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": "ca"
+          }
+        ]
+      }
+    },
+    {
+      "name": "tls-inspect",
+      "actions": [
+        "run"
+      ],
+      "fields": {
+        "run": [
+          {
+            "name": "target",
+            "kind": "ip",
+            "label": "Target IP",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "port",
+            "kind": "port",
+            "label": "TLS port",
+            "required": false,
+            "default": "443",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "file-hash",
+      "actions": [
+        "run"
+      ],
+      "fields": {
+        "run": [
+          {
+            "name": "path",
+            "kind": "local-file",
+            "label": "Local input file",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "input.bin",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "gitleaks",
+      "actions": [
+        "run"
+      ],
+      "fields": {
+        "run": [
+          {
+            "name": "path",
+            "kind": "node-path",
+            "label": "Path on the node",
+            "required": false,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "file",
+            "kind": "local-file",
+            "label": "File to scan",
+            "required": false,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "input.dat",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "mitre-attack",
+      "actions": [
+        "run"
+      ],
+      "fields": {
+        "run": []
+      }
+    },
+    {
+      "name": "naabu",
+      "actions": [
+        "run"
+      ],
+      "fields": {
+        "run": [
+          {
+            "name": "target",
+            "kind": "cidr",
+            "label": "Target IP or CIDR",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 64,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "ports",
+            "kind": "ports",
+            "label": "TCP ports",
+            "required": false,
+            "default": "22,80,443",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 64,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "top_ports",
+            "kind": "choice",
+            "label": "Top ports instead of the list",
+            "required": false,
+            "default": "",
+            "choices": [
+              "100",
+              "1000"
+            ],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "nmap",
+      "actions": [
+        "run",
+        "import"
+      ],
+      "fields": {
+        "run": [
+          {
+            "name": "target",
+            "kind": "ip",
+            "label": "Target IP",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "ports",
+            "kind": "ports",
+            "label": "TCP ports",
+            "required": false,
+            "default": "22,80,443",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 32,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ],
+        "import": [
+          {
+            "name": "path",
+            "kind": "local-file",
+            "label": "Saved output file",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "input.xml",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "nmap-services",
+      "actions": [
+        "run"
+      ],
+      "fields": {
+        "run": [
+          {
+            "name": "target",
+            "kind": "cidr",
+            "label": "Target IP or range",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 256,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "ports",
+            "kind": "ports",
+            "label": "TCP ports",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 256,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "intensity",
+            "kind": "int",
+            "label": "Version intensity",
+            "required": false,
+            "default": "2",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 3,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "timing",
+            "kind": "choice",
+            "label": "Timing template",
+            "required": false,
+            "default": "3",
+            "choices": [
+              "2",
+              "3"
+            ],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "tcp-connect",
+      "actions": [
+        "run"
+      ],
+      "fields": {
+        "run": [
+          {
+            "name": "target",
+            "kind": "ip",
+            "label": "Target IP",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "ports",
+            "kind": "ports",
+            "label": "TCP ports",
+            "required": false,
+            "default": "22,80,443",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 32,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "subfinder",
+      "actions": [
+        "run"
+      ],
+      "fields": {
+        "run": [
+          {
+            "name": "domain",
+            "kind": "domain",
+            "label": "Domain",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "sources",
+            "kind": "choice",
+            "label": "Passive source (all defaults when empty)",
+            "required": false,
+            "default": "",
+            "choices": [
+              "alienvault",
+              "anubis",
+              "bevigil",
+              "bufferover",
+              "c99",
+              "censys",
+              "certspotter",
+              "chaos",
+              "chinaz",
+              "crtname",
+              "crtsh",
+              "digitorus",
+              "dnsdumpster",
+              "dnsrepo",
+              "domainsproject",
+              "driftnet",
+              "fofa",
+              "fullhunt",
+              "hackertarget",
+              "intelx",
+              "leakix",
+              "onyphe",
+              "profundis",
+              "pugrecon",
+              "quake",
+              "redhuntlabs",
+              "robtex",
+              "rsecloud",
+              "scanmalware",
+              "securitytrails",
+              "shodan",
+              "shodanct",
+              "submd",
+              "subdomaincenter",
+              "urlscan",
+              "virustotal",
+              "whoisxmlapi",
+              "windvane"
+            ],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "report-builder",
+      "actions": [
+        "run"
+      ],
+      "fields": {
+        "run": []
+      }
+    },
+    {
+      "name": "sigma-mapper",
+      "actions": [
+        "import"
+      ],
+      "fields": {
+        "import": [
+          {
+            "name": "path",
+            "kind": "local-file",
+            "label": "Saved output file",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "input.yml",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "suricata-importer",
+      "actions": [
+        "import"
+      ],
+      "fields": {
+        "import": [
+          {
+            "name": "path",
+            "kind": "local-file",
+            "label": "Saved output file",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "input.jsonl",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "zeek-importer",
+      "actions": [
+        "import"
+      ],
+      "fields": {
+        "import": [
+          {
+            "name": "path",
+            "kind": "local-file",
+            "label": "Saved output file",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "input.log",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "grype",
+      "actions": [
+        "run"
+      ],
+      "fields": {
+        "run": [
+          {
+            "name": "image",
+            "kind": "image",
+            "label": "Image already on the node",
+            "required": false,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "path",
+            "kind": "node-path",
+            "label": "Path on the node",
+            "required": false,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "file",
+            "kind": "local-file",
+            "label": "SBOM file",
+            "required": false,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "input.json",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "nessus-importer",
+      "actions": [
+        "import"
+      ],
+      "fields": {
+        "import": [
+          {
+            "name": "path",
+            "kind": "local-file",
+            "label": "Saved output file",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "input.xml",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "openvas-importer",
+      "actions": [
+        "import"
+      ],
+      "fields": {
+        "import": [
+          {
+            "name": "path",
+            "kind": "local-file",
+            "label": "Saved output file",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "input.xml",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "syft",
+      "actions": [
+        "run"
+      ],
+      "fields": {
+        "run": [
+          {
+            "name": "image",
+            "kind": "image",
+            "label": "Image already on the node",
+            "required": false,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "path",
+            "kind": "node-path",
+            "label": "Path on the node",
+            "required": false,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "trivy",
+      "actions": [
+        "run"
+      ],
+      "fields": {
+        "run": [
+          {
+            "name": "image",
+            "kind": "image",
+            "label": "Image already on the node",
+            "required": false,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "path",
+            "kind": "node-path",
+            "label": "Path on the node",
+            "required": false,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "file",
+            "kind": "local-file",
+            "label": "SBOM file",
+            "required": false,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "input.json",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "burp-suite",
+      "actions": [
+        "import"
+      ],
+      "fields": {
+        "import": [
+          {
+            "name": "path",
+            "kind": "local-file",
+            "label": "Saved output file",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "input.xml",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "ffuf",
+      "actions": [
+        "run",
+        "import"
+      ],
+      "fields": {
+        "run": [
+          {
+            "name": "origin",
+            "kind": "origin",
+            "label": "Origin",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "wordlist",
+            "kind": "node-path",
+            "label": "Wordlist",
+            "required": false,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": "seclists"
+          },
+          {
+            "name": "extensions",
+            "kind": "choice",
+            "label": "Extensions to append",
+            "required": false,
+            "default": "",
+            "choices": [
+              ".html",
+              ".php",
+              ".txt",
+              ".js",
+              ".json",
+              ".bak",
+              ".php,.html,.txt",
+              ".html,.js,.json"
+            ],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "match_codes",
+            "kind": "choice",
+            "label": "Status codes to keep",
+            "required": false,
+            "default": "200-299,301,302,307,401,403,405,500",
+            "choices": [
+              "200-299,301,302,307,401,403,405,500",
+              "200-299",
+              "200,204,301,302,307,401,403"
+            ],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ],
+        "import": [
+          {
+            "name": "path",
+            "kind": "local-file",
+            "label": "Saved output file",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "input.json",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "asset_id",
+            "kind": "asset",
+            "label": "Inventory asset ID",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "graphql-analyzer",
+      "actions": [
+        "import"
+      ],
+      "fields": {
+        "import": [
+          {
+            "name": "path",
+            "kind": "local-file",
+            "label": "Saved output file",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "input.graphql",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "asset_id",
+            "kind": "asset",
+            "label": "Inventory asset ID",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "http-inspect",
+      "actions": [
+        "run"
+      ],
+      "fields": {
+        "run": [
+          {
+            "name": "target",
+            "kind": "origin",
+            "label": "HTTP origin",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "httpx",
+      "actions": [
+        "run"
+      ],
+      "fields": {
+        "run": [
+          {
+            "name": "origin",
+            "kind": "origin",
+            "label": "Origin",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "path",
+            "kind": "choice",
+            "label": "Path to probe",
+            "required": false,
+            "default": "/",
+            "choices": [
+              "/",
+              "/robots.txt",
+              "/sitemap.xml",
+              "/.well-known/security.txt",
+              "/favicon.ico"
+            ],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "nuclei",
+      "actions": [
+        "run",
+        "import"
+      ],
+      "fields": {
+        "run": [
+          {
+            "name": "origin",
+            "kind": "origin",
+            "label": "Origin",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "severity",
+            "kind": "choice",
+            "label": "Lowest severity to report",
+            "required": false,
+            "default": "low",
+            "choices": [
+              "info",
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "templates",
+            "kind": "node-path",
+            "label": "Templates",
+            "required": false,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": "nuclei-templates"
+          },
+          {
+            "name": "profile",
+            "kind": "choice",
+            "label": "Profile",
+            "required": false,
+            "default": "default",
+            "choices": [
+              "default",
+              "light"
+            ],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "server_name",
+            "kind": "server-name",
+            "label": "Server name (SNI and Host)",
+            "required": false,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "max_seconds",
+            "kind": "int",
+            "label": "Time limit in seconds",
+            "required": false,
+            "default": "900",
+            "choices": [],
+            "minimum": 60,
+            "maximum": 3600,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ],
+        "import": [
+          {
+            "name": "path",
+            "kind": "local-file",
+            "label": "Saved output file",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "input.jsonl",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "openapi-parser",
+      "actions": [
+        "import"
+      ],
+      "fields": {
+        "import": [
+          {
+            "name": "path",
+            "kind": "local-file",
+            "label": "Saved output file",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "input.json",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "asset_id",
+            "kind": "asset",
+            "label": "Inventory asset ID",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "owasp-zap",
+      "actions": [
+        "run",
+        "import"
+      ],
+      "fields": {
+        "run": [
+          {
+            "name": "origin",
+            "kind": "origin",
+            "label": "Target origin",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "minutes",
+            "kind": "int",
+            "label": "Spider minutes",
+            "required": false,
+            "default": "2",
+            "choices": [],
+            "minimum": 1,
+            "maximum": 10,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ],
+        "import": [
+          {
+            "name": "path",
+            "kind": "local-file",
+            "label": "Saved output file",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "input.json",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+[tool]
+name = "trivy"
+binary = "trivy"
+version = "0.76.2"
+install = "github-release"
+url = "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-64bit.tar.gz"
+sha256 = "bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf"
+image = ""
+version_args = ["--version"]
+signature = "Version:\\s*0\\.76\\.2"
+data = ["trivy vulnerability DB and Java index DB in the node user's trivy cache, pulled by the provisioner with: trivy image --download-db-only; trivy image --download-java-db-only"]

@@ -1,0 +1,10 @@
+{
+  "sourcesSha256": "bf95f83df6bb0ddf53c0600a46236b073e074bf9b3e7a62fcfb7422b9cd6a075",
+  "fileCount": 185,
+  "covers": [
+    "src/**",
+    "package.json",
+    "package-lock.json",
+    "vite.config.ts"
+  ]
+}

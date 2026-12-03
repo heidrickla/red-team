@@ -1,0 +1,8 @@
+{"host":"www.lab.example","input":"lab.example","sources":["crtsh","alienvault"]}
+{"host":"api.lab.example","input":"lab.example","sources":["crtsh"]}
+{"host":"WWW.lab.example","input":"lab.example","sources":["hackertarget"]}
+{"host":"lab.example","input":"lab.example","sources":["anubis"]}
+{"host":"mail.other.example","input":"lab.example","sources":["crtsh"]}
+{"host":"bad host.lab.example","input":"lab.example","sources":["crtsh"]}
+{"host":"legacy.lab.example","input":"lab.example","source":"urlscan"}
+not json

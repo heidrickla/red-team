@@ -1,0 +1,12 @@
+[tool]
+name = "sslyze"
+binary = "sslyze"
+version = "6.3.1"
+install = "pip"
+# Installed from sslyze.lock.txt into the node venv; sslyze 6.3.1 publishes only an sdist, built from sslyze.build.lock.txt (requires Python 3.10 or newer). The CLI has no --version flag; --help prints "SSLyze version 6.3.1".
+url = "https://pypi.org/project/sslyze/6.3.1/"
+sha256 = "2cd4062f82a3fa605dbd34e3b71f99961e4e7cf438879da1c52f619855ffbc1d"   # sslyze-6.3.1.tar.gz, the only distribution
+image = ""
+version_args = ["--help"]
+signature = "SSLyze version 6\\.3\\.1"
+data = []

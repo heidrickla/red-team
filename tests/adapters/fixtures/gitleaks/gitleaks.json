@@ -1,0 +1,7 @@
+[{"RuleID": "aws-access-token", "Description": "AWS Access Key", "StartLine": 2, "EndLine": 2, "StartColumn": 9, "EndColumn": 28,
+  "Match": "AWS_KEY=AKIAIOSFODNN7EXAMPLE", "Secret": "AKIAIOSFODNN7EXAMPLE", "File": "config/.env",
+  "Line": "\nAWS_KEY=AKIAIOSFODNN7EXAMPLE", "Commit": "", "Entropy": 3.7, "Author": "", "Email": "", "Date": "", "Message": "",
+  "Tags": ["key", "AWS"], "Fingerprint": "config/.env:aws-access-token:2"},
+ {"RuleID": "generic-api-key", "Description": "Generic API Key", "StartLine": 7, "EndLine": 7, "StartColumn": 1, "EndColumn": 40,
+  "Match": "api_key = \"s3cr3tvalueFAKE0987654321\"", "Secret": "s3cr3tvalueFAKE0987654321", "File": "app/settings.py",
+  "Line": "api_key = \"s3cr3tvalueFAKE0987654321\"", "Entropy": 4.1, "Tags": [], "Fingerprint": "app/settings.py:generic-api-key:7"}]

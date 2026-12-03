@@ -1,0 +1,18 @@
+{
+  "name": "Animated List",
+  "slug": "animated-list",
+  "category": "Cards and lists",
+  "library": "Magic UI",
+  "author": "dillionverma",
+  "upstreamRepo": "https://github.com/magicuidesign/magicui",
+  "upstreamPath": "apps/www/registry/magicui/animated-list.tsx",
+  "upstreamDemoPath": "apps/www/registry/example/animated-list-demo.tsx",
+  "upstreamCommit": "43c0915a4e319e1eb037c55f7714f488c9ad238d",
+  "license": "MIT",
+  "licenseFile": "LICENSES/magicui.txt",
+  "twentyFirstUrl": "https://21st.dev/@dillionverma/components/animated-list",
+  "frame": "center",
+  "changes": [
+    "demo.tsx: import paths point at this repo's layout"
+  ]
+}

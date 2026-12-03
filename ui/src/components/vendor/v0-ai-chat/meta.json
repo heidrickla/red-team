@@ -1,0 +1,20 @@
+{
+  "name": "V0 AI Chat",
+  "slug": "v0-ai-chat",
+  "category": "AI chat and agents",
+  "library": "Kokonut UI",
+  "author": "kokonutd",
+  "upstreamRepo": "https://github.com/kokonut-labs/kokonutui",
+  "upstreamPath": "components/kokonutui/vercel-v0-chat.tsx",
+  "upstreamDemoPath": "content/docs/components/vercel-v0-chat.mdx",
+  "upstreamCommit": "9e98d8b590f2c903fad05a892c332ac6847ca704",
+  "license": "MIT",
+  "licenseFile": "LICENSES/kokonutui.txt",
+  "twentyFirstUrl": "https://21st.dev/@kokonutd/components/v0-ai-chat",
+  "frame": "center",
+  "changes": [
+    "vercel-v0-chat.tsx: import paths point at this repo's layout",
+    "Removed from Kokonut UI on 2025-06-24 (a0b75c6); taken from the last commit that had it.",
+    "textarea.tsx and use-auto-resize-textarea.ts are the versions from the same commit, kept beside it because the current ones changed their API."
+  ]
+}

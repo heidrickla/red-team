@@ -1,0 +1,20 @@
+{
+  "name": "Data Table",
+  "slug": "data-table",
+  "category": "Data",
+  "library": "Origin UI",
+  "author": "originui",
+  "upstreamRepo": "https://github.com/cosscom/ui",
+  "upstreamPath": "apps/origin/registry/default/components/comp-485.tsx",
+  "upstreamDemoPath": "apps/origin/registry/default/components/comp-485.tsx",
+  "upstreamCommit": "890a79a5368b3cdebbdd860aa1908f2843fd7ddc",
+  "license": "MIT",
+  "licenseFile": "LICENSES/originui.txt",
+  "twentyFirstUrl": "https://21st.dev/@originui/components/table/example-of-a-more-complex-table-made-with-tan-stack-table",
+  "frame": "cell",
+  "theme": "origin",
+  "changes": [
+    "comp-485.tsx: import paths point at this repo's layout",
+    "comp-485 is the component and its own demo; demo.tsx only re-exports it."
+  ]
+}

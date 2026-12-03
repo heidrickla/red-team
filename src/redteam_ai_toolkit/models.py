@@ -1,0 +1,218 @@
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field
+from enum import Enum
+from typing import Any
+
+from redteam_ai_toolkit.admin import AdminAuthority
+from redteam_ai_toolkit.ai import AiSettings
+from redteam_ai_toolkit.inventory import AttackSurface
+from redteam_ai_toolkit.lab_safety import LabSafetyPlan
+from redteam_ai_toolkit.guided_workflow import GuidedWorkflowState
+
+
+class Severity(str, Enum):
+    INFO = "Info"
+    LOW = "Low"
+    MEDIUM = "Medium"
+    HIGH = "High"
+    CRITICAL = "Critical"
+
+
+class FindingStatus(str, Enum):
+    HYPOTHESIS = "Hypothesis"
+    OBSERVED = "Observed"
+    REPRODUCED = "Reproduced"
+    IMPACT_VALIDATED = "Impact Validated"
+    DRAFTED = "Drafted"
+    FIXED = "Fixed"
+    RETESTED = "Retested"
+    CLOSED = "Closed"
+
+
+class AutonomyMode(str, Enum):
+    MANUAL = "manual"
+    SUGGEST = "suggest"
+    PLAN = "plan"
+    SUPERVISED = "supervised"
+
+
+class EnvironmentProfile(str, Enum):
+    LAB = "lab"
+    INTERNAL = "internal"
+    EXTERNAL = "external"
+    PRODUCTION = "production"
+
+
+@dataclass
+class AgentControls:
+    autonomy_mode: AutonomyMode = AutonomyMode.SUGGEST
+    require_approval_for_commands: bool = True
+    allow_tool_execution: bool = False
+    allow_network_actions: bool = False
+    frozen: bool = False
+    stopped: bool = False
+    max_actions_per_run: int = 1
+    allowlist: list[str] = field(default_factory=list)
+    blocklist: list[str] = field(
+        default_factory=lambda: [
+            "credential dumping",
+            "malware deployment",
+            "persistence",
+            "stealth or evasion",
+            "destructive changes",
+        ]
+    )
+    notes: str = ""
+
+    def to_json(self) -> dict[str, Any]:
+        data = asdict(self)
+        data["autonomy_mode"] = self.autonomy_mode.value
+        return data
+
+
+@dataclass
+class LogServerConfig:
+    enabled: bool = False
+    url: str = ""
+    api_key_reference: str = ""
+    verify_tls: bool = True
+    event_types: list[str] = field(default_factory=lambda: ["audit", "finding", "evidence"])
+
+    def to_json(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
+class RulesOfEngagement:
+    environment_profile: EnvironmentProfile = EnvironmentProfile.LAB
+    allowed_assets: list[str] = field(default_factory=list)
+    allowed_techniques: list[str] = field(default_factory=list)
+    forbidden_actions: list[str] = field(
+        default_factory=lambda: [
+            "credential theft",
+            "malware deployment",
+            "persistence",
+            "stealth or evasion",
+            "destructive changes",
+            "unauthorized third-party targeting",
+        ]
+    )
+    notes: str = ""
+
+    def to_json(self) -> dict[str, Any]:
+        data = asdict(self)
+        data["environment_profile"] = self.environment_profile.value
+        return data
+
+
+@dataclass
+class Evidence:
+    id: str
+    title: str
+    source: str
+    content: str
+    created_at: str
+    tags: list[str] = field(default_factory=list)
+
+    def to_json(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
+class Finding:
+    id: str
+    title: str
+    severity: Severity
+    summary: str
+    impact: str
+    remediation: str
+    evidence_ids: list[str]
+    status: FindingStatus = FindingStatus.DRAFTED
+    reproduction_steps: list[str] = field(default_factory=list)
+    retest_notes: str = ""
+    attack_technique_ids: list[str] = field(default_factory=list)
+    owasp_category_ids: list[str] = field(default_factory=list)
+    cis_control_ids: list[str] = field(default_factory=list)
+
+    def to_json(self) -> dict[str, Any]:
+        data = asdict(self)
+        data["severity"] = self.severity.value
+        data["status"] = self.status.value if isinstance(self.status, FindingStatus) else self.status
+        return data
+
+
+@dataclass
+class Engagement:
+    name: str
+    operator: str
+    admin_authority: AdminAuthority = field(default_factory=AdminAuthority)
+    ai_settings: AiSettings = field(default_factory=AiSettings)
+    rules_of_engagement: RulesOfEngagement = field(default_factory=RulesOfEngagement)
+    agent_controls: AgentControls = field(default_factory=AgentControls)
+    log_server: LogServerConfig = field(default_factory=LogServerConfig)
+    attack_surface: AttackSurface = field(default_factory=AttackSurface)
+    execution_nodes: list[Any] = field(default_factory=list)
+    execution_runs: list[Any] = field(default_factory=list)
+    evidence_artifacts: list[Any] = field(default_factory=list)
+    lab_safety: LabSafetyPlan = field(default_factory=LabSafetyPlan)
+    approval_requests: list[Any] = field(default_factory=list)
+    test_cases: list[Any] = field(default_factory=list)
+    exploration_threads: list[Any] = field(default_factory=list)
+    evidence: list[Evidence] = field(default_factory=list)
+    findings: list[Finding] = field(default_factory=list)
+    audit_log: list[dict[str, Any]] = field(default_factory=list)
+    guided_workflow: GuidedWorkflowState = field(default_factory=GuidedWorkflowState)
+    # The stored revision this copy was loaded at (None for a new engagement); storage refuses a stale save.
+    revision: int | None = field(default=None, compare=False, repr=False)
+
+    def __post_init__(self) -> None:
+        if not self.admin_authority.admin_name:
+            self.admin_authority.admin_name = self.operator
+
+    def next_evidence_id(self) -> str:
+        return f"EVD-{len(self.evidence) + 1:04d}"
+
+    def next_finding_id(self) -> str:
+        return f"FND-{len(self.findings) + 1:04d}"
+
+    def to_json(self) -> dict[str, Any]:
+        return {
+            "name": self.name,
+            "operator": self.operator,
+            "guided_workflow": self.guided_workflow.to_json(),
+            "admin_authority": self.admin_authority.to_json(),
+            "ai_settings": self.ai_settings.to_json(),
+            "rules_of_engagement": self.rules_of_engagement.to_json(),
+            "agent_controls": self.agent_controls.to_json(),
+            "log_server": self.log_server.to_json(),
+            "attack_surface": self.attack_surface.to_json(),
+            "execution_nodes": [
+                item.to_json() if hasattr(item, "to_json") else item
+                for item in self.execution_nodes
+            ],
+            "execution_runs": [
+                item.to_json() if hasattr(item, "to_json") else item
+                for item in self.execution_runs
+            ],
+            "evidence_artifacts": [
+                item.to_json() if hasattr(item, "to_json") else item
+                for item in self.evidence_artifacts
+            ],
+            "lab_safety": self.lab_safety.to_json(),
+            "approval_requests": [
+                item.to_json() if hasattr(item, "to_json") else item
+                for item in self.approval_requests
+            ],
+            "test_cases": [
+                item.to_json() if hasattr(item, "to_json") else item
+                for item in self.test_cases
+            ],
+            "exploration_threads": [
+                item.to_json() if hasattr(item, "to_json") else item
+                for item in self.exploration_threads
+            ],
+            "evidence": [item.to_json() for item in self.evidence],
+            "findings": [item.to_json() for item in self.findings],
+            "audit_log": self.audit_log,
+        }

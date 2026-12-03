@@ -1,0 +1,11 @@
+[tool]
+name = "aws-cli"
+binary = "aws"
+version = "2.39.6"
+install = "script"                  # unzip the pinned awscli v2 bundle and run its install script; never apt
+url = "https://awscli.amazonaws.com/awscli-exe-linux-x86_64-2.39.6.zip"
+sha256 = "7a121264f2637a3b90767aaf5bdd43ee88b8c925a931d0479fa2ce22b1a2fa76"
+image = ""
+version_args = ["--version"]
+signature = "aws-cli/2\\.39\\.6 "
+data = ["profiles are configured by the node operator in ~/.aws/config; the provisioner never writes it"]

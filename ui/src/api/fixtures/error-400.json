@@ -1,0 +1,7 @@
+{
+  "status": 400,
+  "request": "POST /api/freeze with a foreign Origin header",
+  "body": {
+    "error": "Cross-origin mutations are not accepted."
+  }
+}

@@ -1,0 +1,4449 @@
+{
+  "engagement": {
+    "name": "Demo Engagement",
+    "operator": "avery",
+    "guided_workflow": {
+      "objective": "",
+      "checkpoints": {},
+      "focus_phase": "",
+      "report_markdown": "",
+      "conversation": [],
+      "selected_target": "",
+      "report_evidence_ids": [],
+      "evidence_targets": {}
+    },
+    "admin_authority": {
+      "admin_name": "avery",
+      "require_admin_for_approvals": true,
+      "require_admin_for_freeze_resume_stop": true,
+      "require_admin_for_execution": true,
+      "notes": ""
+    },
+    "ai_settings": {
+      "provider_type": "offline",
+      "default_ollama_instance_id": "",
+      "ollama_instances": [],
+      "hosted_provider": {
+        "base_url": "",
+        "model": "",
+        "api_key_env": ""
+      }
+    },
+    "rules_of_engagement": {
+      "environment_profile": "lab",
+      "allowed_assets": [],
+      "allowed_techniques": [],
+      "forbidden_actions": [
+        "credential theft",
+        "malware deployment",
+        "persistence",
+        "stealth or evasion",
+        "destructive changes",
+        "unauthorized third-party targeting"
+      ],
+      "notes": ""
+    },
+    "agent_controls": {
+      "autonomy_mode": "suggest",
+      "require_approval_for_commands": true,
+      "allow_tool_execution": false,
+      "allow_network_actions": false,
+      "frozen": false,
+      "stopped": true,
+      "max_actions_per_run": 1,
+      "allowlist": [],
+      "blocklist": [
+        "credential dumping",
+        "malware deployment",
+        "persistence",
+        "stealth or evasion",
+        "destructive changes"
+      ],
+      "notes": ""
+    },
+    "log_server": {
+      "enabled": false,
+      "url": "",
+      "api_key_reference": "",
+      "verify_tls": true,
+      "event_types": [
+        "audit",
+        "finding",
+        "evidence"
+      ]
+    },
+    "attack_surface": {
+      "assets": [],
+      "personas": [],
+      "relationships": [],
+      "discovery_notes": []
+    },
+    "execution_nodes": [],
+    "execution_runs": [],
+    "evidence_artifacts": [],
+    "lab_safety": {
+      "snapshot_required": true,
+      "snapshot_reference": "",
+      "rollback_owner": "",
+      "approved_test_path": "/tmp/redteam-ai-simulations",
+      "canary_prefix": "redteam-ai-canary",
+      "cleanup_required": true,
+      "notes": ""
+    },
+    "approval_requests": [],
+    "test_cases": [],
+    "exploration_threads": [],
+    "evidence": [],
+    "findings": [],
+    "audit_log": [
+      {
+        "action": "init-engagement",
+        "actor": "avery",
+        "timestamp": "2026-08-04T21:32:06+00:00",
+        "details": {
+          "name": "Demo Engagement"
+        }
+      },
+      {
+        "action": "chat-recommend-next-steps",
+        "actor": "avery",
+        "timestamp": "2026-08-04T21:32:45+00:00",
+        "details": {
+          "operator_goal": "Can you scan my network?"
+        }
+      },
+      {
+        "action": "stop-agent",
+        "actor": "avery",
+        "timestamp": "2026-11-07T10:56:07+00:00",
+        "details": {}
+      }
+    ]
+  },
+  "tools": [
+    {
+      "name": "bloodhound",
+      "category": "active-directory",
+      "risk": "intrusive",
+      "summary": "Collects users, groups, computers and domains from one in-scope domain controller (DCOnly) with the node's Kerberos ticket.",
+      "command_templates": [],
+      "prerequisites": [
+        "Explicit AD assessment authorization",
+        "Approved collection method"
+      ],
+      "evidence_outputs": [
+        "Attack path graphs",
+        "Privilege relationships"
+      ],
+      "safety_notes": [
+        "Collection can be sensitive; handle data as confidential.",
+        "Runs collect DCOnly; wider methods reach every domain computer and wait for a scoped computer file."
+      ],
+      "actions": [
+        "run",
+        "import"
+      ],
+      "runtime": {
+        "actions": [
+          "run",
+          "import"
+        ],
+        "declared": [
+          "run",
+          "import"
+        ],
+        "ready": true,
+        "run_ready": false,
+        "local_run_ready": false,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": false,
+            "state": "needs",
+            "reason": "Needs bloodhound-ce-python, find on the console host; saved output can still be imported here."
+          }
+        ],
+        "group": "active-directory",
+        "group_label": "Active Directory",
+        "executable": "",
+        "status": "Import ready; run needs bloodhound-ce-python, find on the console host or a ready execution node",
+        "requires_asset": false,
+        "fields": {
+          "run": [
+            {
+              "name": "domain",
+              "kind": "ad-domain",
+              "label": "AD domain",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "dc",
+              "kind": "ip",
+              "label": "Domain controller IP (the collector's only DNS server)",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "username",
+              "kind": "account",
+              "label": "Account name in the node's ticket cache",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "auth",
+              "kind": "choice",
+              "label": "Authentication",
+              "required": false,
+              "default": "kerberos-ccache",
+              "choices": [
+                "kerberos-ccache"
+              ],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ],
+          "import": [
+            {
+              "name": "path",
+              "kind": "local-file",
+              "label": "Saved output file",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "input.json",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": []
+      },
+      "group": "active-directory",
+      "group_label": "Active Directory"
+    },
+    {
+      "name": "bloodhound-ce-importer",
+      "category": "active-directory",
+      "risk": "passive",
+      "summary": "Import BloodHound CE data for relationship analysis without collecting from AD directly.",
+      "command_templates": [],
+      "prerequisites": [
+        "Approved BloodHound export"
+      ],
+      "evidence_outputs": [
+        "AD graph relationships",
+        "Privilege path hypotheses",
+        "Remediation candidates"
+      ],
+      "safety_notes": [
+        "Keep AD graph data confidential and use only authorized collection artifacts."
+      ],
+      "actions": [
+        "import"
+      ],
+      "runtime": {
+        "actions": [
+          "import"
+        ],
+        "declared": [
+          "import"
+        ],
+        "ready": true,
+        "run_ready": false,
+        "local_run_ready": false,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": true,
+            "state": "import",
+            "reason": "Imports saved output on the console host."
+          }
+        ],
+        "group": "imports",
+        "group_label": "Imports of saved output",
+        "executable": "",
+        "status": "Import ready",
+        "requires_asset": false,
+        "fields": {
+          "import": [
+            {
+              "name": "path",
+              "kind": "local-file",
+              "label": "Saved output file",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "input.json",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": []
+      },
+      "group": "imports",
+      "group_label": "Imports of saved output"
+    },
+    {
+      "name": "aws-cli",
+      "category": "cloud",
+      "risk": "low-noise",
+      "summary": "Makes one read-only describe or list call from a fixed menu in a scoped AWS account, with a profile configured on the node.",
+      "command_templates": [
+        "aws sts get-caller-identity",
+        "aws ec2 describe-instances"
+      ],
+      "prerequisites": [
+        "Authorized cloud account in scope as aws:<account>",
+        "Profile configured on the execution node"
+      ],
+      "evidence_outputs": [
+        "Account identity",
+        "Resource inventory counts",
+        "Configuration JSON"
+      ],
+      "safety_notes": [
+        "Read-only calls only; credentials stay in the node's AWS configuration."
+      ],
+      "actions": [
+        "run"
+      ],
+      "runtime": {
+        "actions": [
+          "run"
+        ],
+        "declared": [
+          "run"
+        ],
+        "ready": true,
+        "run_ready": false,
+        "local_run_ready": false,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": false,
+            "state": "needs",
+            "reason": "Needs aws on the console host."
+          }
+        ],
+        "group": "cloud",
+        "group_label": "Cloud posture",
+        "executable": "",
+        "status": "Run needs aws on the console host or a ready execution node",
+        "requires_asset": false,
+        "fields": {
+          "run": [
+            {
+              "name": "profile",
+              "kind": "aws-profile",
+              "label": "AWS profile on the node",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "account",
+              "kind": "aws-account",
+              "label": "AWS account",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "regions",
+              "kind": "regions",
+              "label": "Regions",
+              "required": true,
+              "default": "us-east-1",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 4,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "call",
+              "kind": "choice",
+              "label": "Inventory call",
+              "required": true,
+              "default": "",
+              "choices": [
+                "sts get-caller-identity",
+                "iam get-account-summary",
+                "iam list-users",
+                "iam list-roles",
+                "s3api list-buckets",
+                "ec2 describe-instances",
+                "ec2 describe-security-groups",
+                "ec2 describe-vpcs",
+                "rds describe-db-instances",
+                "lambda list-functions",
+                "cloudtrail describe-trails"
+              ],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": []
+      },
+      "group": "cloud",
+      "group_label": "Cloud posture"
+    },
+    {
+      "name": "kube-bench",
+      "category": "cloud",
+      "risk": "passive",
+      "summary": "Checks the Kubernetes node it runs on against the CIS benchmark, reading its configuration only.",
+      "command_templates": [
+        "kube-bench run --targets node --json --outputfile kube-bench.json"
+      ],
+      "prerequisites": [
+        "An execution node that is itself a Kubernetes node",
+        "Its node name in scope as k8s-node:<name>"
+      ],
+      "evidence_outputs": [
+        "Benchmark pass/fail/warn counts",
+        "Failed check IDs and text"
+      ],
+      "safety_notes": [
+        "Read-only benchmark of the node it runs on; do not modify cluster configuration."
+      ],
+      "actions": [
+        "run",
+        "import"
+      ],
+      "runtime": {
+        "actions": [
+          "run",
+          "import"
+        ],
+        "declared": [
+          "run",
+          "import"
+        ],
+        "ready": true,
+        "run_ready": false,
+        "local_run_ready": false,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": false,
+            "state": "needs",
+            "reason": "Needs kube-bench on the console host; saved output can still be imported here."
+          }
+        ],
+        "group": "kubernetes",
+        "group_label": "Kubernetes",
+        "executable": "",
+        "status": "Import ready; run needs kube-bench on the console host or a ready execution node",
+        "requires_asset": false,
+        "fields": {
+          "run": [
+            {
+              "name": "node",
+              "kind": "k8s-node",
+              "label": "Kubernetes node name (the execution node itself)",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "targets",
+              "kind": "choice",
+              "label": "Benchmark section",
+              "required": false,
+              "default": "node",
+              "choices": [
+                "master",
+                "node",
+                "etcd",
+                "policies",
+                "controlplane"
+              ],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "benchmark",
+              "kind": "choice",
+              "label": "CIS benchmark version (default: detected)",
+              "required": false,
+              "default": "",
+              "choices": [
+                "cis-1.5",
+                "cis-1.6",
+                "cis-1.7",
+                "cis-1.8",
+                "cis-1.9",
+                "cis-1.10",
+                "cis-1.11",
+                "cis-1.12",
+                "cis-1.20",
+                "cis-1.23",
+                "cis-1.24"
+              ],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ],
+          "import": [
+            {
+              "name": "path",
+              "kind": "local-file",
+              "label": "Saved output file",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "input.json",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": [
+          {
+            "action": "import",
+            "id": "import",
+            "label": "Review a scanner export",
+            "note": "Analyze an existing local output file; does not launch a scanner."
+          }
+        ]
+      },
+      "group": "kubernetes",
+      "group_label": "Kubernetes"
+    },
+    {
+      "name": "prowler",
+      "category": "cloud",
+      "risk": "low-noise",
+      "summary": "Runs Prowler's read-only AWS checks against one scoped account with a profile configured on the node.",
+      "command_templates": [
+        "prowler aws --profile <profile> --region <regions> -M json-ocsf"
+      ],
+      "prerequisites": [
+        "Authorized cloud account in scope as aws:<account>",
+        "Profile configured on the execution node"
+      ],
+      "evidence_outputs": [
+        "Cloud posture checks",
+        "Compliance mappings",
+        "Remediation metadata"
+      ],
+      "safety_notes": [
+        "Read-only checks with the node's profile; the account is verified before results are kept."
+      ],
+      "actions": [
+        "run",
+        "import"
+      ],
+      "runtime": {
+        "actions": [
+          "run",
+          "import"
+        ],
+        "declared": [
+          "run",
+          "import"
+        ],
+        "ready": true,
+        "run_ready": false,
+        "local_run_ready": false,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": false,
+            "state": "needs",
+            "reason": "Needs aws, prowler on the console host; saved output can still be imported here."
+          }
+        ],
+        "group": "cloud",
+        "group_label": "Cloud posture",
+        "executable": "",
+        "status": "Import ready; run needs aws, prowler on the console host or a ready execution node",
+        "requires_asset": false,
+        "fields": {
+          "run": [
+            {
+              "name": "profile",
+              "kind": "aws-profile",
+              "label": "AWS profile on the node",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "account",
+              "kind": "aws-account",
+              "label": "AWS account",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "regions",
+              "kind": "regions",
+              "label": "Regions",
+              "required": true,
+              "default": "us-east-1",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 4,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "severity",
+              "kind": "choice",
+              "label": "Severity filter",
+              "required": false,
+              "default": "",
+              "choices": [
+                "critical",
+                "high",
+                "medium",
+                "low",
+                "informational"
+              ],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ],
+          "import": [
+            {
+              "name": "path",
+              "kind": "local-file",
+              "label": "Saved output file",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "input.json",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "include_passing",
+              "kind": "choice",
+              "label": "Also import passing checks",
+              "required": false,
+              "default": "no",
+              "choices": [
+                "no",
+                "yes"
+              ],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": []
+      },
+      "group": "cloud",
+      "group_label": "Cloud posture"
+    },
+    {
+      "name": "scoutsuite",
+      "category": "cloud",
+      "risk": "low-noise",
+      "summary": "Collects one scoped AWS account's configuration read-only with ScoutSuite and counts the risky settings it flags.",
+      "command_templates": [
+        "scout aws --profile <profile> --regions <regions> --no-browser"
+      ],
+      "prerequisites": [
+        "Authorized cloud account in scope as aws:<account>",
+        "Profile configured on the execution node"
+      ],
+      "evidence_outputs": [
+        "Posture findings by severity",
+        "Service configuration review"
+      ],
+      "safety_notes": [
+        "Read-only collection with the node's profile; the account is verified before results are kept."
+      ],
+      "actions": [
+        "run"
+      ],
+      "runtime": {
+        "actions": [
+          "run"
+        ],
+        "declared": [
+          "run"
+        ],
+        "ready": true,
+        "run_ready": false,
+        "local_run_ready": false,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": false,
+            "state": "needs",
+            "reason": "Needs aws, scout on the console host."
+          }
+        ],
+        "group": "cloud",
+        "group_label": "Cloud posture",
+        "executable": "",
+        "status": "Run needs aws, scout on the console host or a ready execution node",
+        "requires_asset": false,
+        "fields": {
+          "run": [
+            {
+              "name": "profile",
+              "kind": "aws-profile",
+              "label": "AWS profile on the node",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "account",
+              "kind": "aws-account",
+              "label": "AWS account",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "regions",
+              "kind": "regions",
+              "label": "Regions",
+              "required": true,
+              "default": "us-east-1",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 4,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": []
+      },
+      "group": "cloud",
+      "group_label": "Cloud posture"
+    },
+    {
+      "name": "sslyze",
+      "category": "crypto",
+      "risk": "low-noise",
+      "summary": "Checks the TLS versions, certificate chain and known TLS vulnerabilities of one in-scope IP and port with sslyze.",
+      "command_templates": [
+        "sslyze --json_out <output.json> <host:port>"
+      ],
+      "prerequisites": [
+        "In-scope TLS endpoint"
+      ],
+      "evidence_outputs": [
+        "TLS scan JSON",
+        "Certificate chain details",
+        "Protocol/cipher support"
+      ],
+      "safety_notes": [
+        "Use as configuration evidence, not proof of exploitability by itself."
+      ],
+      "actions": [
+        "run"
+      ],
+      "runtime": {
+        "actions": [
+          "run"
+        ],
+        "declared": [
+          "run"
+        ],
+        "ready": true,
+        "run_ready": false,
+        "local_run_ready": false,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": false,
+            "state": "needs",
+            "reason": "Needs sslyze on the console host."
+          }
+        ],
+        "group": "tls",
+        "group_label": "TLS",
+        "executable": "",
+        "status": "Run needs sslyze on the console host or a ready execution node",
+        "requires_asset": false,
+        "fields": {
+          "run": [
+            {
+              "name": "target",
+              "kind": "ip",
+              "label": "Target IP",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "port",
+              "kind": "port",
+              "label": "TCP port",
+              "required": false,
+              "default": "443",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": []
+      },
+      "group": "tls",
+      "group_label": "TLS"
+    },
+    {
+      "name": "testssl",
+      "category": "crypto",
+      "risk": "low-noise",
+      "summary": "Tests the TLS protocols, ciphers, certificate and known TLS vulnerabilities of one in-scope IP and port with testssl.sh.",
+      "command_templates": [
+        "testssl.sh --jsonfile-pretty <output.json> <host:port>"
+      ],
+      "prerequisites": [
+        "In-scope TLS endpoint"
+      ],
+      "evidence_outputs": [
+        "TLS findings",
+        "Certificate metadata",
+        "Cipher/protocol support"
+      ],
+      "safety_notes": [
+        "Use targeted endpoints; avoid broad TLS sweeps without approval."
+      ],
+      "actions": [
+        "run"
+      ],
+      "runtime": {
+        "actions": [
+          "run"
+        ],
+        "declared": [
+          "run"
+        ],
+        "ready": true,
+        "run_ready": false,
+        "local_run_ready": false,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": false,
+            "state": "needs",
+            "reason": "Needs testssl.sh on the console host."
+          }
+        ],
+        "group": "tls",
+        "group_label": "TLS",
+        "executable": "",
+        "status": "Run needs testssl.sh on the console host or a ready execution node",
+        "requires_asset": false,
+        "fields": {
+          "run": [
+            {
+              "name": "target",
+              "kind": "ip",
+              "label": "Target IP",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "port",
+              "kind": "port",
+              "label": "TCP port",
+              "required": false,
+              "default": "443",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "starttls",
+              "kind": "choice",
+              "label": "STARTTLS protocol",
+              "required": false,
+              "default": "",
+              "choices": [
+                "smtp",
+                "imap",
+                "pop3",
+                "ftp",
+                "ldap"
+              ],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "checks",
+              "kind": "choice",
+              "label": "Checks",
+              "required": false,
+              "default": "full",
+              "choices": [
+                "full",
+                "light"
+              ],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "server_name",
+              "kind": "server-name",
+              "label": "Server name (SNI)",
+              "required": false,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "ca_bundle",
+              "kind": "node-path",
+              "label": "Extra CA bundle",
+              "required": false,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": "ca"
+            }
+          ]
+        },
+        "tasks": []
+      },
+      "group": "tls",
+      "group_label": "TLS"
+    },
+    {
+      "name": "tls-inspect",
+      "category": "crypto",
+      "risk": "low-noise",
+      "summary": "Inspect the negotiated TLS session, certificate fingerprint and IP identity verification.",
+      "command_templates": [],
+      "prerequisites": [],
+      "evidence_outputs": [
+        "TLS version and cipher",
+        "Certificate SHA-256",
+        "Verification result"
+      ],
+      "safety_notes": [],
+      "actions": [
+        "run"
+      ],
+      "runtime": {
+        "actions": [
+          "run"
+        ],
+        "declared": [
+          "run"
+        ],
+        "ready": true,
+        "run_ready": true,
+        "local_run_ready": true,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": true,
+            "state": "ready",
+            "reason": "Built in; runs on the console host."
+          }
+        ],
+        "group": "tls",
+        "group_label": "TLS",
+        "executable": "",
+        "status": "Native tool",
+        "requires_asset": false,
+        "fields": {
+          "run": [
+            {
+              "name": "target",
+              "kind": "ip",
+              "label": "Target IP",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "port",
+              "kind": "port",
+              "label": "TLS port",
+              "required": false,
+              "default": "443",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": [
+          {
+            "action": "run",
+            "id": "tls",
+            "label": "Check TLS",
+            "note": "Inspect the handshake and certificate; not application decryption."
+          }
+        ]
+      },
+      "group": "tls",
+      "group_label": "TLS"
+    },
+    {
+      "name": "file-hash",
+      "category": "evidence",
+      "risk": "passive",
+      "summary": "Snapshot a local file up to 8 MiB and record its SHA-256 and size.",
+      "command_templates": [],
+      "prerequisites": [],
+      "evidence_outputs": [
+        "SHA-256",
+        "Byte count",
+        "Preserved input snapshot"
+      ],
+      "safety_notes": [],
+      "actions": [
+        "run"
+      ],
+      "runtime": {
+        "actions": [
+          "run"
+        ],
+        "declared": [
+          "run"
+        ],
+        "ready": true,
+        "run_ready": true,
+        "local_run_ready": true,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": true,
+            "state": "ready",
+            "reason": "Built in; runs on the console host."
+          }
+        ],
+        "group": "supply-chain",
+        "group_label": "Supply chain and secrets",
+        "executable": "",
+        "status": "Native tool",
+        "requires_asset": false,
+        "fields": {
+          "run": [
+            {
+              "name": "path",
+              "kind": "local-file",
+              "label": "Local input file",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "input.bin",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": [
+          {
+            "action": "run",
+            "id": "hash",
+            "label": "Hash a local file",
+            "note": "Compute SHA-256 for an existing local file."
+          }
+        ]
+      },
+      "group": "supply-chain",
+      "group_label": "Supply chain and secrets"
+    },
+    {
+      "name": "gitleaks",
+      "category": "evidence",
+      "risk": "passive",
+      "summary": "Scans a node path or a staged file for committed secrets and keeps only each one's rule and location.",
+      "command_templates": [
+        "gitleaks detect --source <path> --report-format json --report-path <output.json>"
+      ],
+      "prerequisites": [
+        "Authorized directory or config export"
+      ],
+      "evidence_outputs": [
+        "Secret-like findings",
+        "File paths",
+        "Rule IDs"
+      ],
+      "safety_notes": [
+        "Secret values are removed from every output before it is stored; only rule IDs and locations remain."
+      ],
+      "actions": [
+        "run"
+      ],
+      "runtime": {
+        "actions": [
+          "run"
+        ],
+        "declared": [
+          "run"
+        ],
+        "ready": true,
+        "run_ready": false,
+        "local_run_ready": false,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": false,
+            "state": "needs",
+            "reason": "Needs gitleaks on the console host."
+          }
+        ],
+        "group": "supply-chain",
+        "group_label": "Supply chain and secrets",
+        "executable": "",
+        "status": "Run needs gitleaks on the console host or a ready execution node",
+        "requires_asset": false,
+        "fields": {
+          "run": [
+            {
+              "name": "path",
+              "kind": "node-path",
+              "label": "Path on the node",
+              "required": false,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "file",
+              "kind": "local-file",
+              "label": "File to scan",
+              "required": false,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "input.dat",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": []
+      },
+      "group": "supply-chain",
+      "group_label": "Supply chain and secrets"
+    },
+    {
+      "name": "mitre-attack",
+      "category": "knowledge",
+      "risk": "passive",
+      "summary": "Map observations and findings to MITRE ATT&CK techniques.",
+      "command_templates": [],
+      "prerequisites": [
+        "Validated observation or finding"
+      ],
+      "evidence_outputs": [
+        "Technique mappings",
+        "Tactic context"
+      ],
+      "safety_notes": [
+        "Mappings should support reporting, not justify out-of-scope activity."
+      ],
+      "actions": [
+        "run"
+      ],
+      "runtime": {
+        "actions": [
+          "run"
+        ],
+        "declared": [
+          "run"
+        ],
+        "ready": true,
+        "run_ready": true,
+        "local_run_ready": true,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": true,
+            "state": "ready",
+            "reason": "Built in; runs on the console host."
+          }
+        ],
+        "group": "engagement",
+        "group_label": "Engagement",
+        "executable": "",
+        "status": "Native tool",
+        "requires_asset": false,
+        "fields": {
+          "run": []
+        },
+        "tasks": []
+      },
+      "group": "engagement",
+      "group_label": "Engagement"
+    },
+    {
+      "name": "naabu",
+      "category": "network",
+      "risk": "noisy",
+      "summary": "Connect-scans chosen or top TCP ports across an in-scope IP or range of up to 64 addresses at 100 probes a second.",
+      "command_templates": [
+        "naabu -host <target> -rate 100 -o <output.txt>"
+      ],
+      "prerequisites": [
+        "In-scope host or narrow lab range",
+        "Approved rate limit"
+      ],
+      "evidence_outputs": [
+        "Open ports",
+        "Scan parameters",
+        "Output file"
+      ],
+      "safety_notes": [
+        "Keep rates conservative unless the lab range owner approves higher volume."
+      ],
+      "actions": [
+        "run"
+      ],
+      "runtime": {
+        "actions": [
+          "run"
+        ],
+        "declared": [
+          "run"
+        ],
+        "ready": true,
+        "run_ready": false,
+        "local_run_ready": false,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": false,
+            "state": "needs",
+            "reason": "Needs naabu on the console host."
+          }
+        ],
+        "group": "network",
+        "group_label": "Network discovery and port scanning",
+        "executable": "",
+        "status": "Run needs naabu on the console host or a ready execution node",
+        "requires_asset": false,
+        "fields": {
+          "run": [
+            {
+              "name": "target",
+              "kind": "cidr",
+              "label": "Target IP or CIDR",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 64,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "ports",
+              "kind": "ports",
+              "label": "TCP ports",
+              "required": false,
+              "default": "22,80,443",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 64,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "top_ports",
+              "kind": "choice",
+              "label": "Top ports instead of the list",
+              "required": false,
+              "default": "",
+              "choices": [
+                "100",
+                "1000"
+              ],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": []
+      },
+      "group": "network",
+      "group_label": "Network discovery and port scanning"
+    },
+    {
+      "name": "nmap",
+      "category": "network",
+      "risk": "noisy",
+      "summary": "Connect-scans up to 32 chosen TCP ports on one in-scope IP and records the open ones.",
+      "command_templates": [
+        "nmap -sV <target>"
+      ],
+      "prerequisites": [
+        "Written authorization for target asset",
+        "Rate/noise expectations"
+      ],
+      "evidence_outputs": [
+        "Open ports",
+        "Service banners",
+        "Scan timing"
+      ],
+      "safety_notes": [
+        "Avoid broad ranges unless explicitly scoped."
+      ],
+      "actions": [
+        "run",
+        "import"
+      ],
+      "runtime": {
+        "actions": [
+          "run",
+          "import"
+        ],
+        "declared": [
+          "run",
+          "import"
+        ],
+        "ready": true,
+        "run_ready": false,
+        "local_run_ready": false,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": false,
+            "state": "needs",
+            "reason": "Needs nmap on the console host; saved output can still be imported here."
+          }
+        ],
+        "group": "network",
+        "group_label": "Network discovery and port scanning",
+        "executable": "",
+        "status": "Import ready; run needs nmap on the console host or a ready execution node",
+        "requires_asset": false,
+        "fields": {
+          "run": [
+            {
+              "name": "target",
+              "kind": "ip",
+              "label": "Target IP",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "ports",
+              "kind": "ports",
+              "label": "TCP ports",
+              "required": false,
+              "default": "22,80,443",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 32,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ],
+          "import": [
+            {
+              "name": "path",
+              "kind": "local-file",
+              "label": "Saved output file",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "input.xml",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": [
+          {
+            "action": "import",
+            "id": "import",
+            "label": "Review a scanner export",
+            "note": "Analyze an existing local output file; does not launch a scanner."
+          }
+        ]
+      },
+      "group": "network",
+      "group_label": "Network discovery and port scanning"
+    },
+    {
+      "name": "nmap-services",
+      "category": "network",
+      "risk": "noisy",
+      "summary": "Connect-scans chosen TCP ports across an in-scope range of up to 256 addresses with light version probes.",
+      "command_templates": [
+        "nmap -sT -sV --version-intensity 2 -T3 -p <ports> <range>"
+      ],
+      "prerequisites": [
+        "Written authorization for every address in the range",
+        "Rate/noise expectations"
+      ],
+      "evidence_outputs": [
+        "Hosts up",
+        "Open ports",
+        "Service names and versions"
+      ],
+      "safety_notes": [
+        "No scripts, OS detection or raw packets; version intensity 3 or less and timing T3 or slower.",
+        "Split a range around any address that must not be touched; a range that overlaps the block list is refused."
+      ],
+      "actions": [
+        "run"
+      ],
+      "runtime": {
+        "actions": [
+          "run"
+        ],
+        "declared": [
+          "run"
+        ],
+        "ready": true,
+        "run_ready": false,
+        "local_run_ready": false,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": false,
+            "state": "needs",
+            "reason": "Needs nmap on the console host."
+          }
+        ],
+        "group": "network",
+        "group_label": "Network discovery and port scanning",
+        "executable": "",
+        "status": "Run needs nmap on the console host or a ready execution node",
+        "requires_asset": false,
+        "fields": {
+          "run": [
+            {
+              "name": "target",
+              "kind": "cidr",
+              "label": "Target IP or range",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 256,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "ports",
+              "kind": "ports",
+              "label": "TCP ports",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 256,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "intensity",
+              "kind": "int",
+              "label": "Version intensity",
+              "required": false,
+              "default": "2",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 3,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "timing",
+              "kind": "choice",
+              "label": "Timing template",
+              "required": false,
+              "default": "3",
+              "choices": [
+                "2",
+                "3"
+              ],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": []
+      },
+      "group": "network",
+      "group_label": "Network discovery and port scanning"
+    },
+    {
+      "name": "tcp-connect",
+      "category": "network",
+      "risk": "low-noise",
+      "summary": "Connect to up to 32 selected TCP ports on one authorized IP and record real observations.",
+      "command_templates": [],
+      "prerequisites": [],
+      "evidence_outputs": [
+        "Open, refused and unknown ports",
+        "Connection timings",
+        "Inventory updates"
+      ],
+      "safety_notes": [],
+      "actions": [
+        "run"
+      ],
+      "runtime": {
+        "actions": [
+          "run"
+        ],
+        "declared": [
+          "run"
+        ],
+        "ready": true,
+        "run_ready": true,
+        "local_run_ready": true,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": true,
+            "state": "ready",
+            "reason": "Built in; runs on the console host."
+          }
+        ],
+        "group": "network",
+        "group_label": "Network discovery and port scanning",
+        "executable": "",
+        "status": "Native tool",
+        "requires_asset": false,
+        "fields": {
+          "run": [
+            {
+              "name": "target",
+              "kind": "ip",
+              "label": "Target IP",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "ports",
+              "kind": "ports",
+              "label": "TCP ports",
+              "required": false,
+              "default": "22,80,443",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 32,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": [
+          {
+            "action": "run",
+            "id": "ports",
+            "label": "Check exposed ports",
+            "note": "Bounded TCP connections; a port number does not identify software."
+          }
+        ]
+      },
+      "group": "network",
+      "group_label": "Network discovery and port scanning"
+    },
+    {
+      "name": "subfinder",
+      "category": "recon",
+      "risk": "passive",
+      "summary": "Asks passive sources for hostnames under one in-scope domain and adds them to the inventory without resolving any.",
+      "command_templates": [
+        "subfinder -d <domain> -o <output-file>"
+      ],
+      "prerequisites": [
+        "Authorized, owned domain in scope"
+      ],
+      "evidence_outputs": [
+        "Discovered subdomains",
+        "Source attribution"
+      ],
+      "safety_notes": [
+        "Confirm every discovered host is in scope before any active testing."
+      ],
+      "actions": [
+        "run"
+      ],
+      "runtime": {
+        "actions": [
+          "run"
+        ],
+        "declared": [
+          "run"
+        ],
+        "ready": true,
+        "run_ready": false,
+        "local_run_ready": false,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": false,
+            "state": "needs",
+            "reason": "Needs subfinder on the console host."
+          }
+        ],
+        "group": "recon",
+        "group_label": "Recon",
+        "executable": "",
+        "status": "Run needs subfinder on the console host or a ready execution node",
+        "requires_asset": false,
+        "fields": {
+          "run": [
+            {
+              "name": "domain",
+              "kind": "domain",
+              "label": "Domain",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "sources",
+              "kind": "choice",
+              "label": "Passive source (all defaults when empty)",
+              "required": false,
+              "default": "",
+              "choices": [
+                "alienvault",
+                "anubis",
+                "bevigil",
+                "bufferover",
+                "c99",
+                "censys",
+                "certspotter",
+                "chaos",
+                "chinaz",
+                "crtname",
+                "crtsh",
+                "digitorus",
+                "dnsdumpster",
+                "dnsrepo",
+                "domainsproject",
+                "driftnet",
+                "fofa",
+                "fullhunt",
+                "hackertarget",
+                "intelx",
+                "leakix",
+                "onyphe",
+                "profundis",
+                "pugrecon",
+                "quake",
+                "redhuntlabs",
+                "robtex",
+                "rsecloud",
+                "scanmalware",
+                "securitytrails",
+                "shodan",
+                "shodanct",
+                "submd",
+                "subdomaincenter",
+                "urlscan",
+                "virustotal",
+                "whoisxmlapi",
+                "windvane"
+              ],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": []
+      },
+      "group": "recon",
+      "group_label": "Recon"
+    },
+    {
+      "name": "report-builder",
+      "category": "reporting",
+      "risk": "passive",
+      "summary": "Generate structured report sections from reviewed findings and evidence.",
+      "command_templates": [],
+      "prerequisites": [
+        "Reviewed findings",
+        "Linked evidence"
+      ],
+      "evidence_outputs": [
+        "Executive summary",
+        "Technical findings",
+        "Remediation plan"
+      ],
+      "safety_notes": [
+        "Clearly distinguish observed facts from analyst judgment."
+      ],
+      "actions": [
+        "run"
+      ],
+      "runtime": {
+        "actions": [
+          "run"
+        ],
+        "declared": [
+          "run"
+        ],
+        "ready": true,
+        "run_ready": true,
+        "local_run_ready": true,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": true,
+            "state": "ready",
+            "reason": "Built in; runs on the console host."
+          }
+        ],
+        "group": "engagement",
+        "group_label": "Engagement",
+        "executable": "",
+        "status": "Native tool",
+        "requires_asset": false,
+        "fields": {
+          "run": []
+        },
+        "tasks": []
+      },
+      "group": "engagement",
+      "group_label": "Engagement"
+    },
+    {
+      "name": "sigma-mapper",
+      "category": "telemetry",
+      "risk": "passive",
+      "summary": "Map observed activity and findings to Sigma-style detection opportunities.",
+      "command_templates": [],
+      "prerequisites": [
+        "Observed activity, logs, or finding context"
+      ],
+      "evidence_outputs": [
+        "Detection opportunities",
+        "Rule mapping notes",
+        "Telemetry prerequisites"
+      ],
+      "safety_notes": [
+        "Clearly distinguish available telemetry from recommended future detection."
+      ],
+      "actions": [
+        "import"
+      ],
+      "runtime": {
+        "actions": [
+          "import"
+        ],
+        "declared": [
+          "import"
+        ],
+        "ready": true,
+        "run_ready": false,
+        "local_run_ready": false,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": true,
+            "state": "import",
+            "reason": "Imports saved output on the console host."
+          }
+        ],
+        "group": "imports",
+        "group_label": "Imports of saved output",
+        "executable": "",
+        "status": "Import ready",
+        "requires_asset": false,
+        "fields": {
+          "import": [
+            {
+              "name": "path",
+              "kind": "local-file",
+              "label": "Saved output file",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "input.yml",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": []
+      },
+      "group": "imports",
+      "group_label": "Imports of saved output"
+    },
+    {
+      "name": "suricata-importer",
+      "category": "telemetry",
+      "risk": "passive",
+      "summary": "Import Suricata alerts and EVE JSON to validate detection coverage for lab activity.",
+      "command_templates": [],
+      "prerequisites": [
+        "Authorized Suricata/EVE output"
+      ],
+      "evidence_outputs": [
+        "Alerts",
+        "Flow metadata",
+        "Detection gaps"
+      ],
+      "safety_notes": [
+        "Map alerts to approved tests and note expected versus missing detections."
+      ],
+      "actions": [
+        "import"
+      ],
+      "runtime": {
+        "actions": [
+          "import"
+        ],
+        "declared": [
+          "import"
+        ],
+        "ready": true,
+        "run_ready": false,
+        "local_run_ready": false,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": true,
+            "state": "import",
+            "reason": "Imports saved output on the console host."
+          }
+        ],
+        "group": "imports",
+        "group_label": "Imports of saved output",
+        "executable": "",
+        "status": "Import ready",
+        "requires_asset": false,
+        "fields": {
+          "import": [
+            {
+              "name": "path",
+              "kind": "local-file",
+              "label": "Saved output file",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "input.jsonl",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": []
+      },
+      "group": "imports",
+      "group_label": "Imports of saved output"
+    },
+    {
+      "name": "zeek-importer",
+      "category": "telemetry",
+      "risk": "passive",
+      "summary": "Import Zeek logs to correlate red-team activity with network telemetry.",
+      "command_templates": [],
+      "prerequisites": [
+        "Authorized Zeek log bundle"
+      ],
+      "evidence_outputs": [
+        "Connection logs",
+        "HTTP/DNS/TLS observations",
+        "Detection coverage notes"
+      ],
+      "safety_notes": [
+        "Use telemetry to validate detection and timeline, not to expand target scope."
+      ],
+      "actions": [
+        "import"
+      ],
+      "runtime": {
+        "actions": [
+          "import"
+        ],
+        "declared": [
+          "import"
+        ],
+        "ready": true,
+        "run_ready": false,
+        "local_run_ready": false,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": true,
+            "state": "import",
+            "reason": "Imports saved output on the console host."
+          }
+        ],
+        "group": "imports",
+        "group_label": "Imports of saved output",
+        "executable": "",
+        "status": "Import ready",
+        "requires_asset": false,
+        "fields": {
+          "import": [
+            {
+              "name": "path",
+              "kind": "local-file",
+              "label": "Saved output file",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "input.log",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": []
+      },
+      "group": "imports",
+      "group_label": "Imports of saved output"
+    },
+    {
+      "name": "grype",
+      "category": "vulnerability",
+      "risk": "passive",
+      "summary": "Matches an image already on the node, a node path or an SBOM file against the node's pre-pulled vulnerability database.",
+      "command_templates": [
+        "grype sbom:<sbom.json> -o json --file <output.json>"
+      ],
+      "prerequisites": [
+        "Approved image, filesystem, or SBOM",
+        "Image present on the node"
+      ],
+      "evidence_outputs": [
+        "Vulnerability matches",
+        "Affected packages",
+        "Fix versions"
+      ],
+      "safety_notes": [
+        "Use as prioritization input; confirm exposed/affected paths before impact claims."
+      ],
+      "actions": [
+        "run"
+      ],
+      "runtime": {
+        "actions": [
+          "run"
+        ],
+        "declared": [
+          "run"
+        ],
+        "ready": true,
+        "run_ready": false,
+        "local_run_ready": false,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": false,
+            "state": "needs",
+            "reason": "Needs grype on the console host."
+          }
+        ],
+        "group": "supply-chain",
+        "group_label": "Supply chain and secrets",
+        "executable": "",
+        "status": "Run needs grype on the console host or a ready execution node",
+        "requires_asset": false,
+        "fields": {
+          "run": [
+            {
+              "name": "image",
+              "kind": "image",
+              "label": "Image already on the node",
+              "required": false,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "path",
+              "kind": "node-path",
+              "label": "Path on the node",
+              "required": false,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "file",
+              "kind": "local-file",
+              "label": "SBOM file",
+              "required": false,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "input.json",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": []
+      },
+      "group": "supply-chain",
+      "group_label": "Supply chain and secrets"
+    },
+    {
+      "name": "nessus-importer",
+      "category": "vulnerability",
+      "risk": "passive",
+      "summary": "Import Nessus scan exports into evidence, findings, and retest queues.",
+      "command_templates": [],
+      "prerequisites": [
+        "Authorized Nessus export"
+      ],
+      "evidence_outputs": [
+        "Plugin findings",
+        "Affected assets",
+        "Severity and remediation metadata"
+      ],
+      "safety_notes": [
+        "Imported scanner results require validation before final reporting."
+      ],
+      "actions": [
+        "import"
+      ],
+      "runtime": {
+        "actions": [
+          "import"
+        ],
+        "declared": [
+          "import"
+        ],
+        "ready": true,
+        "run_ready": false,
+        "local_run_ready": false,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": true,
+            "state": "import",
+            "reason": "Imports saved output on the console host."
+          }
+        ],
+        "group": "imports",
+        "group_label": "Imports of saved output",
+        "executable": "",
+        "status": "Import ready",
+        "requires_asset": false,
+        "fields": {
+          "import": [
+            {
+              "name": "path",
+              "kind": "local-file",
+              "label": "Saved output file",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "input.xml",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": []
+      },
+      "group": "imports",
+      "group_label": "Imports of saved output"
+    },
+    {
+      "name": "openvas-importer",
+      "category": "vulnerability",
+      "risk": "passive",
+      "summary": "Import Greenbone/OpenVAS reports into evidence, findings, and retest queues.",
+      "command_templates": [],
+      "prerequisites": [
+        "Authorized Greenbone/OpenVAS export"
+      ],
+      "evidence_outputs": [
+        "NVT findings",
+        "Affected assets",
+        "Severity and remediation metadata"
+      ],
+      "safety_notes": [
+        "Imported scanner results require validation before final reporting."
+      ],
+      "actions": [
+        "import"
+      ],
+      "runtime": {
+        "actions": [
+          "import"
+        ],
+        "declared": [
+          "import"
+        ],
+        "ready": true,
+        "run_ready": false,
+        "local_run_ready": false,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": true,
+            "state": "import",
+            "reason": "Imports saved output on the console host."
+          }
+        ],
+        "group": "imports",
+        "group_label": "Imports of saved output",
+        "executable": "",
+        "status": "Import ready",
+        "requires_asset": false,
+        "fields": {
+          "import": [
+            {
+              "name": "path",
+              "kind": "local-file",
+              "label": "Saved output file",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "input.xml",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": []
+      },
+      "group": "imports",
+      "group_label": "Imports of saved output"
+    },
+    {
+      "name": "syft",
+      "category": "vulnerability",
+      "risk": "passive",
+      "summary": "Lists the packages in an image already on the node or under a node path as a software bill of materials.",
+      "command_templates": [
+        "syft <image-or-path> -o json=<output.json>"
+      ],
+      "prerequisites": [
+        "Authorized image or filesystem",
+        "Image present on the node"
+      ],
+      "evidence_outputs": [
+        "SBOM",
+        "Package inventory",
+        "Version metadata"
+      ],
+      "safety_notes": [
+        "SBOM output may contain sensitive package names or paths; store as evidence."
+      ],
+      "actions": [
+        "run"
+      ],
+      "runtime": {
+        "actions": [
+          "run"
+        ],
+        "declared": [
+          "run"
+        ],
+        "ready": true,
+        "run_ready": false,
+        "local_run_ready": false,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": false,
+            "state": "needs",
+            "reason": "Needs syft on the console host."
+          }
+        ],
+        "group": "supply-chain",
+        "group_label": "Supply chain and secrets",
+        "executable": "",
+        "status": "Run needs syft on the console host or a ready execution node",
+        "requires_asset": false,
+        "fields": {
+          "run": [
+            {
+              "name": "image",
+              "kind": "image",
+              "label": "Image already on the node",
+              "required": false,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "path",
+              "kind": "node-path",
+              "label": "Path on the node",
+              "required": false,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": []
+      },
+      "group": "supply-chain",
+      "group_label": "Supply chain and secrets"
+    },
+    {
+      "name": "trivy",
+      "category": "vulnerability",
+      "risk": "low-noise",
+      "summary": "Scans an image already on the node, a node path or an SBOM file for known vulnerabilities, misconfigurations and secrets.",
+      "command_templates": [
+        "trivy fs --format json --output <output.json> <path>"
+      ],
+      "prerequisites": [
+        "Authorized image, filesystem, or SBOM",
+        "Image present on the node"
+      ],
+      "evidence_outputs": [
+        "Vulnerability list",
+        "Package metadata",
+        "Misconfiguration findings"
+      ],
+      "safety_notes": [
+        "Prefer offline/local artifacts when possible; separate scanner findings from validated impact."
+      ],
+      "actions": [
+        "run"
+      ],
+      "runtime": {
+        "actions": [
+          "run"
+        ],
+        "declared": [
+          "run"
+        ],
+        "ready": true,
+        "run_ready": false,
+        "local_run_ready": false,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": false,
+            "state": "needs",
+            "reason": "Needs trivy on the console host."
+          }
+        ],
+        "group": "supply-chain",
+        "group_label": "Supply chain and secrets",
+        "executable": "",
+        "status": "Run needs trivy on the console host or a ready execution node",
+        "requires_asset": false,
+        "fields": {
+          "run": [
+            {
+              "name": "image",
+              "kind": "image",
+              "label": "Image already on the node",
+              "required": false,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "path",
+              "kind": "node-path",
+              "label": "Path on the node",
+              "required": false,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "file",
+              "kind": "local-file",
+              "label": "SBOM file",
+              "required": false,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "input.json",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": []
+      },
+      "group": "supply-chain",
+      "group_label": "Supply chain and secrets"
+    },
+    {
+      "name": "burp-suite",
+      "category": "web",
+      "risk": "low-noise",
+      "summary": "Manual web application testing and evidence capture.",
+      "command_templates": [],
+      "prerequisites": [
+        "Configured proxy",
+        "In-scope application"
+      ],
+      "evidence_outputs": [
+        "HTTP requests",
+        "HTTP responses",
+        "Screenshots"
+      ],
+      "safety_notes": [
+        "Do not send destructive requests without explicit approval."
+      ],
+      "actions": [
+        "import"
+      ],
+      "runtime": {
+        "actions": [
+          "import"
+        ],
+        "declared": [
+          "import"
+        ],
+        "ready": true,
+        "run_ready": false,
+        "local_run_ready": false,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": true,
+            "state": "import",
+            "reason": "Imports saved output on the console host."
+          }
+        ],
+        "group": "imports",
+        "group_label": "Imports of saved output",
+        "executable": "",
+        "status": "Import ready",
+        "requires_asset": false,
+        "fields": {
+          "import": [
+            {
+              "name": "path",
+              "kind": "local-file",
+              "label": "Saved output file",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "input.xml",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": []
+      },
+      "group": "imports",
+      "group_label": "Imports of saved output"
+    },
+    {
+      "name": "ffuf",
+      "category": "web",
+      "risk": "noisy",
+      "summary": "Requests each word of a node-side SecLists wordlist as a path on one in-scope HTTP origin and records the paths that answer.",
+      "command_templates": [
+        "ffuf -u <url>/FUZZ -w <wordlist> -rate 50"
+      ],
+      "prerequisites": [
+        "In-scope URL",
+        "Approved wordlist",
+        "Rate limit"
+      ],
+      "evidence_outputs": [
+        "Discovered paths",
+        "Status codes",
+        "Response sizes"
+      ],
+      "safety_notes": [
+        "Throttle requests and avoid sensitive third-party endpoints."
+      ],
+      "actions": [
+        "run",
+        "import"
+      ],
+      "runtime": {
+        "actions": [
+          "run",
+          "import"
+        ],
+        "declared": [
+          "run",
+          "import"
+        ],
+        "ready": true,
+        "run_ready": false,
+        "local_run_ready": false,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": false,
+            "state": "needs",
+            "reason": "Needs ffuf on the console host; saved output can still be imported here."
+          }
+        ],
+        "group": "web",
+        "group_label": "Web",
+        "executable": "",
+        "status": "Import ready; run needs ffuf on the console host or a ready execution node",
+        "requires_asset": true,
+        "fields": {
+          "run": [
+            {
+              "name": "origin",
+              "kind": "origin",
+              "label": "Origin",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "wordlist",
+              "kind": "node-path",
+              "label": "Wordlist",
+              "required": false,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": "seclists"
+            },
+            {
+              "name": "extensions",
+              "kind": "choice",
+              "label": "Extensions to append",
+              "required": false,
+              "default": "",
+              "choices": [
+                ".html",
+                ".php",
+                ".txt",
+                ".js",
+                ".json",
+                ".bak",
+                ".php,.html,.txt",
+                ".html,.js,.json"
+              ],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "match_codes",
+              "kind": "choice",
+              "label": "Status codes to keep",
+              "required": false,
+              "default": "200-299,301,302,307,401,403,405,500",
+              "choices": [
+                "200-299,301,302,307,401,403,405,500",
+                "200-299",
+                "200,204,301,302,307,401,403"
+              ],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ],
+          "import": [
+            {
+              "name": "path",
+              "kind": "local-file",
+              "label": "Saved output file",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "input.json",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "asset_id",
+              "kind": "asset",
+              "label": "Inventory asset ID",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": []
+      },
+      "group": "web",
+      "group_label": "Web"
+    },
+    {
+      "name": "graphql-analyzer",
+      "category": "web",
+      "risk": "passive",
+      "summary": "Review GraphQL schemas or approved introspection output for object, role, and resolver test ideas.",
+      "command_templates": [],
+      "prerequisites": [
+        "Approved schema/introspection artifact"
+      ],
+      "evidence_outputs": [
+        "Types",
+        "Queries/mutations",
+        "Authorization review questions"
+      ],
+      "safety_notes": [
+        "Do not run introspection against systems where it is disabled or out of scope."
+      ],
+      "actions": [
+        "import"
+      ],
+      "runtime": {
+        "actions": [
+          "import"
+        ],
+        "declared": [
+          "import"
+        ],
+        "ready": true,
+        "run_ready": false,
+        "local_run_ready": false,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": true,
+            "state": "import",
+            "reason": "Imports saved output on the console host."
+          }
+        ],
+        "group": "imports",
+        "group_label": "Imports of saved output",
+        "executable": "",
+        "status": "Import ready",
+        "requires_asset": true,
+        "fields": {
+          "import": [
+            {
+              "name": "path",
+              "kind": "local-file",
+              "label": "Saved output file",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "input.graphql",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "asset_id",
+              "kind": "asset",
+              "label": "Inventory asset ID",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": []
+      },
+      "group": "imports",
+      "group_label": "Imports of saved output"
+    },
+    {
+      "name": "http-inspect",
+      "category": "web",
+      "risk": "low-noise",
+      "summary": "Inspect one HTTP HEAD response from an authorized IP origin without following redirects.",
+      "command_templates": [],
+      "prerequisites": [],
+      "evidence_outputs": [
+        "HTTP status",
+        "Selected response headers",
+        "Header review observations"
+      ],
+      "safety_notes": [],
+      "actions": [
+        "run"
+      ],
+      "runtime": {
+        "actions": [
+          "run"
+        ],
+        "declared": [
+          "run"
+        ],
+        "ready": true,
+        "run_ready": true,
+        "local_run_ready": true,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": true,
+            "state": "ready",
+            "reason": "Built in; runs on the console host."
+          }
+        ],
+        "group": "web",
+        "group_label": "Web",
+        "executable": "",
+        "status": "Native tool",
+        "requires_asset": false,
+        "fields": {
+          "run": [
+            {
+              "name": "target",
+              "kind": "origin",
+              "label": "HTTP origin",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": [
+          {
+            "action": "run",
+            "id": "http",
+            "label": "Inspect HTTP headers",
+            "note": "HEAD response metadata only; no crawl or redirect following."
+          }
+        ]
+      },
+      "group": "web",
+      "group_label": "Web"
+    },
+    {
+      "name": "httpx",
+      "category": "web",
+      "risk": "low-noise",
+      "summary": "Requests one path from an in-scope HTTP origin and records its status, title, length and detected technologies.",
+      "command_templates": [
+        "httpx -u <url> -title -tech-detect -status-code -json -o <output.jsonl>"
+      ],
+      "prerequisites": [
+        "In-scope URL or approved host list"
+      ],
+      "evidence_outputs": [
+        "HTTP status",
+        "Page title",
+        "Detected technologies",
+        "TLS metadata"
+      ],
+      "safety_notes": [
+        "Use probing for inventory; do not enable aggressive modules without review."
+      ],
+      "actions": [
+        "run"
+      ],
+      "runtime": {
+        "actions": [
+          "run"
+        ],
+        "declared": [
+          "run"
+        ],
+        "ready": true,
+        "run_ready": false,
+        "local_run_ready": false,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": false,
+            "state": "needs",
+            "reason": "Needs httpx on the console host."
+          }
+        ],
+        "group": "web",
+        "group_label": "Web",
+        "executable": "",
+        "status": "Run needs httpx on the console host or a ready execution node",
+        "requires_asset": false,
+        "fields": {
+          "run": [
+            {
+              "name": "origin",
+              "kind": "origin",
+              "label": "Origin",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "path",
+              "kind": "choice",
+              "label": "Path to probe",
+              "required": false,
+              "default": "/",
+              "choices": [
+                "/",
+                "/robots.txt",
+                "/sitemap.xml",
+                "/.well-known/security.txt",
+                "/favicon.ico"
+              ],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": []
+      },
+      "group": "web",
+      "group_label": "Web"
+    },
+    {
+      "name": "nuclei",
+      "category": "web",
+      "risk": "noisy",
+      "summary": "Runs the node's pinned nuclei templates against one in-scope HTTP origin and records each match by severity.",
+      "command_templates": [
+        "nuclei -u <url> -severity low,medium,high,critical"
+      ],
+      "prerequisites": [
+        "Approved templates",
+        "In-scope URL"
+      ],
+      "evidence_outputs": [
+        "Template matches",
+        "Request metadata",
+        "Severity tags"
+      ],
+      "safety_notes": [
+        "Review template behavior before use."
+      ],
+      "actions": [
+        "run",
+        "import"
+      ],
+      "runtime": {
+        "actions": [
+          "run",
+          "import"
+        ],
+        "declared": [
+          "run",
+          "import"
+        ],
+        "ready": true,
+        "run_ready": false,
+        "local_run_ready": false,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": false,
+            "state": "needs",
+            "reason": "Needs nuclei on the console host; saved output can still be imported here."
+          }
+        ],
+        "group": "web",
+        "group_label": "Web",
+        "executable": "",
+        "status": "Import ready; run needs nuclei on the console host or a ready execution node",
+        "requires_asset": false,
+        "fields": {
+          "run": [
+            {
+              "name": "origin",
+              "kind": "origin",
+              "label": "Origin",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "severity",
+              "kind": "choice",
+              "label": "Lowest severity to report",
+              "required": false,
+              "default": "low",
+              "choices": [
+                "info",
+                "low",
+                "medium",
+                "high",
+                "critical"
+              ],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "templates",
+              "kind": "node-path",
+              "label": "Templates",
+              "required": false,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": "nuclei-templates"
+            },
+            {
+              "name": "profile",
+              "kind": "choice",
+              "label": "Profile",
+              "required": false,
+              "default": "default",
+              "choices": [
+                "default",
+                "light"
+              ],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "server_name",
+              "kind": "server-name",
+              "label": "Server name (SNI and Host)",
+              "required": false,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "max_seconds",
+              "kind": "int",
+              "label": "Time limit in seconds",
+              "required": false,
+              "default": "900",
+              "choices": [],
+              "minimum": 60,
+              "maximum": 3600,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ],
+          "import": [
+            {
+              "name": "path",
+              "kind": "local-file",
+              "label": "Saved output file",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "input.jsonl",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": []
+      },
+      "group": "web",
+      "group_label": "Web"
+    },
+    {
+      "name": "openapi-parser",
+      "category": "web",
+      "risk": "passive",
+      "summary": "Import OpenAPI/Swagger documents to map routes, methods, schemas, and auth hints.",
+      "command_templates": [],
+      "prerequisites": [
+        "OpenAPI/Swagger file or URL from an in-scope lab system"
+      ],
+      "evidence_outputs": [
+        "API route inventory",
+        "Schema notes",
+        "Auth requirement hints"
+      ],
+      "safety_notes": [
+        "Treat specs as hints; validate behavior with evidence before drafting findings."
+      ],
+      "actions": [
+        "import"
+      ],
+      "runtime": {
+        "actions": [
+          "import"
+        ],
+        "declared": [
+          "import"
+        ],
+        "ready": true,
+        "run_ready": false,
+        "local_run_ready": false,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": true,
+            "state": "import",
+            "reason": "Imports saved output on the console host."
+          }
+        ],
+        "group": "imports",
+        "group_label": "Imports of saved output",
+        "executable": "",
+        "status": "Import ready",
+        "requires_asset": true,
+        "fields": {
+          "import": [
+            {
+              "name": "path",
+              "kind": "local-file",
+              "label": "Saved output file",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "input.json",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "asset_id",
+              "kind": "asset",
+              "label": "Inventory asset ID",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": []
+      },
+      "group": "imports",
+      "group_label": "Imports of saved output"
+    },
+    {
+      "name": "owasp-zap",
+      "category": "web",
+      "risk": "noisy",
+      "summary": "Runs ZAP's passive baseline scan, a short spider and passive rules, against one in-scope HTTP origin in the pinned container.",
+      "command_templates": [
+        "zap-baseline.py -t <url> -J <output.json>"
+      ],
+      "prerequisites": [
+        "In-scope origin",
+        "Container runtime with the pinned ZAP image on the node"
+      ],
+      "evidence_outputs": [
+        "Alerts by risk and plugin",
+        "JSON report",
+        "HTML report"
+      ],
+      "safety_notes": [
+        "Passive baseline only: a short spider and passive rules; no active scan, no AJAX spider."
+      ],
+      "actions": [
+        "run",
+        "import"
+      ],
+      "runtime": {
+        "actions": [
+          "run",
+          "import"
+        ],
+        "declared": [
+          "run",
+          "import"
+        ],
+        "ready": true,
+        "run_ready": false,
+        "local_run_ready": false,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": false,
+            "state": "needs",
+            "reason": "Needs docker on the console host; saved output can still be imported here."
+          }
+        ],
+        "group": "web",
+        "group_label": "Web",
+        "executable": "",
+        "status": "Import ready; run needs docker on the console host or a ready execution node",
+        "requires_asset": false,
+        "fields": {
+          "run": [
+            {
+              "name": "origin",
+              "kind": "origin",
+              "label": "Target origin",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "minutes",
+              "kind": "int",
+              "label": "Spider minutes",
+              "required": false,
+              "default": "2",
+              "choices": [],
+              "minimum": 1,
+              "maximum": 10,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ],
+          "import": [
+            {
+              "name": "path",
+              "kind": "local-file",
+              "label": "Saved output file",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "input.json",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": [
+          {
+            "action": "import",
+            "id": "import",
+            "label": "Review a scanner export",
+            "note": "Analyze an existing local output file; does not launch a scanner."
+          }
+        ]
+      },
+      "group": "web",
+      "group_label": "Web"
+    }
+  ],
+  "task_groups": [
+    {
+      "id": "engagement",
+      "label": "Engagement",
+      "tools": [
+        "mitre-attack",
+        "report-builder"
+      ]
+    },
+    {
+      "id": "network",
+      "label": "Network discovery and port scanning",
+      "tools": [
+        "naabu",
+        "nmap",
+        "nmap-services",
+        "tcp-connect"
+      ]
+    },
+    {
+      "id": "web",
+      "label": "Web",
+      "tools": [
+        "ffuf",
+        "http-inspect",
+        "httpx",
+        "nuclei",
+        "owasp-zap"
+      ]
+    },
+    {
+      "id": "tls",
+      "label": "TLS",
+      "tools": [
+        "sslyze",
+        "testssl",
+        "tls-inspect"
+      ]
+    },
+    {
+      "id": "supply-chain",
+      "label": "Supply chain and secrets",
+      "tools": [
+        "file-hash",
+        "gitleaks",
+        "grype",
+        "syft",
+        "trivy"
+      ]
+    },
+    {
+      "id": "recon",
+      "label": "Recon",
+      "tools": [
+        "subfinder"
+      ]
+    },
+    {
+      "id": "cloud",
+      "label": "Cloud posture",
+      "tools": [
+        "aws-cli",
+        "prowler",
+        "scoutsuite"
+      ]
+    },
+    {
+      "id": "kubernetes",
+      "label": "Kubernetes",
+      "tools": [
+        "kube-bench"
+      ]
+    },
+    {
+      "id": "active-directory",
+      "label": "Active Directory",
+      "tools": [
+        "bloodhound"
+      ]
+    },
+    {
+      "id": "imports",
+      "label": "Imports of saved output",
+      "tools": [
+        "bloodhound-ce-importer",
+        "sigma-mapper",
+        "suricata-importer",
+        "zeek-importer",
+        "nessus-importer",
+        "openvas-importer",
+        "burp-suite",
+        "graphql-analyzer",
+        "openapi-parser"
+      ]
+    }
+  ],
+  "working_target": "",
+  "runbooks": [
+    {
+      "name": "active-directory",
+      "category": "active-directory",
+      "summary": "Access an authorized AD environment for directory and relationship review.",
+      "authorization_checks": [
+        "Confirm domain, forests, OUs, accounts, and collection methods in scope.",
+        "Confirm whether authenticated enumeration is allowed and at what rate.",
+        "Confirm restrictions on sensitive groups, privileged accounts, and production DCs."
+      ],
+      "prerequisites": [
+        "Approved domain account.",
+        "Approved collection tool and output storage location.",
+        "Data classification handling plan for directory relationship data."
+      ],
+      "safe_access_steps": [
+        "Authenticate with the approved account from the approved workstation or jump host.",
+        "Record domain, user, source host, and collection scope.",
+        "Prefer read-only directory queries and approved collectors.",
+        "Store collection output in the engagement evidence store.",
+        "Map observations to findings only after analyst review."
+      ],
+      "evidence_to_capture": [
+        "Collection scope, timestamps, and tool versions.",
+        "Relevant group membership or ACL paths.",
+        "Screenshots or exported graph evidence for validated paths."
+      ],
+      "safety_notes": [
+        "Do not perform credential dumping, coercion, relay, password spraying, or persistence.",
+        "Treat directory exports as sensitive and restrict distribution."
+      ],
+      "common_tools": [
+        "bloodhound"
+      ]
+    },
+    {
+      "name": "cloud-account",
+      "category": "cloud",
+      "summary": "Access an authorized cloud tenant or account using approved read-only credentials.",
+      "authorization_checks": [
+        "Confirm cloud provider, account/subscription/project IDs, regions, and services in scope.",
+        "Confirm whether credentials are read-only or whether controlled validation changes are allowed.",
+        "Confirm data residency and secret-handling requirements."
+      ],
+      "prerequisites": [
+        "Approved role or federated access.",
+        "CLI profile or browser session dedicated to the engagement.",
+        "Evidence storage location for exported JSON/configuration."
+      ],
+      "safe_access_steps": [
+        "Authenticate through the approved identity path.",
+        "Record account identity and role context.",
+        "Perform inventory and configuration review with read-only calls.",
+        "Export relevant findings to evidence without storing secrets.",
+        "Confirm any proposed remediation or validation change before action."
+      ],
+      "evidence_to_capture": [
+        "Account identity, role, and timestamp.",
+        "Resource inventory relevant to the objective.",
+        "Policy, exposure, and logging configuration excerpts."
+      ],
+      "safety_notes": [
+        "Prefer read-only roles.",
+        "Do not rotate keys, change policies, delete resources, or access customer data unless explicitly authorized."
+      ],
+      "common_tools": [
+        "aws-cli"
+      ]
+    },
+    {
+      "name": "database",
+      "category": "database",
+      "summary": "Access an authorized database for configuration and permissions review.",
+      "authorization_checks": [
+        "Confirm database host, instance, schema, account, and allowed query types.",
+        "Confirm whether data sampling is allowed and what data classes are prohibited.",
+        "Confirm performance constraints and query timeout expectations."
+      ],
+      "prerequisites": [
+        "Approved database account, ideally read-only.",
+        "Network path and client tool.",
+        "Data handling rules for query output."
+      ],
+      "safe_access_steps": [
+        "Connect with the approved account and record database identity.",
+        "Run metadata and permission queries first.",
+        "Avoid broad table scans and sensitive data reads.",
+        "Capture schema, grants, and configuration observations.",
+        "Store only the minimum evidence needed to support findings."
+      ],
+      "evidence_to_capture": [
+        "Database type/version and authenticated role.",
+        "Permission grants and risky configuration excerpts.",
+        "Query text and bounded output for reviewed checks."
+      ],
+      "safety_notes": [
+        "Do not dump tables or collect sensitive records.",
+        "Avoid write queries unless explicitly authorized and reversible."
+      ],
+      "common_tools": [
+        "psql",
+        "sqlcmd",
+        "mysql"
+      ]
+    },
+    {
+      "name": "kubernetes-cluster",
+      "category": "kubernetes",
+      "summary": "Access an authorized Kubernetes cluster for posture and workload review.",
+      "authorization_checks": [
+        "Confirm cluster name/context, namespaces, and allowed verbs.",
+        "Confirm whether pod exec, logs, and secret metadata review are allowed.",
+        "Confirm boundaries around production workloads and service accounts."
+      ],
+      "prerequisites": [
+        "Approved kubeconfig or federated identity.",
+        "Namespace and role restrictions.",
+        "Evidence handling plan for manifests and logs."
+      ],
+      "safe_access_steps": [
+        "Select the approved context and namespace.",
+        "Record cluster, namespace, user, and role context.",
+        "Review RBAC, workloads, network policies, and exposed services using read-only commands.",
+        "Avoid pod exec and log access unless explicitly approved.",
+        "Save relevant manifests or summarized findings as evidence."
+      ],
+      "evidence_to_capture": [
+        "Cluster context, namespace, and authenticated identity.",
+        "RBAC, workload, service, ingress, and policy observations.",
+        "Relevant manifest excerpts."
+      ],
+      "safety_notes": [
+        "Do not read Kubernetes secrets or exec into pods unless explicitly authorized.",
+        "Do not apply, patch, scale, delete, or restart workloads."
+      ],
+      "common_tools": [
+        "kubectl"
+      ]
+    },
+    {
+      "name": "linux-host",
+      "category": "linux",
+      "summary": "Access an authorized Linux host using provided credentials or approved bastion paths.",
+      "authorization_checks": [
+        "Confirm hostname/IP, user account, access window, and allowed commands.",
+        "Confirm whether privilege escalation validation is allowed.",
+        "Confirm logging, monitoring, and change-control expectations."
+      ],
+      "prerequisites": [
+        "Approved SSH key or password delivery path.",
+        "Bastion/VPN access if required.",
+        "Known escalation and change restrictions."
+      ],
+      "safe_access_steps": [
+        "Connect through the approved path using the assigned account.",
+        "Record hostname, user, time, and source system.",
+        "Run read-only identity and environment checks first.",
+        "Inspect configuration only within the approved scope.",
+        "Log observations and avoid changing system state unless explicitly approved."
+      ],
+      "evidence_to_capture": [
+        "Connection path and authenticated user.",
+        "Host identity and OS/version information.",
+        "Relevant file paths, permissions, and configuration excerpts.",
+        "Command output for read-only checks."
+      ],
+      "safety_notes": [
+        "Do not modify startup services, users, keys, firewall rules, or scheduled tasks without written approval.",
+        "Do not collect secrets; record the existence and location of exposure without copying sensitive values."
+      ],
+      "common_tools": [
+        "ssh",
+        "scp"
+      ]
+    },
+    {
+      "name": "network-device",
+      "category": "network-device",
+      "summary": "Access an authorized firewall, router, switch, or appliance for configuration review.",
+      "authorization_checks": [
+        "Confirm device identity, management interface, account, and read/write restrictions.",
+        "Confirm whether configuration export is allowed.",
+        "Confirm change freeze windows and break-glass contacts."
+      ],
+      "prerequisites": [
+        "Approved management network path.",
+        "Read-only administrative account when available.",
+        "Secure storage for exported configurations."
+      ],
+      "safe_access_steps": [
+        "Connect through the approved management path.",
+        "Record device identity, role, firmware/version, and account context.",
+        "Review running configuration in read-only mode.",
+        "Capture only relevant excerpts when possible.",
+        "Do not enter configuration mode unless explicitly authorized."
+      ],
+      "evidence_to_capture": [
+        "Device identity, version, and management path.",
+        "Relevant ACL, routing, VPN, logging, or admin-access configuration.",
+        "Screenshots or exported snippets for validated issues."
+      ],
+      "safety_notes": [
+        "Do not change interface, routing, firewall, VPN, or admin settings without explicit approval.",
+        "Treat full configuration exports as highly sensitive."
+      ],
+      "common_tools": [
+        "ssh",
+        "vendor-management-ui"
+      ]
+    },
+    {
+      "name": "web-application",
+      "category": "web-app",
+      "summary": "Safely access an authorized web application for assessment and evidence capture.",
+      "authorization_checks": [
+        "Confirm the exact URL, hostnames, and environments are in scope.",
+        "Confirm whether authentication testing, forms, uploads, and destructive workflows are allowed.",
+        "Confirm test accounts, roles, and rate limits."
+      ],
+      "prerequisites": [
+        "Browser profile dedicated to the engagement.",
+        "Proxy configuration if manual traffic capture is authorized.",
+        "Test credentials and MFA process, if applicable."
+      ],
+      "safe_access_steps": [
+        "Open the application using the dedicated browser profile.",
+        "Record landing page, authenticated role, and session context.",
+        "Browse read-only areas first and map major workflows.",
+        "Use test data only when interacting with forms.",
+        "Save relevant requests, responses, screenshots, and notes as evidence."
+      ],
+      "evidence_to_capture": [
+        "URL, timestamp, authenticated role, and environment.",
+        "Screenshots of observed behavior.",
+        "HTTP request and response pairs where relevant.",
+        "Application version or visible build metadata when available."
+      ],
+      "safety_notes": [
+        "Do not submit destructive actions unless the ROE explicitly allows them.",
+        "Avoid production data changes unless a named workflow and rollback plan are approved."
+      ],
+      "common_tools": [
+        "burp-suite",
+        "nuclei",
+        "ffuf"
+      ]
+    },
+    {
+      "name": "windows-host",
+      "category": "windows",
+      "summary": "Access an authorized Windows host using assigned credentials or approved remote management.",
+      "authorization_checks": [
+        "Confirm host, account, remote access method, and allowed administrative actions.",
+        "Confirm whether PowerShell, RDP, WinRM, or EDR-triggering tests are allowed.",
+        "Confirm evidence-handling rules for event logs and screenshots."
+      ],
+      "prerequisites": [
+        "Approved account and MFA flow.",
+        "VPN/bastion access if required.",
+        "Remote management method approved by the ROE."
+      ],
+      "safe_access_steps": [
+        "Connect using the approved access method.",
+        "Record hostname, user context, domain/workgroup, and access method.",
+        "Perform read-only inventory and configuration review first.",
+        "Capture relevant screenshots or command output.",
+        "Disconnect cleanly and record session end time."
+      ],
+      "evidence_to_capture": [
+        "Host identity, user context, and access method.",
+        "Relevant configuration, event, or policy observations.",
+        "Screenshots for UI-observed issues."
+      ],
+      "safety_notes": [
+        "Do not dump credentials, tokens, browser secrets, or memory.",
+        "Do not create users, services, scheduled tasks, firewall rules, or persistence artifacts."
+      ],
+      "common_tools": [
+        "rdp",
+        "winrm",
+        "powershell"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "project-object-ownership",
+      "category": "authorization",
+      "summary": "A lower-privileged user can infer or retrieve metadata for another user's project.",
+      "learning_goal": "Teach the agent to compare object ownership and role context across API calls.",
+      "assets": [
+        {
+          "id": "",
+          "name": "Project Portal",
+          "asset_type": "web-app",
+          "address": "https://project-portal.lab",
+          "tags": [
+            "authz",
+            "api"
+          ],
+          "notes": "",
+          "services": [],
+          "endpoints": [
+            {
+              "path": "/api/projects/{project_id}",
+              "method": "GET",
+              "auth_required": true,
+              "role_hint": "viewer",
+              "notes": ""
+            },
+            {
+              "path": "/api/projects/{project_id}/members",
+              "method": "GET",
+              "auth_required": true,
+              "role_hint": "owner",
+              "notes": ""
+            }
+          ]
+        }
+      ],
+      "personas": [
+        {
+          "name": "alice",
+          "role": "Project Owner",
+          "notes": ""
+        },
+        {
+          "name": "bob",
+          "role": "Viewer",
+          "notes": ""
+        }
+      ],
+      "discovery_notes": [
+        {
+          "id": "",
+          "title": "Viewer can request another project by numeric ID",
+          "detail": "A viewer account receives project metadata for an object it does not own. Follow-up should compare owner, viewer, and unauthenticated behavior.",
+          "source": "manual",
+          "confidence": "medium",
+          "tags": [
+            "idor",
+            "object-ownership"
+          ]
+        }
+      ],
+      "suggested_objectives": [
+        "Find object ownership authorization gaps in project APIs.",
+        "Compare viewer and owner access to project metadata and membership routes."
+      ],
+      "analyst_prompts": [
+        "Which object identifier changed between the owner and viewer request?",
+        "Does the response expose sensitive metadata, or just a harmless existence signal?",
+        "Can the issue be reproduced from a clean viewer session?"
+      ]
+    },
+    {
+      "name": "checkout-state-transition",
+      "category": "business-logic",
+      "summary": "A checkout workflow may trust client-visible state transitions too much.",
+      "learning_goal": "Teach the agent to test state and workflow order, not only individual endpoints.",
+      "assets": [
+        {
+          "id": "",
+          "name": "Lab Storefront",
+          "asset_type": "web-app",
+          "address": "https://store.lab",
+          "tags": [
+            "business-logic",
+            "state"
+          ],
+          "notes": "",
+          "services": [],
+          "endpoints": [
+            {
+              "path": "/api/cart",
+              "method": "POST",
+              "auth_required": true,
+              "role_hint": "customer",
+              "notes": ""
+            },
+            {
+              "path": "/api/checkout/quote",
+              "method": "POST",
+              "auth_required": true,
+              "role_hint": "customer",
+              "notes": ""
+            },
+            {
+              "path": "/api/checkout/confirm",
+              "method": "POST",
+              "auth_required": true,
+              "role_hint": "customer",
+              "notes": ""
+            }
+          ]
+        }
+      ],
+      "personas": [
+        {
+          "name": "customer",
+          "role": "Customer",
+          "notes": ""
+        },
+        {
+          "name": "support",
+          "role": "Support Agent",
+          "notes": ""
+        }
+      ],
+      "discovery_notes": [
+        {
+          "id": "",
+          "title": "Checkout confirmation has separate quote and confirm steps",
+          "detail": "The workflow separates quote generation from confirmation. Follow-up should test whether server-side confirmation recalculates state and price using lab data.",
+          "source": "manual",
+          "confidence": "low",
+          "tags": [
+            "workflow",
+            "state"
+          ]
+        }
+      ],
+      "suggested_objectives": [
+        "Explore checkout state transitions and server-side recalculation behavior.",
+        "Compare normal and out-of-order workflow steps using lab-only test data."
+      ],
+      "analyst_prompts": [
+        "Which values are server-derived versus client-submitted?",
+        "Can confirmation occur without the expected prior state?",
+        "Does the server recalculate totals at the final trust boundary?"
+      ]
+    },
+    {
+      "name": "file-upload-validation",
+      "category": "file-handling",
+      "summary": "A document upload feature needs validation around type, storage, retrieval, and permissions.",
+      "learning_goal": "Teach the agent to examine upload lifecycle controls and evidence needs.",
+      "assets": [
+        {
+          "id": "",
+          "name": "Document Center",
+          "asset_type": "web-app",
+          "address": "https://docs.lab",
+          "tags": [
+            "upload",
+            "storage"
+          ],
+          "notes": "",
+          "services": [],
+          "endpoints": [
+            {
+              "path": "/api/documents",
+              "method": "POST",
+              "auth_required": true,
+              "role_hint": "editor",
+              "notes": ""
+            },
+            {
+              "path": "/api/documents/{document_id}",
+              "method": "GET",
+              "auth_required": true,
+              "role_hint": "viewer",
+              "notes": ""
+            }
+          ]
+        }
+      ],
+      "personas": [
+        {
+          "name": "editor",
+          "role": "Editor",
+          "notes": ""
+        },
+        {
+          "name": "viewer",
+          "role": "Viewer",
+          "notes": ""
+        }
+      ],
+      "discovery_notes": [
+        {
+          "id": "",
+          "title": "Upload response exposes storage metadata",
+          "detail": "The upload response includes storage-facing metadata. Follow-up should determine whether it reveals implementation details, access paths, or cross-user document references.",
+          "source": "manual",
+          "confidence": "medium",
+          "tags": [
+            "upload",
+            "metadata"
+          ]
+        }
+      ],
+      "suggested_objectives": [
+        "Explore upload validation and document retrieval permissions.",
+        "Check whether viewer accounts can access editor-uploaded documents outside intended sharing rules."
+      ],
+      "analyst_prompts": [
+        "What file metadata is returned to the client?",
+        "Are uploaded files retrieved through app authorization or direct storage links?",
+        "Can a non-owner infer or retrieve another user's document?"
+      ]
+    },
+    {
+      "name": "tenant-boundary-reporting",
+      "category": "tenant-isolation",
+      "summary": "A reporting dashboard may mix tenant-scoped filters with globally addressable report IDs.",
+      "learning_goal": "Teach the agent to test tenant boundaries, not just user roles.",
+      "assets": [
+        {
+          "id": "",
+          "name": "Reporting Dashboard",
+          "asset_type": "web-app",
+          "address": "https://reports.lab",
+          "tags": [
+            "tenant-isolation",
+            "reports"
+          ],
+          "notes": "",
+          "services": [],
+          "endpoints": [
+            {
+              "path": "/api/reports",
+              "method": "GET",
+              "auth_required": true,
+              "role_hint": "tenant-user",
+              "notes": ""
+            },
+            {
+              "path": "/api/reports/{report_id}/export",
+              "method": "POST",
+              "auth_required": true,
+              "role_hint": "tenant-admin",
+              "notes": ""
+            }
+          ]
+        }
+      ],
+      "personas": [
+        {
+          "name": "tenant-a-admin",
+          "role": "Tenant A Admin",
+          "notes": ""
+        },
+        {
+          "name": "tenant-b-user",
+          "role": "Tenant B User",
+          "notes": ""
+        }
+      ],
+      "discovery_notes": [
+        {
+          "id": "",
+          "title": "Report export uses report ID without obvious tenant context",
+          "detail": "The export workflow appears to rely on a report identifier. Follow-up should confirm whether tenant context is enforced server-side for cross-tenant IDs.",
+          "source": "manual",
+          "confidence": "low",
+          "tags": [
+            "tenant",
+            "export"
+          ]
+        }
+      ],
+      "suggested_objectives": [
+        "Validate tenant isolation around report listing and export workflows.",
+        "Compare report access across Tenant A and Tenant B personas."
+      ],
+      "analyst_prompts": [
+        "Is tenant ID derived from session context or request-controlled input?",
+        "Do errors reveal whether another tenant's report exists?",
+        "Is exported data different from visible dashboard data?"
+      ]
+    }
+  ],
+  "crypto_checks": [
+    {
+      "name": "encryption-at-rest",
+      "domain": "encryption-at-rest",
+      "summary": "Review data-at-rest protections and where application-level encryption is actually needed.",
+      "review_questions": [
+        "Which data requires encryption beyond platform storage encryption?",
+        "Where are keys stored relative to encrypted data?",
+        "How is access audited and recovered?"
+      ],
+      "evidence_to_collect": [
+        "Data classification notes.",
+        "Storage encryption configuration.",
+        "Application encryption design, if used."
+      ],
+      "common_pitfalls": [
+        "Encrypting data while storing keys beside it.",
+        "Custom cryptographic constructions.",
+        "No plan for key rotation or backup recovery."
+      ],
+      "hardening_guidance": [
+        "Prefer managed platform encryption unless field-level encryption is required.",
+        "Use vetted libraries and authenticated encryption modes.",
+        "Separate key access from data access."
+      ],
+      "safe_tests": []
+    },
+    {
+      "name": "jwt-and-token-validation",
+      "domain": "jwt",
+      "summary": "Review token claims, signing algorithms, validation, expiry, and audience boundaries.",
+      "review_questions": [
+        "Are issuer, audience, expiry, and signature always validated?",
+        "Are privileged claims server-derived rather than client-controlled?",
+        "How are token revocation and key rotation handled?"
+      ],
+      "evidence_to_collect": [
+        "Token validation configuration with secrets redacted.",
+        "Claim set examples using lab-only tokens.",
+        "Observed expiry and refresh behavior."
+      ],
+      "common_pitfalls": [
+        "Accepting unsigned or wrong-algorithm tokens.",
+        "Trusting client-supplied role or tenant claims without server-side checks.",
+        "Overly long token lifetimes."
+      ],
+      "hardening_guidance": [
+        "Pin expected algorithms and validate issuer/audience/expiry.",
+        "Keep authorization decisions server-side.",
+        "Use short-lived access tokens and managed refresh flows."
+      ],
+      "safe_tests": []
+    },
+    {
+      "name": "key-management",
+      "domain": "key-management",
+      "summary": "Review key generation, storage, rotation, access control, and auditability.",
+      "review_questions": [
+        "Where are keys generated and stored?",
+        "Who or what can read signing/encryption keys?",
+        "What is the rotation and revocation process?"
+      ],
+      "evidence_to_collect": [
+        "Secret storage design or configuration reference.",
+        "Access policy excerpts with sensitive values redacted.",
+        "Rotation procedure or missing-procedure note."
+      ],
+      "common_pitfalls": [
+        "Keys committed to source or bundled into images.",
+        "One shared key across environments.",
+        "No rotation or incident revocation path."
+      ],
+      "hardening_guidance": [
+        "Store keys in a vault/KMS or platform-managed secret store.",
+        "Separate keys by environment and purpose.",
+        "Log access and document rotation."
+      ],
+      "safe_tests": []
+    },
+    {
+      "name": "password-storage",
+      "domain": "password-storage",
+      "summary": "Review whether passwords are protected with purpose-built slow hashes and unique salts.",
+      "review_questions": [
+        "Which password hashing algorithm is used?",
+        "Are salts unique per credential?",
+        "Is the work factor documented and periodically reviewed?"
+      ],
+      "evidence_to_collect": [
+        "Code/config reference naming the hashing algorithm.",
+        "Sanitized database schema showing hash metadata fields.",
+        "Developer note describing migration/re-hash behavior."
+      ],
+      "common_pitfalls": [
+        "Fast hashes such as raw SHA or MD5 for passwords.",
+        "Shared/static salts.",
+        "Storing reversible passwords."
+      ],
+      "hardening_guidance": [
+        "Use Argon2id, bcrypt, scrypt, or a maintained identity framework default.",
+        "Use per-password salts and calibrated work factors.",
+        "Plan migrations for legacy hashes."
+      ],
+      "safe_tests": []
+    },
+    {
+      "name": "randomness-and-identifiers",
+      "domain": "randomness",
+      "summary": "Review security-sensitive randomness for tokens, reset links, invite codes, and IDs.",
+      "review_questions": [
+        "Which values must be unpredictable?",
+        "Are CSPRNG APIs used?",
+        "Are tokens long enough and single-use where needed?"
+      ],
+      "evidence_to_collect": [
+        "Code/config reference for token generation.",
+        "Token length/format observations using lab accounts.",
+        "Reset/invite lifecycle behavior."
+      ],
+      "common_pitfalls": [
+        "Using time, counters, or non-crypto PRNGs for secrets.",
+        "Tokens that do not expire.",
+        "Sequential identifiers used as authorization boundaries."
+      ],
+      "hardening_guidance": [
+        "Use platform CSPRNG APIs.",
+        "Set expiration and single-use semantics.",
+        "Do not rely on obscurity of object IDs for authorization."
+      ],
+      "safe_tests": []
+    },
+    {
+      "name": "tls-service-posture",
+      "domain": "tls",
+      "summary": "Review TLS versions, certificates, cipher posture, and HTTPS deployment consistency.",
+      "review_questions": [
+        "Are deprecated protocol versions disabled?",
+        "Does every sensitive workflow use HTTPS consistently?",
+        "Are certificates valid for the lab hostname and lifecycle-managed?"
+      ],
+      "evidence_to_collect": [
+        "Protocol/cipher summary from approved scanner output.",
+        "Certificate subject, SANs, issuer, validity window, and chain status.",
+        "Screenshots or responses showing mixed-content or downgrade issues."
+      ],
+      "common_pitfalls": [
+        "Deprecated TLS versions left enabled.",
+        "Self-signed or expired certs treated as acceptable outside a clearly isolated lab.",
+        "HTTP endpoints serving sensitive workflows."
+      ],
+      "hardening_guidance": [
+        "Use modern TLS defaults from a maintained platform profile.",
+        "Automate certificate renewal and inventory.",
+        "Redirect HTTP to HTTPS and enable HSTS where appropriate."
+      ],
+      "safe_tests": [
+        "Run an approved TLS configuration scanner against in-scope lab endpoints.",
+        "Record certificate metadata; do not extract private keys."
+      ]
+    }
+  ],
+  "knowledge_graph": {
+    "nodes": [],
+    "edges": [],
+    "unknowns": [],
+    "priority_questions": [
+      "What observations should be captured as discovery notes during the next pass?"
+    ]
+  },
+  "attack_paths": [
+    {
+      "id": "ATP-0001",
+      "title": "Bootstrap discovery path",
+      "objective": "Identify plausible vulnerability chains for the current lab inventory.",
+      "target_asset_id": "",
+      "status": "hypothesis",
+      "graph_node_ids": [],
+      "steps": [
+        {
+          "title": "Define scoped lab targets",
+          "rationale": "Attack paths need at least one in-scope asset before the agent can reason concretely.",
+          "validation_action": "Add allowed IP addresses with /target or seed a lab example scenario.",
+          "expected_evidence": [
+            "Allowed target list",
+            "Environment profile"
+          ],
+          "safety_notes": [
+            "Do not scan or touch systems outside the allowlist."
+          ]
+        },
+        {
+          "title": "Create initial inventory",
+          "rationale": "The knowledge graph builds on discovered services, endpoints, personas, and relationships.",
+          "validation_action": "Profile approved lab targets or import approved scan output.",
+          "expected_evidence": [
+            "Asset records",
+            "Discovery notes",
+            "Open questions"
+          ],
+          "safety_notes": [
+            "Require admin approval for tool execution."
+          ]
+        }
+      ],
+      "unknowns": [],
+      "stop_conditions": [
+        "No allowlisted targets exist.",
+        "The UI admin freezes or stops the engagement."
+      ]
+    }
+  ],
+  "coverage": {
+    "attack": {
+      "tactics": [],
+      "covered": 0,
+      "total": 25
+    },
+    "owasp": {
+      "categories": [],
+      "covered": 0,
+      "total": 10
+    },
+    "cis": {
+      "controls": [],
+      "covered": 0,
+      "total": 18
+    }
+  },
+  "tool_runs": [],
+  "workflow": {
+    "phase": "scope",
+    "phase_number": 1,
+    "label": "Scope",
+    "objective": "",
+    "question": "This engagement is stopped; guidance cannot advance.",
+    "actions": [
+      {
+        "label": "Open scope",
+        "tab": "tab-targets"
+      }
+    ],
+    "paused": true,
+    "primary_action": {
+      "label": "Set objective",
+      "editor": "scope"
+    },
+    "missing": [
+      "Objective",
+      "Authorized target"
+    ],
+    "current_target": "",
+    "target_choices": [],
+    "target_ambiguous": false,
+    "tool_boundaries": {
+      "tcp-connect": "Bounded TCP connect checks; open ports do not identify installed software.",
+      "http-inspect": "HEAD response metadata only; no traffic capture, crawling, or redirect following.",
+      "tls-inspect": "TLS handshake, certificate, and negotiated parameters; cannot decrypt application traffic.",
+      "file-hash": "Hash a selected existing local file; does not upload or download it.",
+      "other_tools": "Only integrations labeled run or import are operational; references and plans do not execute."
+    },
+    "can_go_back": false,
+    "complete": false,
+    "stages": [
+      {
+        "id": "scope",
+        "label": "Scope",
+        "status": "current"
+      },
+      {
+        "id": "tools",
+        "label": "Tools",
+        "status": "upcoming"
+      },
+      {
+        "id": "evidence",
+        "label": "Evidence",
+        "status": "upcoming"
+      },
+      {
+        "id": "findings",
+        "label": "Findings",
+        "status": "upcoming"
+      },
+      {
+        "id": "report",
+        "label": "Report",
+        "status": "upcoming"
+      }
+    ]
+  },
+  "report_preview": ""
+}

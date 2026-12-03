@@ -1,0 +1,458 @@
+/*
+  The console wears airgap-theme (airgap-theme/, vendored): its tokens, base elements, components and
+  animated background, dark by default with light on data-theme="light". The theme sits in its own
+  cascade layer after Tailwind's preflight and before the utilities, so a utility on an element wins.
+*/
+@layer theme, base, airgap, airgap-console, components, utilities;
+@import "tailwindcss";
+@import "./airgap-theme/theme.css" layer(airgap);
+@import "tw-animate-css";
+/* vaul ships this file without an export entry; the runtime copy it would inject is stripped (vite.config.ts). */
+@import "../node_modules/vaul/style.css";
+/* The vendored theme is CSS and a plain script, not markup Tailwind should mine for class names. */
+@source not "./airgap-theme";
+
+/* Dark is every theme but the opt-in light one, matching the airgap palettes. */
+@custom-variant dark (&:not(:where([data-theme="light"], [data-theme="light"] *)));
+
+/* Where the theme's plain-page rules meet Tailwind layout: utilities place and space everything here. */
+@layer airgap-console {
+  /* The theme's 12-column .grid; in this app .grid is Tailwind's display utility. */
+  .grid {
+    grid-template-columns: none;
+    gap: 0;
+  }
+  .grid > * {
+    grid-column: auto;
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  p,
+  pre {
+    margin: 0;
+  }
+  /* A button that is a list entry, an inline link or part of a field keeps the type and colour of what it
+     holds; the theme's look is for controls. */
+  button.bare,
+  button.bare:hover {
+    display: inline-block;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    white-space: inherit;
+    text-align: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    box-shadow: none;
+  }
+}
+
+:root {
+  --radius: var(--r-lg);
+  /* Popover's arrow draws its shadow from the shadcn variable. */
+  --border: var(--line);
+
+  /* Magic UI's rainbow and beam colours. */
+  --color-1: oklch(66.2% 0.225 25.9);
+  --color-2: oklch(60.4% 0.26 302);
+  --color-3: oklch(69.6% 0.165 251);
+  --color-4: oklch(80.2% 0.134 225);
+  --color-5: oklch(90.7% 0.231 133);
+}
+
+/*
+  Tailwind's colour, radius and font names, including the shadcn ones the vendored components use, mapped
+  onto the theme's tokens. Status: ok is good (green), warn needs attention (amber), serious is bad (red).
+  Muted text sits between --text and --dim; subtle text is --dim, since --faint is below 4.5:1.
+*/
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --color-page: var(--bg);
+  --color-card: var(--panel);
+  --color-card-foreground: var(--text);
+  --color-popover: var(--raised);
+  --color-popover-foreground: var(--text);
+  --color-primary: var(--cyan);
+  --color-primary-foreground: var(--on-accent);
+  --color-sunken: var(--sunken);
+  --color-raised: rgba(var(--cyan-rgb), 0.08);
+  --color-raised-hover: rgba(var(--cyan-rgb), 0.16);
+  --color-secondary: rgba(var(--cyan-rgb), 0.08);
+  --color-secondary-foreground: var(--text);
+  --color-muted: rgba(var(--cyan-rgb), 0.08);
+  --color-muted-foreground: color-mix(in srgb, var(--text) 45%, var(--dim));
+  --color-subtle: var(--dim);
+  --color-accent: rgba(var(--cyan-rgb), 0.08);
+  --color-accent-foreground: var(--text);
+  --color-destructive: color-mix(in srgb, var(--bad) 80%, var(--text));
+  --color-destructive-foreground: color-mix(in srgb, var(--bad) 80%, var(--text));
+  --color-border: var(--line);
+  --color-input: var(--line2);
+  --color-ring: var(--cyan);
+  /* Status text a fifth of the way toward --text, which holds 4.5:1 on light panels too. */
+  --color-ok: color-mix(in srgb, var(--ok) 80%, var(--text));
+  --color-warn: color-mix(in srgb, var(--warn) 80%, var(--text));
+  --color-serious: color-mix(in srgb, var(--bad) 80%, var(--text));
+  --color-chart-1: var(--cyan);
+  --color-chart-2: var(--ok);
+  --color-chart-3: var(--warn);
+  --color-chart-4: var(--violet);
+  --color-chart-5: var(--bad);
+  --color-sidebar: var(--panel);
+  --color-sidebar-foreground: var(--text);
+  --color-sidebar-primary: var(--cyan);
+  --color-sidebar-primary-foreground: var(--on-accent);
+  --color-sidebar-accent: rgba(var(--cyan-rgb), 0.08);
+  --color-sidebar-accent-foreground: var(--text);
+  --color-sidebar-border: var(--line);
+  --color-sidebar-ring: var(--cyan);
+  --color-surface: var(--panel);
+  --color-surface-foreground: var(--dim);
+  --color-code: var(--sunken);
+  --color-code-foreground: var(--code);
+  --color-code-highlight: rgba(var(--cyan-rgb), 0.08);
+  --color-code-number: var(--dim);
+  --color-selection: rgba(var(--cyan-rgb), 0.3);
+  --color-selection-foreground: var(--text);
+
+  --radius-card: var(--r-xl);
+  --radius-button: var(--r-md);
+  --font-sans: var(--sans);
+  --font-mono: var(--mono);
+}
+
+/* The animation variables and keyframes from Magic UI's apps/www/styles/globals.css (MIT) and Kokonut UI's app/globals.css (MIT), as ui-gallery carries them. */
+@theme inline {
+  --breakpoint-3xl: 1600px;
+  --breakpoint-4xl: 2000px;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  /* Added Animation Variables */
+  --animate-accordion-down: accordion-down 0.2s ease-out;
+  --animate-accordion-up: accordion-up 0.2s ease-out;
+  --animate-gradient: gradient 8s linear infinite;
+  --animate-meteor: meteor 5s linear infinite;
+  --animate-marquee: marquee var(--duration) infinite linear;
+  --animate-marquee-vertical: marquee-vertical var(--duration) linear infinite;
+  --animate-spin-around: spin-around calc(var(--speed) * 2) infinite linear;
+  --animate-shiny-text: shiny-text 8s infinite;
+  --animate-shimmer-slide: shimmer-slide var(--speed) ease-in-out infinite
+    alternate;
+  --animate-ripple: ripple var(--duration, 2s) ease calc(var(--i, 0) * 0.2s)
+    infinite;
+  --animate-rippling: rippling var(--duration, 0.6s) ease-out;
+  --animate-line: line 2s linear infinite;
+  --animate-orbit: orbit calc(var(--duration) * 1s) linear infinite;
+  --animate-background-position-spin: background-position-spin 3000ms infinite
+    alternate;
+  --animate-shine: shine var(--duration) infinite linear;
+  --animate-pulse: pulse var(--duration) ease-out infinite;
+  --animate-pulse-ripple: pulse-ripple var(--duration) cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  --animate-rainbow: rainbow var(--speed, 2s) infinite linear;
+  --animate-line-shadow: line-shadow 15s linear infinite;
+  --animate-aurora: aurora 8s ease-in-out infinite alternate;
+  --animate-ping: ping 1s cubic-bezier(0, 0, 0.2, 1) infinite;
+  --animate-blink-cursor: blink-cursor 1.2s step-end infinite;
+
+  /* End Animation Variables */
+
+  /* Added Keyframes */
+  @keyframes blink-cursor {
+    0%,
+    49% {
+      opacity: 1;
+    }
+    50%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes aurora {
+    0% {
+      background-position: 0% 50%;
+      transform: rotate(-5deg) scale(0.9);
+    }
+    25% {
+      background-position: 50% 100%;
+      transform: rotate(5deg) scale(1.1);
+    }
+    50% {
+      background-position: 100% 50%;
+      transform: rotate(-3deg) scale(0.95);
+    }
+    75% {
+      background-position: 50% 0%;
+      transform: rotate(3deg) scale(1.05);
+    }
+    100% {
+      background-position: 0% 50%;
+      transform: rotate(-5deg) scale(0.9);
+    }
+  }
+
+  @keyframes accordion-down {
+    from {
+      height: 0;
+    }
+    to {
+      height: var(--radix-accordion-content-height);
+    }
+  }
+
+  @keyframes accordion-up {
+    from {
+      height: var(--radix-accordion-content-height);
+    }
+    to {
+      height: 0;
+    }
+  }
+
+  @keyframes background-position-spin {
+    0% {
+      background-position: top center;
+    }
+    100% {
+      background-position: bottom center;
+    }
+  }
+
+  @keyframes gradient {
+    to {
+      background-position: var(--bg-size, 300%) 0;
+    }
+  }
+
+  @keyframes meteor {
+    0% {
+      transform: rotate(var(--angle)) translateX(0);
+      opacity: 1;
+    }
+    70% {
+      opacity: 1;
+    }
+    100% {
+      transform: rotate(var(--angle)) translateX(-500px);
+      opacity: 0;
+    }
+  }
+
+  @keyframes marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(calc(-100% - var(--gap)));
+    }
+  }
+
+  @keyframes marquee-vertical {
+    from {
+      transform: translateY(0);
+    }
+    to {
+      transform: translateY(calc(-100% - var(--gap)));
+    }
+  }
+
+  @keyframes spin-around {
+    0% {
+      transform: translateZ(0) rotate(0);
+    }
+    15%,
+    35% {
+      transform: translateZ(0) rotate(90deg);
+    }
+    65%,
+    85% {
+      transform: translateZ(0) rotate(270deg);
+    }
+    100% {
+      transform: translateZ(0) rotate(360deg);
+    }
+  }
+
+  @keyframes ripple {
+    0%,
+    100% {
+      transform: translate(-50%, -50%) scale(1);
+    }
+    50% {
+      transform: translate(-50%, -50%) scale(0.9);
+    }
+  }
+
+  @keyframes rippling {
+    0% {
+      opacity: 1;
+    }
+    100% {
+      transform: scale(2);
+      opacity: 0;
+    }
+  }
+
+  @keyframes shimmer-slide {
+    to {
+      transform: translate(calc(100cqw - 100%), 0);
+    }
+  }
+
+  @keyframes line {
+    0% {
+      mask-position-x: 0%;
+    }
+    100% {
+      mask-position-x: 100%;
+    }
+  }
+
+  @keyframes shiny-text {
+    0%,
+    90%,
+    100% {
+      background-position: calc(-100% - var(--shiny-width)) 0;
+    }
+    30%,
+    60% {
+      background-position: calc(100% + var(--shiny-width)) 0;
+    }
+  }
+
+  @keyframes orbit {
+    0% {
+      transform: rotate(calc(var(--angle) * 1deg))
+        translateY(calc(var(--radius) * 1px)) rotate(calc(var(--angle) * -1deg));
+    }
+    100% {
+      transform: rotate(calc(var(--angle) * 1deg + 360deg))
+        translateY(calc(var(--radius) * 1px))
+        rotate(calc((var(--angle) * -1deg) - 360deg));
+    }
+  }
+
+  @keyframes shine {
+    0% {
+      background-position: 0% 0%;
+    }
+    50% {
+      background-position: 100% 100%;
+    }
+    to {
+      background-position: 0% 0%;
+    }
+  }
+
+  @keyframes pulse {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 var(--pulse-color, oklch(from var(--bg) l c h / 0.5));
+    }
+    50% {
+      box-shadow: 0 0 0 var(--distance) var(--pulse-color, oklch(from var(--bg) l c h / 0.5));
+    }
+  }
+
+  @keyframes pulse-ripple {
+    0% {
+      box-shadow: 0 0 0 0 oklch(from var(--pulse-color, var(--bg)) l c h / 1);
+    }
+    100% {
+      box-shadow: 0 0 0 var(--distance) oklch(from var(--pulse-color, var(--bg)) l c h / 0);
+    }
+  }
+
+  @keyframes rainbow {
+    0% {
+      background-position: 0%;
+    }
+    100% {
+      background-position: 200%;
+    }
+  }
+
+  @keyframes line-shadow {
+    0% {
+      background-position: 0 0;
+    }
+    100% {
+      background-position: 100% -100%;
+    }
+  }
+
+  @keyframes ping {
+    75%,
+    100% {
+      transform: scale(2);
+      opacity: 0;
+    }
+  }
+}
+
+/* Keyframes Kokonut UI declares in app/globals.css (MIT). */
+@theme {
+  --animate-float-slow: float 8s ease-in-out infinite;
+  --animate-cursor: cursor 1s ease-in-out infinite;
+  --animate-border-trace: border-trace 1.2s ease-out forwards;
+  --animate-bounce-music: bounce-music 0.8s ease-in-out infinite;
+
+  @keyframes bounce-music {
+    0%,
+    100% {
+      height: 6px;
+    }
+    50% {
+      height: 26px;
+    }
+  }
+
+  @keyframes border-trace {
+    0% {
+      stroke-dashoffset: 1000;
+    }
+    100% {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes cursor {
+    0%,
+    50% {
+      opacity: 1;
+    }
+    51%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-20px);
+    }
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}

@@ -1,0 +1,1 @@
+{"Reservations": [{"Instances": [{"InstanceId": "i-0abc1234567890def", "InstanceType": "t3.micro", "State": {"Name": "running"}}, {"InstanceId": "i-0def1234567890abc", "InstanceType": "t3.small", "State": {"Name": "stopped"}}]}]}

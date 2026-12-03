@@ -1,0 +1,141 @@
+{
+  "Controls": [
+    {
+      "id": "4",
+      "version": "cis-1.9",
+      "detected_version": "1.29",
+      "text": "Worker Node Security Configuration",
+      "node_type": "node",
+      "tests": [
+        {
+          "section": "4.1",
+          "type": "",
+          "pass": 1,
+          "fail": 1,
+          "warn": 1,
+          "info": 0,
+          "desc": "Worker Node Configuration Files",
+          "results": [
+            {
+              "test_number": "4.1.1",
+              "test_desc": "Ensure that the kubelet service file permissions are set to 600 or more restrictive (Automated)",
+              "audit": "/bin/sh -c 'if test -e /etc/systemd/system/kubelet.service.d/10-kubeadm.conf; then stat -c permissions=%a /etc/systemd/system/kubelet.service.d/10-kubeadm.conf; fi'",
+              "AuditEnv": "",
+              "AuditConfig": "",
+              "type": "",
+              "remediation": "Run the below command on each worker node.",
+              "test_info": ["Run the below command on each worker node."],
+              "status": "PASS",
+              "actual_value": "permissions=600",
+              "scored": true,
+              "IsMultiple": false,
+              "expected_result": "permissions has permissions 600, expected 600 or more restrictive",
+              "reason": ""
+            },
+            {
+              "test_number": "4.1.5",
+              "test_desc": "Ensure that the --kubeconfig kubelet.conf file permissions are set to 600 or more restrictive (Automated)",
+              "audit": "/bin/sh -c 'stat -c permissions=%a /etc/kubernetes/kubelet.conf'",
+              "AuditEnv": "",
+              "AuditConfig": "",
+              "type": "",
+              "remediation": "chmod 600 /etc/kubernetes/kubelet.conf",
+              "test_info": ["chmod 600 /etc/kubernetes/kubelet.conf"],
+              "status": "FAIL",
+              "actual_value": "permissions=644",
+              "scored": true,
+              "IsMultiple": false,
+              "expected_result": "permissions has permissions 644, expected 600 or more restrictive",
+              "reason": ""
+            },
+            {
+              "test_number": "4.1.9",
+              "test_desc": "If the kubelet config.yaml configuration file is being used validate permissions set to 600 or more restrictive (Manual)",
+              "audit": "/bin/sh -c 'stat -c permissions=%a /var/lib/kubelet/config.yaml'",
+              "AuditEnv": "",
+              "AuditConfig": "",
+              "type": "manual",
+              "remediation": "Review the kubelet config file permissions.",
+              "test_info": ["Review the kubelet config file permissions."],
+              "status": "WARN",
+              "actual_value": "",
+              "scored": false,
+              "IsMultiple": false,
+              "expected_result": "",
+              "reason": "Test marked as a manual test"
+            }
+          ]
+        },
+        {
+          "section": "4.2",
+          "type": "",
+          "pass": 1,
+          "fail": 1,
+          "warn": 0,
+          "info": 1,
+          "desc": "Kubelet",
+          "results": [
+            {
+              "test_number": "4.2.1",
+              "test_desc": "Ensure that the --anonymous-auth argument is set to false (Automated)",
+              "audit": "/bin/ps -fC kubelet",
+              "AuditEnv": "",
+              "AuditConfig": "/bin/cat /var/lib/kubelet/config.yaml",
+              "type": "",
+              "remediation": "Set authentication.anonymous.enabled to false in the kubelet config file.",
+              "test_info": ["Set authentication.anonymous.enabled to false in the kubelet config file."],
+              "status": "PASS",
+              "actual_value": "false",
+              "scored": true,
+              "IsMultiple": false,
+              "expected_result": "'false' is equal to 'false'",
+              "reason": ""
+            },
+            {
+              "test_number": "4.2.2",
+              "test_desc": "Ensure that the --authorization-mode argument is not set to AlwaysAllow (Automated)",
+              "audit": "/bin/ps -fC kubelet",
+              "AuditEnv": "",
+              "AuditConfig": "/bin/cat /var/lib/kubelet/config.yaml",
+              "type": "",
+              "remediation": "Set authorization.mode to Webhook in the kubelet config file.",
+              "test_info": ["Set authorization.mode to Webhook in the kubelet config file."],
+              "status": "FAIL",
+              "actual_value": "AlwaysAllow",
+              "scored": true,
+              "IsMultiple": false,
+              "expected_result": "'AlwaysAllow' is not equal to 'AlwaysAllow'",
+              "reason": ""
+            },
+            {
+              "test_number": "4.2.13",
+              "test_desc": "Ensure that a limit is set on pod PIDs (Manual)",
+              "audit": "/bin/ps -fC kubelet",
+              "AuditEnv": "",
+              "AuditConfig": "/bin/cat /var/lib/kubelet/config.yaml",
+              "type": "skip",
+              "remediation": "Decide on an appropriate level for this parameter.",
+              "test_info": ["Decide on an appropriate level for this parameter."],
+              "status": "INFO",
+              "actual_value": "",
+              "scored": false,
+              "IsMultiple": false,
+              "expected_result": "",
+              "reason": ""
+            }
+          ]
+        }
+      ],
+      "total_pass": 2,
+      "total_fail": 2,
+      "total_warn": 1,
+      "total_info": 1
+    }
+  ],
+  "Totals": {
+    "total_pass": 2,
+    "total_fail": 2,
+    "total_warn": 1,
+    "total_info": 1
+  }
+}

@@ -1,0 +1,56 @@
+# An example sweep definition with invented values: copy it, then name your own ranges, exclusions and hostnames.
+# Run with: redteam-ai sweep <engagement> --definition <this file> [--plan]
+# Every address below is from the documentation ranges (RFC 5737) and every name is under example.com.
+
+[engagement]
+name = "example"
+operator = "sweep"
+
+[[ranges]]
+name = "Servers"
+cidr = "192.0.2.0/24"
+
+[[ranges]]
+name = "Workstations"
+cidr = "198.51.100.0/24"
+
+# Never handed to any tool: each range is split around these, and the engagement blocks them.
+[[exclusions]]
+address = "192.0.2.5"
+reason = "Alarm panel: it allows one connection, held by its monitoring service"
+
+[[exclusions]]
+address = "198.51.100.250"
+reason = "Printer that resets under a port scan"
+
+[nmap]
+ports = [22, 25, 53, 80, 110, 143, 443, 445, 993, 3389, 8000, 8080, 8443]
+intensity = 2
+timing = "3"
+
+# The name each address's certificate is issued for. testssl and nuclei still connect to the address and send the
+# name as SNI (nuclei also as the Host header), so a certificate issued for the name passes the name check.
+[[hostnames]]
+address = "192.0.2.10"
+name = "nas.example.com"
+record = "nas.md"
+
+[[hostnames]]
+address = "192.0.2.20"
+name = "hypervisor-1.example.com"
+record = "hypervisors.md"
+
+[testssl]
+checks = "light"
+# An extra CA bundle testssl trusts beside its own store, under the node's data directory (data/ca).
+# ca_bundle = "/opt/redteam/data/ca/internal-root.crt"
+
+[nuclei]
+profile = "light"
+max_seconds = 900
+
+# A slower web service gets a longer nuclei limit on its own hosts and ports.
+[[nuclei.time_limits]]
+hosts = ["192.0.2.20-192.0.2.24"]
+ports = [8000]
+max_seconds = 3600

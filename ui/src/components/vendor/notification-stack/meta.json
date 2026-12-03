@@ -1,0 +1,16 @@
+{
+  "name": "Notification Stack",
+  "slug": "notification-stack",
+  "category": "Cards and lists",
+  "library": "Kokonut UI",
+  "author": "kokonutd",
+  "upstreamRepo": "https://github.com/kokonut-labs/kokonutui",
+  "upstreamPath": "components/kokonutui/notification-stack.tsx",
+  "upstreamDemoPath": "content/docs/cards/notification-stack.mdx",
+  "upstreamCommit": "4d497b7b03f02ffd07225e638c0b9ace3f892dbb",
+  "license": "MIT",
+  "licenseFile": "LICENSES/kokonutui.txt",
+  "twentyFirstUrl": "https://21st.dev/@kokonutd/components/notification-stack",
+  "frame": "center",
+  "changes": []
+}

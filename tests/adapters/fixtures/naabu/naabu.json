@@ -1,0 +1,6 @@
+{"ip":"127.0.0.1","port":443,"protocol":"tcp","tls":false,"timestamp":"2026-11-07T10:00:00Z"}
+{"ip":"127.0.0.1","port":22,"protocol":"tcp","tls":false,"timestamp":"2026-11-07T10:00:00Z"}
+{"ip":"127.0.0.1","port":443,"protocol":"tcp","tls":false,"timestamp":"2026-11-07T10:00:01Z"}
+{"host":"192.0.2.9","ip":"192.0.2.9","port":443,"protocol":"tcp"}
+{"host":"127.0.0.1","port":80}
+not json

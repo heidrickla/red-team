@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Red Team console mockup</title>
+<style>
+/* Tokens: diagnostic-tool docs/PLAN.md "Visual language" (derived from ui-gallery). One restrained status accent per meaning. */
+:root {
+  --page: #09090B;        /* zinc-950 */
+  --card: #18181B;        /* zinc-900 */
+  --border: #27272A;      /* zinc-800 */
+  --raised: #27272A;
+  --raised-hover: #3F3F46;
+  --text: #FAFAFA;        /* zinc-50 */
+  --muted: #A1A1AA;       /* zinc-400 */
+  --subtle: #71717A;      /* zinc-500 */
+  --primary: #FAFAFA;
+  --primary-text: #18181B;
+  --ok: #34D399;          /* emerald-400: nothing found */
+  --warn: #FBBF24;        /* amber-400: worth a look, unavailable, paused */
+  --serious: #F87171;     /* red-400: serious */
+  --r-card: 12px; --r-btn: 8px;
+  --font: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --mono: "Cascadia Mono", ui-monospace, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--page); color: var(--text); font: 14px/1.45 var(--font); -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+.mono { font-family: var(--mono); }
+svg.i { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* Shell */
+.app { display: grid; grid-template-columns: 224px 1fr; min-height: 100vh; }
+.side { border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 16px 12px; position: sticky; top: 0; height: 100vh; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 12px; }
+.logo { width: 28px; height: 28px; border-radius: 8px; background: var(--text); color: var(--page); display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+.brand b { display: block; font-size: 14px; font-weight: 600; }
+.brand span { color: var(--muted); font-size: 12px; }
+.nav-label { color: var(--subtle); font-size: 12px; padding: 16px 8px 4px; }
+.nav a { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: var(--r-btn); color: var(--muted); }
+.nav a:hover, .nav a.on { background: var(--raised); color: var(--text); }
+.nav .count { margin-left: auto; font-size: 12px; color: var(--subtle); font-variant-numeric: tabular-nums; }
+.nav .count.alert { background: var(--text); color: var(--page); border-radius: 999px; padding: 0 7px; font-weight: 600; }
+.side-foot { margin-top: auto; border-top: 1px solid var(--border); padding: 12px 8px 0; font-size: 12px; color: var(--muted); display: flex; gap: 10px; align-items: center; }
+.avatar { width: 28px; height: 28px; border-radius: 999px; background: var(--raised); display: grid; place-items: center; color: var(--text); font-weight: 600; font-size: 12px; }
+
+.main { min-width: 0; }
+.top { height: 60px; display: flex; align-items: center; gap: 14px; padding: 0 24px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: rgba(9,9,11,.92); backdrop-filter: blur(8px); z-index: 5; }
+.crumb { color: var(--muted); white-space: nowrap; } .crumb b { color: var(--text); font-weight: 600; }
+.select { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--r-btn); font-size: 13px; white-space: nowrap; }
+.select .k { color: var(--subtle); }
+
+/* Status island (Kokonut UI): the engagement's global state and its two global controls */
+.island { margin-left: auto; display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 5px 0 14px; border-radius: 999px; background: #000; box-shadow: 0 0 0 1px var(--border), 0 8px 24px -8px #000; white-space: nowrap; font-size: 13px; }
+.island .pulse { width: 8px; height: 8px; border-radius: 999px; background: var(--ok); box-shadow: 0 0 0 4px rgba(52,211,153,.18); }
+.island .lbl { font-weight: 600; }
+.island .det { color: var(--subtle); font-variant-numeric: tabular-nums; }
+.island .sep { width: 1px; height: 18px; background: var(--border); }
+.island button { height: 28px; border-radius: 999px; border: 0; padding: 0 12px; font: 600 12.5px var(--font); cursor: pointer; }
+.btn-freeze { background: var(--raised); color: var(--text); }
+.btn-stop { background: rgba(248,113,113,.14); color: var(--serious); box-shadow: inset 0 0 0 1px rgba(248,113,113,.3); }
+
+.page { padding: 24px; }
+.page-head { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 16px; }
+.page-head h1 { font-size: 20px; margin: 0; font-weight: 600; }
+.page-head p { margin: 2px 0 0; color: var(--muted); }
+.page-head .actions { margin-left: auto; display: flex; gap: 8px; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: var(--r-btn); font: 500 13px var(--font); cursor: pointer; border: 1px solid transparent; white-space: nowrap; background: transparent; color: var(--text); }
+.btn-primary { background: var(--primary); color: var(--primary-text); font-weight: 600; }
+.btn-raised { background: var(--raised); }
+.btn-ghost { color: var(--muted); }
+.btn-danger { color: var(--serious); background: rgba(248,113,113,.1); border-color: rgba(248,113,113,.25); }
+.btn-sm { height: 28px; padding: 0 10px; font-size: 12.5px; }
+.btn[disabled] { opacity: .45; cursor: default; }
+
+.card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-card); padding: 16px; min-width: 0; }
+.card h2 { font-size: 14px; font-weight: 600; margin: 0; }
+.card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.card-head .right { margin-left: auto; color: var(--muted); font-size: 12px; }
+
+.pill { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; color: var(--muted); background: var(--raised); }
+.pill .d { width: 7px; height: 7px; border-radius: 999px; background: currentColor; flex: none; }
+.p-ok { color: var(--ok); background: rgba(52,211,153,.1); }
+.p-warn { color: var(--warn); background: rgba(251,191,36,.1); }
+.p-bad { color: var(--serious); background: rgba(248,113,113,.12); }
+.p-white { color: var(--primary-text); background: var(--primary); }
+.p-line { background: transparent; box-shadow: inset 0 0 0 1px var(--border); }
+.p-none { background: transparent; padding: 0; color: var(--subtle); }
+
+/* Stepper (Origin UI) */
+.stepper { display: flex; align-items: center; }
+.step { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--subtle); white-space: nowrap; }
+.step .n { width: 22px; height: 22px; border-radius: 999px; display: grid; place-items: center; font-size: 11.5px; font-weight: 600; background: var(--raised); color: var(--muted); }
+.step.done .n, .step.cur .n { background: var(--text); color: var(--page); }
+.step.cur .n { box-shadow: 0 0 0 4px rgba(250,250,250,.12); }
+.step.cur { color: var(--text); font-weight: 600; } .step.done { color: var(--muted); }
+.bar { height: 2px; width: 18px; margin: 0 6px; background: var(--raised); border-radius: 2px; } .bar.done { background: var(--text); }
+.stepper.compact .step:not(.cur) .t { display: none; }
+
+/* Summary strip */
+.summary { display: grid; grid-template-columns: 1.4fr repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+.summary .card { padding: 14px 16px; }
+.summary .k { color: var(--muted); font-size: 12px; }
+.summary .v { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.summary .v small { font-size: 13px; color: var(--muted); font-weight: 400; margin-left: 6px; }
+.dots { display: flex; gap: 6px; margin-top: 6px; font-size: 12px; color: var(--muted); align-items: center; }
+.dots span { display: inline-flex; align-items: center; gap: 4px; }
+.dots i { width: 8px; height: 8px; border-radius: 99px; display: inline-block; }
+
+/* AI tool approval (Kokonut UI) */
+.approvals { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+.approval { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-card); padding: 12px; }
+.approval header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.approval .ico { width: 28px; height: 28px; border-radius: 6px; background: var(--raised); display: grid; place-items: center; color: var(--muted); }
+.approval .t { font-weight: 500; }
+.approval .tool { font-family: var(--mono); font-size: 12px; color: var(--subtle); }
+.approval pre { margin: 0; background: rgba(255,255,255,.04); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font: 12px/1.5 var(--mono); white-space: pre-wrap; word-break: break-all; }
+.approval pre .p { color: var(--subtle); }
+.approval .row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.approval .meta { font-size: 12px; color: var(--subtle); }
+.approval .btns { margin-left: auto; display: flex; gap: 6px; }
+
+/* Task list: grouped rows, diagnostic-tool style */
+.toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+.search { display: flex; align-items: center; gap: 8px; height: 32px; width: 260px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--r-btn); color: var(--subtle); font-size: 13px; }
+.seg { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--card); border: 1px solid var(--border); }
+.seg span { padding: 3px 10px; border-radius: 7px; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.seg span.on { background: var(--raised); color: var(--text); }
+.seg span em { font-style: normal; color: var(--subtle); margin-left: 4px; }
+.toolbar .right { margin-left: auto; display: flex; gap: 8px; }
+.tasks { border: 1px solid var(--border); border-radius: var(--r-card); overflow: hidden; background: var(--card); }
+table.tl { width: 100%; border-collapse: collapse; font-size: 13.5px; table-layout: fixed; }
+table.tl td { overflow: hidden; text-overflow: ellipsis; }
+table.tl th { text-align: left; font-weight: 500; font-size: 12px; color: var(--subtle); height: 36px; padding: 0 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+table.tl th small { display: block; font-size: 11px; color: var(--subtle); font-weight: 400; line-height: 1.1; }
+table.tl th b { color: var(--muted); font-weight: 500; }
+table.tl td { height: 44px; padding: 0 12px; border-bottom: 1px solid var(--border); white-space: nowrap; vertical-align: middle; }
+table.tl tr.grp td { overflow: visible; height: 40px; background: var(--page); font-size: 13px; }
+table.tl tr.grp td b { font-weight: 600; }
+table.tl tr.grp td .gs { color: var(--subtle); margin-left: 10px; font-size: 12px; }
+table.tl tr.grp td .gd { display: inline-flex; gap: 4px; margin-left: 10px; vertical-align: middle; }
+table.tl tr.grp td .gd i { width: 8px; height: 8px; border-radius: 99px; display: inline-block; }
+table.tl tr.row:hover td { background: rgba(255,255,255,.025); cursor: pointer; }
+table.tl tr.open td { background: rgba(255,255,255,.035); border-bottom-color: transparent; }
+
+td.task .nm { font-weight: 600; }
+td.task .nm.mono { font-size: 13px; }
+td.task .ds { color: var(--muted); font-size: 12.5px; margin-left: 10px; }
+
+td.state { font-size: 12.5px; color: var(--muted); }
+td.state .prog { display: flex; align-items: center; gap: 8px; color: var(--text); }
+td.state .prog .meter { width: 70px; }
+td.result { font-size: 12.5px; }
+td.act { text-align: right; padding-left: 0; overflow: visible !important; }
+td.chev { color: var(--subtle); padding: 0 8px 0 0; overflow: visible !important; text-overflow: clip !important; }
+.meter { height: 5px; border-radius: 99px; background: var(--raised); overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--text); border-radius: 99px; }
+.meter.ok i { background: var(--ok); }
+.hd { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); }
+.hd i { width: 7px; height: 7px; border-radius: 99px; background: var(--ok); display: inline-block; }
+.hd.no { color: var(--subtle); } .hd.no i { background: transparent; box-shadow: inset 0 0 0 1.5px var(--subtle); }
+.hd.na { color: #52525B; } .hd.na i { display: none; }
+
+/* Inline form for a row (typed fields from the adapter) */
+tr.form > td { overflow: visible; padding: 0 12px 14px; background: rgba(255,255,255,.035); white-space: normal; height: auto; }
+.prep { display: grid; grid-template-columns: 240px 1fr 340px; gap: 20px; padding: 16px; border-radius: var(--r-card); background: var(--page); border: 1px solid var(--border); }
+.prep h4 { margin: 0 0 8px; font-size: 12px; font-weight: 500; color: var(--muted); }
+.hosts label { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--border); font-size: 12.5px; }
+.hosts label + label { margin-top: 6px; }
+.hosts label.sel { border-color: #52525B; background: var(--card); }
+.hosts label.off { opacity: .5; }
+.hosts .rad { width: 14px; height: 14px; border-radius: 999px; border: 1.5px solid var(--subtle); flex: none; }
+.hosts label.sel .rad { border: 4px solid var(--text); }
+.hosts label .hd { margin-left: auto; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; align-content: start; }
+.field label { display: flex; gap: 6px; align-items: baseline; font-size: 12.5px; font-weight: 500; margin-bottom: 5px; }
+.field label em { font-style: normal; color: var(--subtle); font-weight: 400; font-size: 11.5px; margin-left: auto; font-family: var(--mono); }
+.inp { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); font-size: 13px; }
+.inp.mono { font-size: 12.5px; }
+.inp .ph { color: var(--subtle); }
+.inp .tag { display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: 5px; background: var(--raised); font-family: var(--mono); font-size: 12px; }
+.inp .pre { color: var(--subtle); font-family: var(--mono); font-size: 12px; }
+.inp .end { margin-left: auto; color: var(--subtle); font-size: 11.5px; font-family: var(--font); }
+.hint { color: var(--subtle); font-size: 11.5px; margin-top: 4px; }
+.hint.in { color: var(--ok); }
+.segf { display: flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; height: 34px; }
+.segf span { flex: 1; display: grid; place-items: center; font-size: 12.5px; color: var(--muted); border-right: 1px solid var(--border); }
+.segf span:last-child { border-right: 0; }
+.segf span.on { background: var(--text); color: var(--page); font-weight: 600; }
+.review { display: flex; flex-direction: column; gap: 10px; }
+.review pre { margin: 0; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; font: 11.8px/1.5 var(--mono); white-space: pre-wrap; word-break: break-all; }
+.review .note { font-size: 12px; color: var(--muted); }
+.review .gates { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+.review .gates .ok { color: var(--ok); }
+.review .actions { display: flex; gap: 8px; margin-top: auto; }
+
+/* Run screen */
+.run-grid { display: grid; grid-template-columns: 1fr 380px; gap: 12px; }
+.big { display: flex; align-items: baseline; gap: 8px; } .big .v { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; } .big .of { color: var(--muted); }
+.kv { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 6px 14px; font-size: 13px; }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.streams { width: 100%; border-collapse: collapse; font-size: 13px; }
+.streams td { padding: 9px 0; border-top: 1px solid var(--border); }
+.streams td:first-child { font-family: var(--mono); font-size: 12.5px; width: 30%; }
+.streams td.m { padding: 0 14px; } .streams td.num { text-align: right; width: 22%; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tline .e { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; padding: 7px 0; font-size: 12.5px; position: relative; }
+.tline .e::before { content: ""; position: absolute; left: 8px; top: 22px; bottom: -8px; width: 1px; background: var(--border); }
+.tline .e:last-child::before { display: none; }
+.tline .dot { width: 9px; height: 9px; border-radius: 99px; margin: 4px 0 0 4px; background: var(--raised-hover); }
+.tline .dot.ok { background: var(--ok); } .tline .dot.run { background: var(--text); box-shadow: 0 0 0 4px rgba(250,250,250,.15); }
+.tline .e b { font-weight: 500; } .tline .e small { display: block; color: var(--muted); } .tline .e span { color: var(--subtle); }
+
+/* Notification stack (Kokonut UI): the audit stream */
+.toast-dock { position: fixed; right: 24px; bottom: 20px; width: 340px; z-index: 10; }
+.nstack { position: relative; padding-bottom: 14px; }
+.nstack .n { position: relative; z-index: 3; display: flex; gap: 10px; padding: 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--border); box-shadow: 0 12px 32px -12px #000; }
+.nstack .g1, .nstack .g2 { position: absolute; height: 20px; border-radius: 0 0 14px 14px; background: #131316; border: 1px solid var(--border); border-top: 0; }
+.nstack .g1 { left: 10px; right: 10px; bottom: 6px; z-index: 2; } .nstack .g2 { left: 20px; right: 20px; bottom: 0; z-index: 1; }
+.nstack .sq { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--raised); flex: none; }
+.nstack .tt { font-weight: 600; font-size: 13px; display: flex; } .nstack .tt span { margin-left: auto; color: var(--subtle); font-weight: 400; font-size: 12px; }
+.nstack .ss { color: var(--muted); font-size: 12.5px; }
+.screen { display: none; } .screen.on { display: block; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4h11l-1.5 4L16 12H5"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></symbol>
+  <symbol id="i-scroll" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></symbol>
+  <symbol id="i-term" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H8a5 5 0 1 1 1.2-9.9A6 6 0 0 1 20.5 12 3.5 3.5 0 0 1 17.5 19z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-chevd" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+  <symbol id="i-square" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+</svg>
+
+<div class="app">
+  <aside class="side">
+    <div class="brand"><div class="logo">R</div><div><b>Red Team</b><span>Demo Engagement</span></div></div>
+    <nav class="nav">
+      <a href="#tasks" data-nav="tasks"><svg class="i"><use href="#i-list"/></svg>Tasks<span class="count">37</span></a>
+      <a href="#run" data-nav="run"><svg class="i"><use href="#i-play"/></svg>Runs<span class="count">1 running</span></a>
+      <a href="#approvals"><svg class="i"><use href="#i-check"/></svg>Approvals<span class="count alert">2</span></a>
+      <a href="#evidence"><svg class="i"><use href="#i-file"/></svg>Evidence<span class="count">9</span></a>
+      <a href="#findings"><svg class="i"><use href="#i-flag"/></svg>Findings<span class="count">3</span></a>
+      <a href="#report"><svg class="i"><use href="#i-doc"/></svg>Report</a>
+      <div class="nav-label">Engagement</div>
+      <a href="#scope"><svg class="i"><use href="#i-target"/></svg>Scope</a>
+      <a href="#nodes"><svg class="i"><use href="#i-server"/></svg>Nodes<span class="count">2</span></a>
+      <a href="#audit"><svg class="i"><use href="#i-scroll"/></svg>Audit log</a>
+      <a href="#library"><svg class="i"><use href="#i-book"/></svg>Library</a>
+      <a href="#settings"><svg class="i"><use href="#i-gear"/></svg>Settings</a>
+    </nav>
+    <div class="side-foot"><div class="avatar">A</div><div><div style="color:var(--text);font-weight:500">avery</div>UI admin, final authority</div></div>
+  </aside>
+
+  <div class="main">
+    <header class="top">
+      <div class="crumb">Demo Engagement / <b id="crumb-page">Tasks</b></div>
+      <span class="select"><span class="k">Target</span> 203.0.113.5 <svg class="i" style="width:14px"><use href="#i-chevd"/></svg></span>
+      <div class="stepper compact" aria-label="Engagement phases">
+        <div class="step done"><span class="n">1</span><span class="t">Scope</span></div><div class="bar done"></div>
+        <div class="step cur"><span class="n">2</span><span class="t">Tools</span></div><div class="bar"></div>
+        <div class="step"><span class="n">3</span><span class="t">Evidence</span></div><div class="bar"></div>
+        <div class="step"><span class="n">4</span><span class="t">Findings</span></div><div class="bar"></div>
+        <div class="step"><span class="n">5</span><span class="t">Report</span></div>
+      </div>
+      <div class="island" role="status" aria-label="Engagement state">
+        <span class="pulse"></span><span class="lbl">Active</span><span class="sep"></span>
+        <span class="det">nuclei on kali-lab-01</span><span class="det">01:42</span><span class="det">247 KB</span><span class="sep"></span>
+        <button class="btn-freeze">Freeze</button><button class="btn-stop">Hold to stop</button>
+      </div>
+      <button class="btn btn-raised" aria-label="Open Goblin chat" title="Goblin"><svg class="i"><use href="#i-chat"/></svg></button>
+    </header>
+
+    <!-- TASKS (the home screen) -->
+    <section class="screen page" id="s-tasks">
+      <div class="summary">
+        <div class="card"><div class="k">Objective</div><div style="font-weight:500;margin-top:4px">Map exposed services on 203.0.113.5 and validate the web tier</div><div class="dots"><span>Scope confirmed for 203.0.113.5, 203.0.113.0/28</span></div></div>
+        <div class="card"><div class="k">Tasks done</div><div class="v">9<small>of 37</small></div><div class="dots"><span><i style="background:var(--text)"></i>1 running</span><span>2 awaiting you</span></div></div>
+        <div class="card"><div class="k">Results</div><div class="v">9</div><div class="dots"><span><i style="background:var(--serious)"></i>1</span><span><i style="background:var(--warn)"></i>4</span><span><i style="background:var(--ok)"></i>3</span><span><i style="background:var(--subtle)"></i>1</span></div></div>
+        <div class="card"><div class="k">Evidence and findings</div><div class="v">9<small>evidence</small></div><div class="dots"><span>3 draft findings, 1 high</span></div></div>
+        <div class="card"><div class="k">Hosts</div><div class="v">3<small>of 3 ready</small></div><div class="dots"><span><i style="background:var(--ok)"></i>checked 3 min ago</span></div></div>
+      </div>
+
+      <div class="approvals">
+        <div class="approval">
+          <header><span class="ico"><svg class="i"><use href="#i-term"/></svg></span><span class="t">Run nmap on kali-lab-01</span><span class="tool">Network discovery</span></header>
+          <pre><span class="p">$ </span>nmap -sT -Pn -n --max-retries 1 --max-rate 20 --host-timeout 60s -p 22,80,443,8443 -oX nmap.xml 203.0.113.5</pre>
+          <div class="row"><span class="meta">Prepared by avery 2 min ago; starts when nuclei ends</span><div class="btns"><button class="btn btn-ghost btn-sm">Discard</button><button class="btn btn-primary btn-sm">Approve</button></div></div>
+        </div>
+        <div class="approval">
+          <header><span class="ico"><svg class="i"><use href="#i-cloud"/></svg></span><span class="t">Run prowler on cloud-audit-01</span><span class="tool">Cloud posture</span></header>
+          <pre><span class="p">$ </span>prowler aws --profile lab-audit --region us-east-1 us-west-2 --severity critical high</pre>
+          <div class="row"><span class="meta">Account 111122223333, 2 regions</span><div class="btns"><button class="btn btn-ghost btn-sm">Discard</button><button class="btn btn-primary btn-sm">Approve</button></div></div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="search"><svg class="i"><use href="#i-search"/></svg>Find a task or tool</div>
+        <div class="seg"><span class="on">All<em>37</em></span><span>Can run now<em>31</em></span><span>Has results<em>9</em></span><span>Needs install<em>3</em></span></div>
+        <div class="right"><button class="btn btn-raised btn-sm">Prepare selected</button><button class="btn btn-ghost btn-sm">Check hosts</button></div>
+      </div>
+      <div class="tasks">
+        <table class="tl">
+          <colgroup><col style="width:31%"><col style="width:9%"><col style="width:9%"><col style="width:9.5%"><col style="width:12%"><col style="width:16.5%"><col style="width:96px"><col style="width:28px"></colgroup><thead><tr><th>Task</th><th><b>Console host</b><small>analyst-laptop</small></th><th><b>kali-lab-01</b><small>203.0.113.20</small></th><th><b>cloud-audit-01</b><small>203.0.113.21</small></th><th>State</th><th>Result</th><th></th><th></th></tr></thead>
+          <tbody id="task-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- RUN -->
+    <section class="screen page" id="s-run">
+      <div class="page-head">
+        <div><div style="color:var(--muted);font-size:12.5px">Tasks / Web / nuclei / run 7c41e0a9</div><h1 style="display:flex;gap:10px;align-items:center"><span class="mono">nuclei</span><span class="pill p-line"><span class="d" style="color:var(--text)"></span>Running</span></h1><p>On kali-lab-01 against https://203.0.113.5:443. Approved and started by avery at 10:41:06.</p></div>
+        <div class="actions"><button class="btn btn-raised"><svg class="i" style="width:14px"><use href="#i-pause"/></svg>Freeze engagement</button><button class="btn btn-danger"><svg class="i" style="width:14px"><use href="#i-square"/></svg>Hold to stop this run</button></div>
+      </div>
+      <div class="run-grid">
+        <div style="display:grid;gap:12px">
+          <div class="card">
+            <div class="card-head"><h2>Progress</h2><div class="right">Step 1 of 1</div></div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+              <div><div style="color:var(--muted);font-size:12px">Elapsed</div><div class="big"><span class="v">01:42</span><span class="of">of 15:00 limit</span></div><div class="meter" style="margin-top:6px"><i style="width:11%"></i></div></div>
+              <div><div style="color:var(--muted);font-size:12px">Output so far</div><div class="big"><span class="v">247 KB</span><span class="of">3 files</span></div><div class="hint">Growing about 2.4 KB/s</div></div>
+              <div><div style="color:var(--muted);font-size:12px">Matches so far</div><div class="big"><span class="v">14</span><span class="of">lines in nuclei.jsonl</span></div><div class="hint">Severity and the result colour come at parse</div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Live output sizes</h2><div class="right">The run stops if a file passes its cap</div></div>
+            <table class="streams">
+              <tr><td>stdout.txt</td><td class="m"><div class="meter ok"><i style="width:2.2%"></i></div></td><td class="num">184 KB of 8 MiB</td><td class="num" style="width:8%"><svg class="i" style="width:14px"><use href="#i-download"/></svg></td></tr>
+              <tr><td>stderr.txt</td><td class="m"><div class="meter ok"><i style="width:0.4%"></i></div></td><td class="num">2.1 KB of 8 MiB</td><td class="num"><svg class="i" style="width:14px"><use href="#i-download"/></svg></td></tr>
+              <tr><td>nuclei.jsonl</td><td class="m"><div class="meter ok"><i style="width:0.8%"></i></div></td><td class="num">61 KB of 8 MiB</td><td class="num"><svg class="i" style="width:14px"><use href="#i-download"/></svg></td></tr>
+            </table>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Command as approved</h2><div class="right">Fixed at prepare; start runs exactly this</div></div>
+            <div class="review"><pre>nuclei -jsonl -o nuclei.jsonl -silent -no-color -rate-limit 20 -c 5 -timeout 10 -retries 1 -disable-update-check -no-interactsh -severity low,medium,high,critical -t &lt;default templates&gt; -u https://203.0.113.5:443</pre></div>
+            <dl class="kv" style="margin-top:12px">
+              <dt>Origin</dt><dd class="mono">https://203.0.113.5:443</dd><dt>Lowest severity</dt><dd>low</dd>
+              <dt>Templates</dt><dd>default set</dd><dt>Scope</dt><dd style="color:var(--ok)">203.0.113.5 is authorized</dd>
+              <dt>Run</dt><dd class="mono">7c41e0a9b2d84f0c9e3a51c6d2f08b17</dd><dt>Host</dt><dd>kali-lab-01 over SSH</dd>
+            </dl>
+          </div>
+        </div>
+        <div style="display:grid;gap:12px;align-content:start">
+          <div class="card">
+            <div class="card-head"><h2>Timeline</h2></div>
+            <div class="tline">
+              <div class="e"><span class="dot ok"></span><div><b>Prepared</b><small>avery; inputs validated, command resolved</small></div><span>10:38:51</span></div>
+              <div class="e"><span class="dot ok"></span><div><b>Approved and started</b><small>Admin check passed; scope checked again</small></div><span>10:41:06</span></div>
+              <div class="e"><span class="dot ok"></span><div><b>Staged on kali-lab-01</b><small>Run directory made over SSH</small></div><span>10:41:07</span></div>
+              <div class="e"><span class="dot run"></span><div><b>Running</b><small>Checkpoint every 0.1 s</small></div><span>now</span></div>
+              <div class="e"><span class="dot"></span><div><b>Fetch, parse, publish evidence</b><small>Result colour set from the parsed matches</small></div><span></span></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Freeze and Stop on this run</h2></div>
+            <div style="font-size:12.5px;color:var(--muted);display:grid;gap:8px">
+              <div><b style="color:var(--text);font-weight:500">Freeze</b> lets this nuclei process finish, then pauses before parsing; queued runs wait. Resume continues.</div>
+              <div><b style="color:var(--text);font-weight:500">Stop this run</b> ends the process on kali-lab-01 now and marks the run cancelled; the engagement stays active.</div>
+              <div><b style="color:var(--text);font-weight:500">Stop</b> in the status island is terminal for every action in this engagement.</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Earlier nuclei runs</h2></div>
+            <div style="font-size:12.5px;display:grid;gap:8px">
+              <div style="display:flex;gap:8px;align-items:center"><span class="pill p-warn"><span class="d"></span>3 medium</span><span style="color:var(--muted)">https://203.0.113.5:8443</span><span style="margin-left:auto;color:var(--subtle)">yesterday</span></div>
+              <div style="display:flex;gap:8px;align-items:center"><span class="pill p-warn">Could not run</span><span style="color:var(--muted)">exit 2; see stderr.txt</span><span style="margin-left:auto;color:var(--subtle)">2 days</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="toast-dock" id="toasts">
+  <div class="nstack"><div class="n"><span class="sq"><svg class="i"><use href="#i-play"/></svg></span><div style="flex:1"><div class="tt">nuclei started<span>now</span></div><div class="ss">avery approved it on kali-lab-01</div></div></div><div class="g1"></div><div class="g2"></div></div>
+</div>
+
+<script>
+// Mockup only. Groups follow the adapter modules; every catalog tool is a row; engagement checkpoints are tasks too.
+// Row: [name, does, actions, console, kali, cloud, state, result, level]; level: ok, warn, bad, info, none
+const groups = [
+  ["Engagement", [
+    ["Confirm scope", "objective, authorized targets, rules of engagement", "", "x", "x", "x", "done 2h", "Confirmed: 203.0.113.5, 203.0.113.0/28", "ok"],
+    ["Review evidence", "read each result, mark observations and assumptions", "", "x", "x", "x", "ready", "", "none"],
+    ["Review findings", "evidence links, impact, remediation", "", "x", "x", "x", "waits on evidence", "", "none"],
+    ["mitre-attack", "suggest ATT&CK mappings for findings", "run", "native", "-", "-", "not run", "", "none"],
+    ["report-builder", "Markdown report from reviewed work", "run", "native", "-", "-", "waits on findings", "", "none"],
+    ["Review report", "scope, limitations, remediation notes", "", "x", "x", "x", "waits on report", "", "none"],
+  ]],
+  ["Network discovery and port scanning", [
+    ["tcp-connect", "TCP connects to up to 32 ports on one IP", "run", "native", "-", "-", "done 1h", "3 open: 22, 80, 443", "warn"],
+    ["nmap", "TCP-connect scan, no scripts; or import XML", "run import", "needs nmap", "ready", "needs nmap", "awaiting approval", "", "none"],
+    ["naabu", "port discovery across a CIDR of up to 64 addresses", "run", "needs naabu", "ready", "needs naabu", "not run", "", "none"],
+  ]],
+  ["Web", [
+    ["http-inspect", "HEAD response headers, no redirects", "run", "native", "-", "-", "done 58m", "Server header names nginx/1.18", "warn"],
+    ["httpx", "probe one origin and path", "run", "needs httpx", "ready", "needs httpx", "not run", "", "none"],
+    ["nuclei", "template checks, no code or DAST templates", "run import", "needs nuclei", "ready", "needs nuclei", "running", "14 matches so far", "info"],
+    ["ffuf", "content discovery with a wordlist on the node", "run import", "needs ffuf", "ready", "needs ffuf", "not run", "", "none"],
+    ["owasp-zap", "baseline spider and passive scan in docker", "run import", "needs docker", "needs docker", "needs docker", "needs install", "", "none"],
+  ]],
+  ["TLS", [
+    ["tls-inspect", "handshake, cipher and certificate", "run", "native", "-", "-", "done 41m", "Certificate not trusted", "warn"],
+    ["testssl", "protocols, ciphers and known weaknesses", "run", "needs testssl.sh", "ready", "needs testssl.sh", "done yesterday", "1 high, 2 medium", "bad"],
+    ["sslyze", "TLS configuration scan", "run", "needs sslyze", "ready", "needs sslyze", "not run", "", "none"],
+  ]],
+  ["Supply chain and secrets", [
+    ["trivy", "vulnerabilities in an image, path or SBOM", "run", "needs trivy", "ready", "needs trivy", "not run", "", "none"],
+    ["syft", "SBOM of an image or path", "run", "needs syft", "ready", "needs syft", "not run", "", "none"],
+    ["grype", "vulnerabilities from an SBOM", "run", "needs grype", "ready", "needs grype", "not run", "", "none"],
+    ["gitleaks", "secrets in a path or file", "run", "ready", "ready", "needs gitleaks", "done 2d", "No secrets found", "ok"],
+    ["file-hash", "SHA-256 and a snapshot of a local file", "run", "native", "-", "-", "done 3d", "Hash recorded", "info"],
+  ]],
+  ["Recon", [
+    ["subfinder", "passive subdomain sources for one scoped domain", "run", "needs subfinder", "ready", "needs subfinder", "needs a domain in scope", "", "none"],
+  ]],
+  ["Cloud posture", [
+    ["aws-cli", "read-only inventory calls", "run", "needs aws", "needs aws", "ready", "done today", "Profile is account 111122223333", "ok"],
+    ["prowler", "AWS posture checks; or import OCSF JSON", "run import", "needs aws, prowler", "needs aws", "ready", "awaiting approval", "", "none"],
+    ["scoutsuite", "AWS configuration review", "run", "needs aws, scout", "needs aws", "ready", "not run", "", "none"],
+  ]],
+  ["Kubernetes", [
+    ["kube-bench", "CIS Kubernetes benchmark on a node", "run import", "needs kube-bench", "needs kube-bench", "needs kube-bench", "needs install", "", "none"],
+  ]],
+  ["Active Directory", [
+    ["bloodhound", "AD collection with a Kerberos ticket", "run import", "needs collector", "needs collector", "needs collector", "needs install", "", "none"],
+  ]],
+  ["Imports of saved output", [
+    ["burp-suite", "Burp issues XML", "import", "import", "-", "-", "done 2d", "4 issues: 2 medium, 2 low", "warn"],
+    ["nessus-importer", "Nessus XML export", "import", "import", "-", "-", "not run", "", "none"],
+    ["openvas-importer", "OpenVAS XML export", "import", "import", "-", "-", "not run", "", "none"],
+    ["openapi-parser", "OpenAPI JSON into an inventory asset", "import", "import", "-", "-", "not run", "", "none"],
+    ["graphql-analyzer", "GraphQL SDL into an inventory asset", "import", "import", "-", "-", "not run", "", "none"],
+    ["bloodhound-ce-importer", "BloodHound CE JSON", "import", "import", "-", "-", "not run", "", "none"],
+    ["zeek-importer", "Zeek logs", "import", "import", "-", "-", "not run", "", "none"],
+    ["suricata-importer", "Suricata EVE JSONL", "import", "import", "-", "-", "not run", "", "none"],
+    ["sigma-mapper", "Sigma rules to ATT&CK techniques", "import", "import", "-", "-", "not run", "", "none"],
+  ]],
+];
+const colour = {ok: "var(--ok)", warn: "var(--warn)", bad: "var(--serious)", info: "var(--subtle)"};
+function host(v) {
+  if (v === "x") return '<span class="hd na"></span>';
+  if (v === "-") return '<span class="hd na">console only</span>';
+  if (v === "native" || v === "ready") return '<span class="hd"><i></i>Ready</span>';
+  if (v === "import") return '<span class="hd"><i></i>Import</span>';
+  return `<span class="hd no"><i></i>${v.replace("needs", "Needs")}</span>`;
+}
+function state(s) {
+  if (s === "running") return '<span class="prog">01:42<span class="meter"><i style="width:11%"></i></span></span>';
+  if (s === "awaiting approval") return '<span class="pill p-white">Awaiting approval</span>';
+  if (s === "needs install") return '<span style="color:var(--subtle)">Needs install</span>';
+  if (s.startsWith("done")) return s.replace("done", "Done");
+  if (s === "ready") return '<span style="color:var(--text)">Ready</span>';
+  return `<span style="color:var(--subtle)">${s[0].toUpperCase() + s.slice(1)}</span>`;
+}
+function result(r, level) {
+  if (!r) return '<span style="color:#52525B">none yet</span>';
+  if (level === "info") return `<span class="pill p-line">${r}</span>`;
+  const cls = {ok: "p-ok", warn: "p-warn", bad: "p-bad"}[level];
+  return `<span class="pill ${cls}"><span class="d"></span>${r}</span>`;
+}
+function action(t) {
+  const [name, , acts, c, k, a, s] = t;
+  if (name === "Review evidence") return '<button class="btn btn-primary btn-sm">Review</button>';
+  if (!acts) return s.startsWith("done") ? '<button class="btn btn-ghost btn-sm">Open</button>' : '<button class="btn btn-ghost btn-sm" disabled>Open</button>';
+  if (s === "running") return '<a class="btn btn-raised btn-sm" href="#run">Watch</a>';
+  if (s === "awaiting approval") return '<button class="btn btn-primary btn-sm">Approve</button>';
+  if (s === "needs install") return '<button class="btn btn-ghost btn-sm">How to install</button>';
+  const canRun = /run/.test(acts) && [c, k, a].some(v => v === "ready" || v === "native");
+  const label = canRun ? "Run" : "Import";
+  return `<button class="btn btn-raised btn-sm"${s.startsWith("waits") || s.startsWith("needs a") ? " disabled" : ""}>${label}</button>`;
+}
+const forms = {
+  nmap: `<div class="prep">
+    <div><h4>Action</h4><div class="segf"><span class="on">Run</span><span>Import file</span></div>
+      <h4 style="margin-top:14px">Host</h4><div class="hosts">
+        <label class="sel"><span class="rad"></span>kali-lab-01<span class="hd"><i></i>Ready</span></label>
+        <label class="off"><span class="rad"></span>Console host<span class="hd no"><i></i>Needs nmap</span></label>
+        <label class="off"><span class="rad"></span>cloud-audit-01<span class="hd no"><i></i>Needs nmap</span></label></div></div>
+    <div class="fields">
+      <div class="field"><label>Target IP <em>ip</em></label><div class="inp mono">203.0.113.5<span class="end">working target</span></div><div class="hint in">In scope: authorized 203.0.113.5</div></div>
+      <div class="field"><label>TCP ports <em>ports, up to 32</em></label><div class="inp"><span class="tag">22</span><span class="tag">80</span><span class="tag">443</span><span class="tag">8443</span><span class="end">4 of 32</span></div><div class="hint">Default 22,80,443</div></div>
+      <div class="field" style="grid-column:span 2"><div class="hint">TCP connect only, no scripts, 20 packets a second, 60 s host timeout. A port number does not identify software.</div></div>
+    </div>
+    <div class="review"><h4 style="margin:0">Prepared 2 min ago; waiting for the admin</h4>
+      <pre>nmap -sT -Pn -n --max-retries 1 --max-rate 20 --host-timeout 60s -p 22,80,443,8443 -oX nmap.xml 203.0.113.5</pre>
+      <div class="gates"><div class="ok">Scope, allowlist and blocklist pass</div><div class="ok">Tool execution and network actions are on</div><div>One run at a time: starts after nuclei</div></div>
+      <div class="actions"><button class="btn btn-ghost btn-sm">Discard</button><button class="btn btn-raised btn-sm">Edit inputs</button><button class="btn btn-primary btn-sm" style="margin-left:auto">Approve</button></div></div></div>`,
+  nuclei: `<div class="prep">
+    <div><h4>Action</h4><div class="segf"><span class="on">Run</span><span>Import file</span></div>
+      <h4 style="margin-top:14px">Host</h4><div class="hosts">
+        <label class="sel"><span class="rad"></span>kali-lab-01<span class="hd"><i></i>Ready</span></label>
+        <label class="off"><span class="rad"></span>Console host<span class="hd no"><i></i>Needs nuclei</span></label>
+        <label class="off"><span class="rad"></span>cloud-audit-01<span class="hd no"><i></i>Needs nuclei</span></label></div></div>
+    <div class="fields">
+      <div class="field" style="grid-column:span 2"><label>Origin <em>origin: http(s)://IP[:port]</em></label><div class="inp mono"><span class="pre">https://</span>203.0.113.5<span class="pre">:</span>8443<span class="end">no path, query or credentials</span></div><div class="hint in">In scope: authorized 203.0.113.5</div></div>
+      <div class="field"><label>Lowest severity to report <em>choice</em></label><div class="segf"><span>info</span><span class="on">low</span><span>medium</span><span>high</span><span>critical</span></div></div>
+      <div class="field"><label>Templates path <em>node-path, optional</em></label><div class="inp mono"><span class="pre">nuclei-templates/</span><span class="ph">http/misconfiguration</span></div><div class="hint">Under the node's nuclei-templates directory; empty uses the default set</div></div>
+    </div>
+    <div class="review"><h4 style="margin:0">A nuclei run is running now</h4>
+      <div class="note">Prepare this one too; it waits in Approvals, and once approved it starts when the running task ends.</div>
+      <div class="gates"><div class="ok">No code, headless or DAST templates; no interactsh</div><div class="ok">20 requests a second, 5 at a time, 15 min limit</div></div>
+      <div class="actions"><a class="btn btn-ghost btn-sm" href="#run">Watch the running one</a><button class="btn btn-primary btn-sm" style="margin-left:auto">Prepare</button></div></div></div>`,
+  prowler: `<div class="prep">
+    <div><h4>Action</h4><div class="segf"><span class="on">Run</span><span>Import file</span></div>
+      <h4 style="margin-top:14px">Host</h4><div class="hosts">
+        <label class="sel"><span class="rad"></span>cloud-audit-01<span class="hd"><i></i>Ready</span></label>
+        <label class="off"><span class="rad"></span>kali-lab-01<span class="hd no"><i></i>Needs aws</span></label>
+        <label class="off"><span class="rad"></span>Console host<span class="hd no"><i></i>Needs aws, prowler</span></label></div></div>
+    <div class="fields">
+      <div class="field"><label>AWS profile on the node <em>aws-profile</em></label><div class="inp mono">lab-audit</div><div class="hint">A profile name on cloud-audit-01, never a key</div></div>
+      <div class="field"><label>AWS account <em>aws-account, 12 digits</em></label><div class="inp mono">1111 2222 3333</div><div class="hint in">In scope: aws:111122223333</div></div>
+      <div class="field"><label>Regions <em>regions, up to 4</em></label><div class="inp"><span class="tag">us-east-1</span><span class="tag">us-west-2</span><span class="end">2 of 4</span></div></div>
+      <div class="field"><label>Severity filter <em>choice, optional</em></label><div class="segf"><span class="on">critical</span><span>high</span><span>medium</span><span>low</span><span>info</span></div></div>
+    </div>
+    <div class="review"><h4 style="margin:0">Prepared 4 min ago; waiting for the admin</h4>
+      <pre>aws sts get-caller-identity --profile lab-audit
+prowler aws --profile lab-audit --region us-east-1 us-west-2 ...</pre>
+      <div class="gates"><div class="ok">The identity step checks the profile is account 111122223333</div><div class="ok">30 min limit; output prowler.ocsf.json</div></div>
+      <div class="actions"><button class="btn btn-ghost btn-sm">Discard</button><button class="btn btn-raised btn-sm">Edit inputs</button><button class="btn btn-primary btn-sm" style="margin-left:auto">Approve</button></div></div></div>`,
+};
+function render(withForms) {
+  const body = document.getElementById("task-rows");
+  body.innerHTML = "";
+  for (const [name, rows] of groups) {
+    const done = rows.filter(r => r[6].startsWith("done")).length;
+    const lv = rows.filter(r => colour[r[8]]).map(r => `<i style="background:${colour[r[8]]}"></i>`).join("");
+    body.insertAdjacentHTML("beforeend", `<tr class="grp"><td colspan="8"><b>${name}</b><span class="gs">${rows.length} task${rows.length > 1 ? "s" : ""}, ${done} done</span><span class="gd">${lv}</span></td></tr>`);
+    for (const t of rows) {
+      const open = withForms && forms[t[0]];
+      const isTool = !!t[2];
+      body.insertAdjacentHTML("beforeend", `<tr class="row${open ? " open" : ""}"><td class="task"><span class="nm${isTool ? " mono" : ""}">${t[0]}</span><span class="ds">${t[1]}</span></td><td class="host">${host(t[3])}</td><td class="host">${host(t[4])}</td><td class="host">${host(t[5])}</td><td class="state">${state(t[6])}</td><td class="result">${result(t[7], t[8])}</td><td class="act">${action(t)}</td><td class="chev"><svg class="i"><use href="${open ? "#i-chevd" : "#i-chev"}"/></svg></td></tr>`);
+      if (open) body.insertAdjacentHTML("beforeend", `<tr class="form"><td colspan="8">${forms[t[0]]}</td></tr>`);
+    }
+  }
+}
+function route() {
+  const id = (location.hash || "#tasks").slice(1);
+  const key = id === "run" ? "run" : "tasks";
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === "s-" + key));
+  document.querySelectorAll("[data-nav]").forEach(a => a.classList.toggle("on", a.dataset.nav === key));
+  document.getElementById("crumb-page").textContent = key === "run" ? "Runs" : "Tasks";
+  render(id === "tools");
+  document.getElementById("toasts").style.display = id === "tools" ? "none" : "";
+}
+addEventListener("hashchange", route); route();
+</script>
+</body>
+</html>

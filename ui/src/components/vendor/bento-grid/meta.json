@@ -1,0 +1,22 @@
+{
+  "name": "Bento Grid",
+  "slug": "bento-grid",
+  "category": "Cards and lists",
+  "library": "Magic UI",
+  "author": "dillionverma",
+  "upstreamRepo": "https://github.com/magicuidesign/magicui",
+  "upstreamPath": "apps/www/registry/magicui/bento-grid.tsx",
+  "upstreamDemoPath": "apps/www/registry/example/bento-demo.tsx",
+  "upstreamCommit": "43c0915a4e319e1eb037c55f7714f488c9ad238d",
+  "license": "MIT",
+  "licenseFile": "LICENSES/magicui.txt",
+  "twentyFirstUrl": "https://21st.dev/@dillionverma/components/bento-grid",
+  "frame": "center",
+  "changes": [
+    "bento-grid.tsx: import paths point at this repo's layout",
+    "animated-beam-multiple-outputs.tsx: import paths point at this repo's layout",
+    "animated-list-demo.tsx: import paths point at this repo's layout",
+    "demo.tsx: import paths point at this repo's layout",
+    "The demo's marquee, animated beam and animated list come from the same commit, beside it."
+  ]
+}

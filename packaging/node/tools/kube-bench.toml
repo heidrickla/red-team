@@ -1,0 +1,15 @@
+[tool]
+name = "kube-bench"
+binary = "kube-bench"
+version = "0.16.0"
+install = "github-release"
+url = "https://github.com/aquasecurity/kube-bench/releases/download/v0.16.0/kube-bench_0.16.0_linux_amd64.tar.gz"
+sha256 = "82dbc7e598740dc9344d41f8ad0b8210d57c4c00bdb2c5f1d8a69a2b98baddcf"
+image = ""
+version_args = ["version"]
+signature = "(?m)^v?0\\.16\\.0\\s*$"
+# The tarball holds the kube-bench binary and its cfg/ directory. node_tools.py extracts both under
+# /opt/redteam/tools/kube-bench/0.16.0/ and writes the wrapper /opt/redteam/bin/kube-bench, which runs
+# `exec /opt/redteam/tools/kube-bench/0.16.0/kube-bench --config-dir /opt/redteam/tools/kube-bench/0.16.0/cfg "$@"`,
+# because the binary's default config directory is /etc/kube-bench/cfg, which the provisioner does not write.
+data = ["kube-bench cfg v0.16.0 under /opt/redteam/tools/kube-bench/0.16.0/cfg, supplied by the wrapper and never by the console"]

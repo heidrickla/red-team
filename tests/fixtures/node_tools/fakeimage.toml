@@ -1,0 +1,12 @@
+[tool]
+name = "fakeimage"
+binary = ""
+version = "3.1"
+install = "docker"
+url = "https://example.invalid/fakeimage/releases/tag/v3.1"
+sha256 = ""
+image = "ghcr.io/example/fakeimage:3.1"
+digest = "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+version_args = []
+signature = ""
+data = []

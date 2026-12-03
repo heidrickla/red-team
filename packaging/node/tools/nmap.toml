@@ -1,0 +1,11 @@
+[tool]
+name = "nmap"
+binary = "nmap"
+version = "7.94+git20230807.3be01efb1+dfsg-3build2"
+install = "apt"                     # Ubuntu 24.04 noble package; apt verifies it through the signed archive
+url = "https://packages.ubuntu.com/noble/nmap"
+sha256 = ""
+image = ""
+version_args = ["--version"]
+signature = "Nmap version 7\\.94"
+data = []

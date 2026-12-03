@@ -1,0 +1,26 @@
+[
+    {
+        "message": "Root account has no MFA enabled.",
+        "status_code": "FAIL",
+        "severity": "Critical",
+        "finding_info": {"title": "Ensure MFA is enabled for the root account"},
+        "cloud": {"provider": "aws", "account": {"uid": "123456789012"}, "region": "us-east-1"},
+        "resources": [{"uid": "arn:aws:iam::123456789012:root", "region": "us-east-1", "group": {"name": "iam"}}]
+    },
+    {
+        "message": "Bucket lab-logs blocks public access.",
+        "status_code": "PASS",
+        "severity": "High",
+        "finding_info": {"title": "Ensure S3 buckets block public access"},
+        "cloud": {"provider": "aws", "account": {"uid": "123456789012"}, "region": "us-east-1"},
+        "resources": [{"uid": "lab-logs", "region": "us-east-1", "group": {"name": "s3"}}]
+    },
+    {
+        "message": "Security group sg-0123 allows 0.0.0.0/0 to port 22.",
+        "status_code": "FAIL",
+        "severity": "High",
+        "finding_info": {"title": "Ensure no security group allows ingress from 0.0.0.0/0 to SSH"},
+        "cloud": {"provider": "aws", "account": {"uid": "123456789012"}, "region": "us-east-1"},
+        "resources": [{"uid": "sg-0123", "region": "us-east-1", "group": {"name": "ec2"}}]
+    }
+]

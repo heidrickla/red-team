@@ -1,0 +1,16 @@
+[tool]
+name = "bloodhound"
+binary = "bloodhound-ce-python"
+version = "1.9.1"
+install = "pip"
+# bloodhound-ce==1.9.1 from bloodhound.lock.txt into the node venv (dirkjanm/BloodHound.py, bloodhound-ce branch). The CLI has no
+# --version flag; -h prints "Python based ingestor for BloodHound Community Edition", which the legacy collector lacks.
+url = "https://pypi.org/project/bloodhound-ce/1.9.1/"
+sha256 = "bb3bd6fb67b9337c738d4168b4f712b0d5544bb543c7405cc27977e61f67bab6"   # bloodhound_ce-1.9.1-py3-none-any.whl; bloodhound.lock.txt pins it and its dependencies
+image = ""
+version_args = ["-h"]
+signature = "ingestor\\s+for\\s+BloodHound\\s+Community\\s+Edition"
+data = [
+    "Kerberos ticket cache per domain at /opt/redteam/creds/<domain>.ccache, owned by the run user, mode 0600, outside every run directory",
+    "GNU find from Ubuntu 24.04 findutils (find --version matches 'find (GNU findutils)'), which gives the timestamped zip its fixed name",
+]

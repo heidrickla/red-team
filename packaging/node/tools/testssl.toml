@@ -1,0 +1,12 @@
+[tool]
+name = "testssl"
+binary = "testssl.sh"
+version = "3.2.5"
+install = "github-release"
+# The release publishes no assets; this is the tag's source archive, which carries the bundled openssl under bin/. node_tools.py unpacks it to /opt/redteam/tools/testssl/3.2.5/testssl.sh-3.2.5/ and writes the wrapper /opt/redteam/bin/testssl.sh. Runs pass --nodns none, so the script never resolves the target's PTR or CAA records.
+url = "https://github.com/testssl/testssl.sh/archive/refs/tags/v3.2.5.tar.gz"
+sha256 = "23bb53d50ae093b89631e9fff547c087f632bf35f7a3d7dc78dd4ffff56cd779"
+image = ""
+version_args = ["--version"]
+signature = "(?s)testssl\\.sh.*3\\.2\\.5"
+data = []

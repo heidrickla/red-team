@@ -1,0 +1,12 @@
+[tool]
+name = "subfinder"
+binary = "subfinder"
+version = "2.17.0"
+install = "github-release"
+url = "https://github.com/projectdiscovery/subfinder/releases/download/v2.17.0/subfinder_2.17.0_linux_amd64.zip"
+sha256 = "a39c3e5c7a26ef3c430915c4d6cbf7716a00f26769a75e9405aba796142eba37"
+image = ""
+version_args = ["-version"]
+signature = "(?i)current version:?\\s*v?2\\.17\\.0"
+# Provider API keys, if any, live only on the node, in the node user's ~/.config/subfinder/provider-config.yaml; the console never reads or writes them.
+data = []

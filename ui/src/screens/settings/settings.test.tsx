@@ -1,0 +1,180 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { EngagementPayload } from "@/api/types";
+import { setFallback } from "@/api/client";
+import { type Call, payloadWith, renderScreen, stubFetch } from "./testkit";
+import { SettingsScreen } from "./SettingsScreen";
+
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  setFallback(null);
+});
+
+function open(panel: string, change: (payload: EngagementPayload) => void = () => {}) {
+  const payload = payloadWith(change);
+  const calls = stubFetch((call) => (call.path === "/api/chat" ? undefined : { body: { engagement: payload.engagement } }));
+  const view = renderScreen(<SettingsScreen />, payload);
+  fireEvent.click(screen.getByRole("tab", { name: panel }));
+  return { ...view, calls, payload };
+}
+
+const posted = (calls: Call[]) => calls.filter((call) => call.method === "POST");
+
+describe("Settings", () => {
+  it("has the five panels", () => {
+    open("Agent autonomy");
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+      "Agent autonomy",
+      "Admin authority",
+      "AI provider",
+      "Environment profile",
+      "Log server",
+    ]);
+  });
+
+  it("saves Agent autonomy to /api/agent-controls with the existing body", async () => {
+    const { calls, payload, refresh } = open("Agent autonomy");
+    const saveButton = screen.getByRole("button", { name: "Save autonomy controls" }) as HTMLButtonElement;
+    expect(saveButton.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Autonomy mode"), { target: { value: "plan" } });
+    fireEvent.click(screen.getByLabelText("Allow tool execution"));
+    fireEvent.change(screen.getByLabelText("Actions per run"), { target: { value: "4" } });
+    fireEvent.change(screen.getByLabelText("Agent allowlist"), { target: { value: "nmap\nnuclei" } });
+    fireEvent.click(saveButton);
+    await waitFor(() => expect(posted(calls)).toHaveLength(1));
+    const controls = payload.engagement.agent_controls;
+    expect(posted(calls)[0]).toEqual({
+      method: "POST",
+      path: "/api/agent-controls",
+      body: {
+        autonomy_mode: "plan",
+        require_approval_for_commands: controls.require_approval_for_commands,
+        allow_tool_execution: true,
+        allow_network_actions: controls.allow_network_actions,
+        max_actions_per_run: 4,
+        allowlist: "nmap\nnuclei",
+        blocklist: controls.blocklist.join("\n"),
+        notes: "",
+      },
+    });
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Autonomy controls saved."));
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("saves Admin authority to /api/admin-authority", async () => {
+    const { calls } = open("Admin authority");
+    fireEvent.change(screen.getByLabelText("Admin name"), { target: { value: "mira" } });
+    fireEvent.click(screen.getByLabelText("Freeze, resume and stop need the admin"));
+    fireEvent.click(screen.getByRole("button", { name: "Save admin authority" }));
+    await waitFor(() => expect(posted(calls)).toHaveLength(1));
+    expect(posted(calls)[0]).toEqual({
+      method: "POST",
+      path: "/api/admin-authority",
+      body: {
+        admin_name: "mira",
+        require_admin_for_approvals: true,
+        require_admin_for_freeze_resume_stop: false,
+        require_admin_for_execution: true,
+        notes: "",
+      },
+    });
+  });
+
+  it("saves the AI provider with provider_type and the default instance only", async () => {
+    const { calls } = open("AI provider", (payload) => {
+      payload.engagement.ai_settings = {
+        provider_type: "offline",
+        default_ollama_instance_id: "",
+        ollama_instances: [{ id: "OLL-0001", name: "Workstation-01", base_url: "http://127.0.0.1:11434", default_model: "llama3.1" }],
+      };
+    });
+    fireEvent.change(screen.getByLabelText("Provider"), { target: { value: "ollama" } });
+    fireEvent.change(screen.getByLabelText("Default Ollama instance"), { target: { value: "OLL-0001" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save AI provider" }));
+    await waitFor(() => expect(posted(calls)).toHaveLength(1));
+    expect(posted(calls)[0]).toEqual({
+      method: "POST",
+      path: "/api/ai-settings",
+      body: { provider_type: "ollama", default_ollama_instance_id: "OLL-0001" },
+    });
+  });
+
+  it("Fetch models only lists the catalog: no save, no chat, no activation", async () => {
+    const payload = payloadWith();
+    const calls = stubFetch(() => ({
+      body: { base_url: "http://203.0.113.30:11434", models: [{ name: "llama3.1:8b", parameter_size: "8.0B", quantization_level: "Q4_K_M" }] },
+    }));
+    renderScreen(<SettingsScreen />, payload);
+    fireEvent.click(screen.getByRole("tab", { name: "AI provider" }));
+    fireEvent.change(screen.getByLabelText("Server URL"), { target: { value: "http://203.0.113.30:11434" } });
+    fireEvent.click(screen.getByRole("button", { name: "Fetch models" }));
+    await screen.findByRole("option", { name: "llama3.1:8b · 8.0B · Q4_K_M" });
+    expect(calls).toEqual([{ method: "POST", path: "/api/ollama-models", body: { base_url: "http://203.0.113.30:11434" } }]);
+    expect((screen.getByRole("button", { name: "Save AI provider" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("adds a fetched server through the chat command only after a model is chosen", async () => {
+    const payload = payloadWith();
+    const calls = stubFetch((call) =>
+      call.path === "/api/ollama-models"
+        ? { body: { base_url: "http://203.0.113.30:11434", models: [{ name: "llama3.1:8b" }] } }
+        : { body: { response: { mode: "ai-settings", summary: "Registered Ollama instance OLL-0001.", warnings: [] }, engagement: payload.engagement } },
+    );
+    renderScreen(<SettingsScreen />, payload);
+    fireEvent.click(screen.getByRole("tab", { name: "AI provider" }));
+    fireEvent.change(screen.getByLabelText("Server URL"), { target: { value: "http://203.0.113.30:11434" } });
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "lab" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add Ollama server" }));
+    expect(calls).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Fetch models" }));
+    await screen.findByRole("option", { name: "llama3.1:8b" });
+    fireEvent.change(screen.getByLabelText("Default model"), { target: { value: "llama3.1:8b" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add Ollama server" }));
+    await waitFor(() => expect(calls).toHaveLength(2));
+    expect(calls[1]).toEqual({ method: "POST", path: "/api/chat", body: { message: "/add-ollama http://203.0.113.30:11434 llama3.1:8b lab" } });
+  });
+
+  it("saves the environment profile as environment_profile", async () => {
+    const { calls } = open("Environment profile");
+    fireEvent.change(screen.getByLabelText("Profile"), { target: { value: "internal" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save environment profile" }));
+    await waitFor(() => expect(posted(calls)).toHaveLength(1));
+    expect(posted(calls)[0]).toEqual({ method: "POST", path: "/api/environment-profile", body: { environment_profile: "internal" } });
+  });
+
+  it("saves the log server with its five fields", async () => {
+    const { calls } = open("Log server");
+    fireEvent.click(screen.getByLabelText("Send events to the log server"));
+    fireEvent.change(screen.getByLabelText("URL"), { target: { value: "https://logs.lab.example:8443/ingest" } });
+    fireEvent.change(screen.getByLabelText("API key reference"), { target: { value: "vault:redteam/log-server-api-key" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save log server" }));
+    await waitFor(() => expect(posted(calls)).toHaveLength(1));
+    expect(posted(calls)[0]).toEqual({
+      method: "POST",
+      path: "/api/log-server",
+      body: {
+        enabled: true,
+        url: "https://logs.lab.example:8443/ingest",
+        api_key_reference: "vault:redteam/log-server-api-key",
+        verify_tls: true,
+        event_types: "audit, finding, evidence",
+      },
+    });
+  });
+
+  it("shows the server's message when it refuses a save", async () => {
+    const payload = payloadWith();
+    stubFetch(() => ({ status: 400, body: { error: "Log server URL must be an http or https URL." } }));
+    renderScreen(<SettingsScreen />, payload);
+    fireEvent.click(screen.getByRole("tab", { name: "Log server" }));
+    fireEvent.change(screen.getByLabelText("URL"), { target: { value: "ftp://logs" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save log server" }));
+    const alert = await screen.findByRole("alert");
+    expect(within(alert).getByText("Log server URL must be an http or https URL.")).toBeTruthy();
+    expect((screen.getByLabelText("URL") as HTMLInputElement).value).toBe("ftp://logs");
+  });
+});
