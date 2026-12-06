@@ -25,7 +25,7 @@ function open(panel: string, change: (payload: EngagementPayload) => void = () =
 const posted = (calls: Call[]) => calls.filter((call) => call.method === "POST");
 
 describe("Settings", () => {
-  it("has the six panels", () => {
+  it("has the seven panels", () => {
     open("Agent autonomy");
     expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
       "Agent autonomy",
@@ -34,6 +34,7 @@ describe("Settings", () => {
       "Environment profile",
       "Log server",
       "Notifications",
+      "Intercept rules",
     ]);
   });
 
@@ -262,5 +263,58 @@ describe("Notifications panel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send a test" }));
     const results = await screen.findByRole("list", { name: "Test results" });
     expect(results.textContent).toContain("ops: failed, refused");
+  });
+});
+
+describe("Intercept rules panel", () => {
+  it("adds a deny rule and sends exactly the rule it shows", async () => {
+    const { calls } = open("Intercept rules");
+    const add = screen.getByRole("button", { name: "Add rule" }) as HTMLButtonElement;
+    expect(add.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Rule name"), { target: { value: "no-rm" } });
+    fireEvent.change(screen.getByLabelText("Pattern"), { target: { value: "rm -rf" } });
+    fireEvent.click(add);
+    await waitFor(() => expect(posted(calls)).toHaveLength(1));
+    expect(posted(calls)[0]).toEqual({
+      method: "POST",
+      path: "/api/intercept-rule",
+      body: {
+        action: "save",
+        rule: { name: "no-rm", action: "deny", match_target: "tool_input", match_type: "string", pattern: "rm -rf", message: "", enabled: true },
+      },
+    });
+  });
+
+  it("lists and removes a rule", async () => {
+    const { calls } = open("Intercept rules", (payload) => {
+      payload.engagement.intercept_rules = [
+        { name: "no-rm", action: "deny", match_target: "tool_input", match_type: "string", pattern: "rm -rf", message: "", enabled: true },
+      ];
+    });
+    const list = screen.getByRole("list", { name: "Intercept rules" });
+    expect(within(list).getByText(/deny, tool_input, string/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Remove no-rm" }));
+    await waitFor(() => expect(posted(calls)).toHaveLength(1));
+    expect(posted(calls)[0].body).toEqual({ action: "remove", name: "no-rm" });
+  });
+
+  it("reports the rule a run hits", async () => {
+    const payload = payloadWith(() => undefined);
+    stubFetch(() => ({ body: { decision: { action: "deny", source: "rule", rule: "no-rm", message: "" } } }));
+    renderScreen(<SettingsScreen />, payload);
+    fireEvent.click(screen.getByRole("tab", { name: "Intercept rules" }));
+    fireEvent.change(screen.getByLabelText("Tool"), { target: { value: "shell" } });
+    fireEvent.click(screen.getByRole("button", { name: "Check run" }));
+    expect((await screen.findByRole("status", { name: "Rule check" })).textContent).toBe("deny by no-rm");
+  });
+
+  it("turns the judge on without changing its other settings", async () => {
+    const { calls } = open("Intercept rules");
+    fireEvent.click(screen.getByRole("checkbox", { name: /Ask the judge/ }));
+    await waitFor(() => expect(posted(calls)).toHaveLength(1));
+    expect(posted(calls)[0].body).toEqual({
+      action: "judge",
+      judge: { enabled: true, fail_action: "ask", timeout_seconds: 15, retries: 2, prompt: "" },
+    });
   });
 });

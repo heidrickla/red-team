@@ -251,6 +251,7 @@ The package installs the CLI as `redteam-ai`; `python -m redteam_ai_toolkit.cli`
 | Reference | `list-tools`, `inspect-tool`, `list-policy-packs`, `inspect-policy-pack`, `apply-policy-pack`, `list-runbooks`, `inspect-runbook`, `list-scenarios`, `inspect-scenario`, `seed-example` |
 | Traffic and callbacks | `repeater-send`, `traffic-search`, `traffic-get`, `diff-identity`, `oast-mint`, `oast-poll`, `oast-serve` |
 | Notifications | `notify-add-channel`, `notify-list`, `notify-remove-channel`, `notify-test` |
+| Intercept rules | `intercept-add-rule`, `intercept-list`, `intercept-remove-rule`, `intercept-test` |
 | Console | `serve-ui` |
 
 The hosted AI provider reads its API key at runtime from an environment variable named by `--api-key-env`; the key is never stored in the engagement.

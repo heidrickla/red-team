@@ -8,6 +8,9 @@ import type {
   ExecutionNode,
   NodeBody,
   NodeCheckResult,
+  InterceptDecision,
+  InterceptJudge,
+  InterceptRule,
   NotificationChannel,
   NotificationResult,
   OastPoll,
@@ -341,4 +344,20 @@ export async function removeNotificationChannel(name: string): Promise<Engagemen
 
 export function testNotificationChannels(severity = "High"): Promise<{ results: NotificationResult[]; engagement: Engagement }> {
   return request("POST", "/api/notification-channel", { action: "test", severity });
+}
+
+export async function saveInterceptRule(rule: InterceptRule): Promise<Engagement> {
+  return (await request<{ engagement: Engagement }>("POST", "/api/intercept-rule", { action: "save", rule })).engagement;
+}
+
+export async function removeInterceptRule(name: string): Promise<Engagement> {
+  return (await request<{ engagement: Engagement }>("POST", "/api/intercept-rule", { action: "remove", name })).engagement;
+}
+
+export async function saveInterceptJudge(judge: InterceptJudge): Promise<Engagement> {
+  return (await request<{ engagement: Engagement }>("POST", "/api/intercept-rule", { action: "judge", judge })).engagement;
+}
+
+export async function testIntercept(tool: string, argv: string): Promise<InterceptDecision> {
+  return (await request<{ decision: InterceptDecision }>("POST", "/api/intercept-rule", { action: "test", tool, argv })).decision;
 }

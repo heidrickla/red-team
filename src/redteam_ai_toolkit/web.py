@@ -59,6 +59,7 @@ from redteam_ai_toolkit.inventory import DiscoveryConfidence, DiscoveryNote, End
 from redteam_ai_toolkit.knowledge_graph import KnowledgeGraphBuilder
 from redteam_ai_toolkit.lab_safety import LabSafetyPlan
 from redteam_ai_toolkit.identity_diff import compare as compare_exchanges
+from redteam_ai_toolkit.intercept import InterceptRule, JudgeConfig, check_rules, evaluate
 from redteam_ai_toolkit.notifications import NotificationChannel, dispatch, finding_event, notify_finding
 from redteam_ai_toolkit.oast import OastStore
 from redteam_ai_toolkit.repeater import RepeaterRequest
@@ -1195,6 +1196,44 @@ def update_notification_channels(workspace: Path, payload: dict[str, Any]) -> di
     return {"engagement": engagement.to_json()}
 
 
+@locked_workspace
+def update_intercept_rules(workspace: Path, payload: dict[str, Any]) -> dict[str, Any]:
+    """POST /api/intercept-rule: action save (add or replace by name), remove, judge or test."""
+    engagement = load_engagement(workspace)
+    action = str(payload.get("action", "save"))
+    if action == "test":
+        decision = evaluate(
+            engagement.intercept_rules, str(payload.get("tool", "")), str(payload.get("run_action", "run")),
+            dict(payload.get("options") or {}), [str(payload.get("argv", "")).split()] if payload.get("argv") else [])
+        return {"decision": decision.to_json(), "engagement": engagement.to_json()}
+    # Rules and the judge are a security control: changing them is an admin act, testing one is not.
+    assert_admin(engagement.admin_authority, engagement.operator, "intercept rule change")
+    if action == "remove":
+        name = str(payload.get("name", ""))
+        remaining = [item for item in engagement.intercept_rules if item.name != name]
+        if len(remaining) == len(engagement.intercept_rules):
+            raise ValueError(f"No rule named {name}.")
+        engagement.intercept_rules = remaining
+        engagement.audit_log.append(AuditEvent.create("intercept-remove-rule", engagement.operator, name=name).to_json())
+    elif action == "save":
+        rule = InterceptRule.from_json(dict(payload.get("rule") or {}))
+        rules = [item for item in engagement.intercept_rules if item.name != rule.name] + [rule]
+        check_rules(rules)
+        engagement.intercept_rules = rules
+        engagement.audit_log.append(AuditEvent.create(
+            "intercept-save-rule", engagement.operator, name=rule.name, rule_action=rule.action).to_json())
+    elif action == "judge":
+        config = JudgeConfig.from_json(dict(payload.get("judge") or {}))
+        config.validate()
+        engagement.intercept_judge = config
+        engagement.audit_log.append(AuditEvent.create(
+            "intercept-set-judge", engagement.operator, enabled=config.enabled, fail_action=config.fail_action).to_json())
+    else:
+        raise ValueError("action must be save, remove, judge or test.")
+    save_engagement(workspace, engagement)
+    return {"engagement": engagement.to_json()}
+
+
 EVENT_LIMIT = 200
 STOP_WAIT_SECONDS = 5.0
 NODE_FIELDS = {"name", "address", "username", "port", "identity_file", "known_hosts_file", "host_key",
@@ -1637,6 +1676,9 @@ def create_server(workspace: Path, host: str, port: int, static_dir: Path | None
                     return
                 if parsed.path == "/api/notification-channel":
                     self._send_json(update_notification_channels(workspace, payload))
+                    return
+                if parsed.path == "/api/intercept-rule":
+                    self._send_json(update_intercept_rules(workspace, payload))
                     return
                 if parsed.path == "/api/log-server":
                     self._send_json({"engagement": update_log_server(workspace, payload)})

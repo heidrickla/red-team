@@ -360,6 +360,8 @@ export interface Engagement {
   evidence: Evidence[];
   findings: Finding[];
   notification_channels: NotificationChannel[];
+  intercept_rules: InterceptRule[];
+  intercept_judge: InterceptJudge;
   audit_log: AuditEvent[];
 }
 
@@ -533,6 +535,32 @@ export interface NotificationChannel {
   mail_from: string;
   mail_to: string[];
   use_tls: boolean;
+}
+
+/** An ordered-by-strictness check on a tool run: deny beats ask beats allow. */
+export interface InterceptRule {
+  name: string;
+  action: "allow" | "ask" | "deny";
+  match_target: "tool_name" | "tool_input";
+  match_type: "string" | "regex";
+  pattern: string;
+  message: string;
+  enabled: boolean;
+}
+
+export interface InterceptJudge {
+  enabled: boolean;
+  fail_action: "ask" | "deny";
+  timeout_seconds: number;
+  retries: number;
+  prompt: string;
+}
+
+export interface InterceptDecision {
+  action: "allow" | "ask" | "deny" | "none";
+  source: string;
+  rule: string;
+  message: string;
 }
 
 export interface NotificationResult {

@@ -9,6 +9,7 @@ Capabilities ported from artex, each bound by the engagement's authorization.
 - Identity diff: `diff-identity` and the Traffic screen compare two recorded exchanges for BOLA/IDOR and answer enforced, session_expired, shared, candidate_bola, inconclusive or not_comparable. It sends nothing.
 - OAST: `oast-mint`, `oast-poll` and `oast-serve`, and the OAST screen. The callback listener binds loopback only; tokens last 1 to 1440 minutes and are rate limited.
 - Notifications: webhook and email channels with a minimum severity and keyword filters, saved on the engagement. A message goes out when a finding is drafted or changes status. Credentials are read from named environment variables when sending, a webhook to a private or loopback host is refused unless allowed, and delivery never blocks recording the finding. `notify-add-channel`, `notify-list`, `notify-remove-channel`, `notify-test`, and a Notifications panel in Settings.
+- Intercept rules: an ordered set of allow, ask and deny rules that match a tool run by name or by its inputs and commands (text or regular expression), with the strictest match winning. A deny stops the run in every autonomy mode at prepare, start and every checkpoint; allow and ask are read by the autonomous loop. An optional LLM judge covers runs no rule matches, parses a strict verdict, and resolves any failure to ask or deny, never allow. `intercept-add-rule`, `intercept-list`, `intercept-remove-rule`, `intercept-test`, and an Intercept rules panel in Settings. Changing rules needs the admin.
 
 ## 0.8.0
 

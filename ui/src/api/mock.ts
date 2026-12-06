@@ -4,7 +4,7 @@ import { ApiError } from "./client";
 import { fixtures } from "./fixtures";
 import { applyScopeCommand, isScopeCommand } from "./mock-scope";
 import { completedRun, failedRun, growingRun } from "./runs-fixtures";
-import type { AuditEvent, ChatResponse, EngagementPayload, HealthEntry, NotificationChannel, ToolRun } from "./types";
+import type { AuditEvent, ChatResponse, EngagementPayload, HealthEntry, InterceptJudge, InterceptRule, NotificationChannel, ToolRun } from "./types";
 
 type Json = Record<string, unknown>;
 
@@ -279,6 +279,26 @@ export function createMockServer(scenario = "") {
           results: channels.map((item) => ({ channel: item.name, ok: false, error: "Fixture mode sends nothing." })),
           engagement: clone(state.engagement),
         };
+      }
+      return { engagement: clone(state.engagement) };
+    }
+    if (method === "POST" && route === "/api/intercept-rule") {
+      const rules = (state.engagement.intercept_rules ??= []);
+      if (data.action === "test") {
+        const text = `${String(data.tool ?? "")} ${String(data.argv ?? "")}`;
+        const hit = rules.find((item) => item.enabled && item.action === "deny" && text.includes(item.pattern));
+        return { decision: hit ? { action: "deny", source: "rule", rule: hit.name, message: hit.message } : { action: "none", source: "none", rule: "", message: "" } };
+      }
+      if (data.action === "remove") {
+        state.engagement.intercept_rules = rules.filter((item) => item.name !== data.name);
+        audit("intercept-remove-rule", { name: data.name });
+      } else if (data.action === "save") {
+        const rule = data.rule as InterceptRule;
+        state.engagement.intercept_rules = [...rules.filter((item) => item.name !== rule.name), rule];
+        audit("intercept-save-rule", { name: rule.name });
+      } else if (data.action === "judge") {
+        state.engagement.intercept_judge = data.judge as InterceptJudge;
+        audit("intercept-set-judge");
       }
       return { engagement: clone(state.engagement) };
     }

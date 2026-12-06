@@ -20,7 +20,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
-from redteam_ai_toolkit import adapters, scope
+from redteam_ai_toolkit import adapters, intercept, scope
 from redteam_ai_toolkit.adapters.base import (MAX_INPUT, FieldKind, Provenance, PublishContext, RunContext, StepRecord,
                                               normalize_field)
 from redteam_ai_toolkit.admin import assert_admin
@@ -280,6 +280,12 @@ class LiveTools:
                 raise ValueError(f"{item.label} must be under the node's data directory {where}.")
         for target in job["targets"]:
             scope.check(Target.from_json(target), engagement.rules_of_engagement.allowed_assets, controls.blocklist)
+        # A deny rule holds in every autonomy mode. Allow and ask are read by the autonomous loop, which
+        # sits on top of this gate and never replaces it.
+        ruled = intercept.evaluate(
+            engagement.intercept_rules, job["tool"], job["action"], job["options"], job.get("argv", []))
+        if ruled.action == "deny":
+            raise PermissionError(ruled.message)
         for item in adapter.fields:
             value = job["options"].get(item.name)
             if item.kind is FieldKind.ASSET and value and not any(asset.id == value for asset in engagement.attack_surface.assets):

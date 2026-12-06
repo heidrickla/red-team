@@ -96,6 +96,14 @@
     "evidence": [],
     "findings": [],
     "notification_channels": [],
+    "intercept_rules": [],
+    "intercept_judge": {
+      "enabled": false,
+      "fail_action": "ask",
+      "timeout_seconds": 15,
+      "retries": 2,
+      "prompt": ""
+    },
     "audit_log": [
       {
         "action": "init-engagement",

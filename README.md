@@ -58,6 +58,7 @@ If preparing a run answers "Enable tool execution in Autonomy controls first.", 
 - Recurring sweeps: a definition file of ranges, untouchable addresses and light scan options, run monthly, with a report of what changed since the last sweep and a known-state list for findings already explained.
 - Traffic and callbacks: a searchable store of recorded HTTP exchanges, a Repeater that sends one request unchanged inside the authorized scope, an identity diff that flags candidate BOLA/IDOR, and loopback OAST callbacks for blind SSRF and XXE
 - Notifications: webhook and email channels that fire when a finding is drafted or changes status, filtered by severity, with credentials read from environment variables and never stored
+- Intercept rules: allow, ask or deny a tool run by name or input, strictest rule wins, with an optional LLM judge that fails closed
 - The console: Tasks, Runs, Approvals, Evidence, Findings, Traffic, OAST, Report, Scope, Nodes, Audit log, Library and Settings, behind a per-launch token, dark by default with a light theme.
 - AI assistance that explains and structures work and never executes: a local Ollama instance or an OpenAI-compatible hosted provider whose key is read from an environment variable and never stored. Chat commands steer the same runtime as the CLI.
 - Windows and USB installer bundles built and verified from the tree.
