@@ -51,7 +51,7 @@ from redteam_ai_toolkit.inventory import (
 )
 from redteam_ai_toolkit.lab_safety import LabSafetyPlan
 from redteam_ai_toolkit.models import Engagement, EnvironmentProfile, Evidence, FindingStatus, Severity
-from redteam_ai_toolkit import case_judge, cases, mcp_server
+from redteam_ai_toolkit import case_judge, cases, mcp_server, retest
 from redteam_ai_toolkit.autonomy import AutonomousController
 from redteam_ai_toolkit.autonomy import status as autonomy_status
 from redteam_ai_toolkit.llm_pool import controller_for, shared_pool, workspace_reviewer
@@ -632,6 +632,27 @@ def build_parser() -> argparse.ArgumentParser:
     case_report.add_argument("--severity", required=True, choices=[item.value for item in Severity])
     case_report.add_argument("--severity-reason", required=True)
     case_report.add_argument("--version", required=True, type=int, help="The case version you read.")
+
+    retest_proof = sub.add_parser("finding-proof", help="Name the exchanges and marker a retest replays (admin).")
+    retest_proof.add_argument("workspace", type=Path)
+    retest_proof.add_argument("finding_id")
+    retest_proof.add_argument("--poc-exchange", default=None, help="Recorded exchange that proved the defect.")
+    retest_proof.add_argument("--control-exchange", default=None, help="Recorded exchange that must keep working after a fix.")
+    retest_proof.add_argument("--marker", default=None, help="Text the response shows while the defect is present.")
+    retest_run = sub.add_parser("retest-run", help="Replay a finding's proof request and record the verdict (admin).")
+    retest_run.add_argument("workspace", type=Path)
+    retest_run.add_argument("finding_id")
+    retest_run.add_argument("--notes", default="")
+    retest_rec = sub.add_parser("retest-record", help="Record a retest done by hand (admin).")
+    retest_rec.add_argument("workspace", type=Path)
+    retest_rec.add_argument("finding_id")
+    retest_rec.add_argument("--verdict", required=True, choices=list(retest.VERDICTS))
+    retest_rec.add_argument("--summary", required=True)
+    retest_rec.add_argument("--evidence-file", required=True, type=Path)
+    retest_rec.add_argument("--notes", default="")
+    retest_list = sub.add_parser("retest-list", help="List retests, newest last.")
+    retest_list.add_argument("workspace", type=Path)
+    retest_list.add_argument("finding_id", nargs="?", default="")
 
     auto_status = sub.add_parser("autonomy-status", help="Show the autonomous mode's budget and held runs.")
     auto_status.add_argument("workspace", type=Path)
@@ -2276,6 +2297,40 @@ def case_report_command(args: argparse.Namespace) -> None:
     print(f"{case.id} report saved at version {case.version}.")
 
 
+def finding_proof_command(args: argparse.Namespace) -> None:
+    with engagement_transaction(args.workspace) as engagement:
+        assert_admin(engagement.admin_authority, engagement.operator, "finding proof changes")
+        retest.set_proof(engagement, args.finding_id, poc_exchange_id=args.poc_exchange,
+                         control_exchange_id=args.control_exchange, poc_marker=args.marker)
+    print(f"{args.finding_id} proof updated.")
+
+
+def _print_retest(record: retest.FindingRetest) -> None:
+    print(f"{record.id} {record.finding_id}: {record.verdict} ({record.method}). {record.summary}")
+
+
+def retest_run_command(args: argparse.Namespace) -> None:
+    engagement = load_engagement(args.workspace)
+    assert_admin(engagement.admin_authority, engagement.operator, "finding retests")
+    _print_retest(retest.run(args.workspace, args.finding_id, notes=args.notes))
+
+
+def retest_record_command(args: argparse.Namespace) -> None:
+    engagement = load_engagement(args.workspace)
+    assert_admin(engagement.admin_authority, engagement.operator, "finding retests")
+    _print_retest(retest.record_manual(args.workspace, args.finding_id, args.verdict, args.summary,
+                                       args.evidence_file.read_text(encoding="utf-8"), notes=args.notes))
+
+
+def retest_list_command(args: argparse.Namespace) -> None:
+    engagement = load_engagement(args.workspace)
+    items = retest.for_finding(engagement, args.finding_id) if args.finding_id else engagement.finding_retests
+    for record in items:
+        _print_retest(record)
+    if not items:
+        print("No retests recorded.")
+
+
 def model_status_command(args: argparse.Namespace) -> None:
     pool = shared_pool(str(args.workspace.resolve()), load_engagement(args.workspace).ai_settings)
     if not pool.members:
@@ -2478,6 +2533,10 @@ def main(argv: list[str] | None = None) -> int:
         "mcp-token-revoke": mcp_token_revoke_command,
         "mcp-audit": mcp_audit_command,
         "case-candidates": case_candidates_command,
+        "finding-proof": finding_proof_command,
+        "retest-run": retest_run_command,
+        "retest-record": retest_record_command,
+        "retest-list": retest_list_command,
         "case-merge": case_merge_command,
         "case-review": case_review_command,
         "case-unmerge": case_unmerge_command,

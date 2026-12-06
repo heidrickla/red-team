@@ -12,13 +12,14 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { workflowCommand } from "@/api/client";
-import type { Evidence, Finding, FindingCase } from "@/api/types";
+import type { Evidence, Finding, FindingCase, FindingRetest } from "@/api/types";
 import { cn } from "@/lib/utils";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/libs/origin/ui/table";
 import { Card, Empty, Pill, PrimaryButton, ScreenHeader, SeverityBadge } from "@/screens/report/shared";
 import { checkpointActions, gateReason, severityRank, useAction } from "@/screens/report/lib";
 import { type Label, type MappingLabels, mappingLabels, severityCounts } from "@/screens/findings/mappings";
 import { CasePanel } from "@/screens/findings/CasePanel";
+import { RetestPanel } from "@/screens/findings/RetestPanel";
 import { useShell } from "@/shell/context";
 
 const features = tableFeatures({
@@ -52,7 +53,7 @@ function MappingGroup({ title, ids, known }: { title: string; ids: string[]; kno
   );
 }
 
-function Detail({ finding, evidence, labels, cases, onChanged }: { finding: Finding; evidence: Evidence[]; labels: MappingLabels; cases: FindingCase[]; onChanged: () => void }) {
+function Detail({ finding, evidence, labels, cases, retests, onChanged }: { finding: Finding; evidence: Evidence[]; labels: MappingLabels; cases: FindingCase[]; retests: FindingRetest[]; onChanged: () => void }) {
   return (
     <Card aria-label="Finding detail" className="min-w-0 self-start">
       <div className="flex flex-wrap items-center gap-2">
@@ -115,6 +116,7 @@ function Detail({ finding, evidence, labels, cases, onChanged }: { finding: Find
         <MappingGroup title="OWASP" ids={finding.owasp_category_ids} known={labels.owasp} />
         <MappingGroup title="CIS Controls" ids={finding.cis_control_ids} known={labels.cis} />
       </div>
+      <RetestPanel finding={finding} retests={retests} onChanged={onChanged} />
       <CasePanel finding={finding} cases={cases} onChanged={onChanged} />
     </Card>
   );
@@ -263,6 +265,7 @@ export function FindingsScreen() {
             evidence={data.engagement.evidence}
             labels={mappingLabels(data)}
             cases={data.engagement.finding_cases ?? []}
+            retests={data.engagement.finding_retests ?? []}
             onChanged={engagement.refresh}
           />
         </div>

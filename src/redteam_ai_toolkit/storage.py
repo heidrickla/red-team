@@ -32,6 +32,7 @@ from redteam_ai_toolkit.models import (
     Severity,
 )
 from redteam_ai_toolkit.cases import CaseBlock, FindingCase
+from redteam_ai_toolkit.retest import FindingRetest
 from redteam_ai_toolkit.intercept import InterceptRule, JudgeConfig
 from redteam_ai_toolkit.notifications import NotificationChannel
 from redteam_ai_toolkit.test_cases import test_case_from_json
@@ -323,6 +324,9 @@ def engagement_from_json(raw: dict[str, Any]) -> Engagement:
             cis_control_ids=list(item.get("cis_control_ids", [])),
             vuln_class=str(item.get("vuln_class", "")),
             asset_ids=[str(entry) for entry in item.get("asset_ids", [])],
+            poc_exchange_id=str(item.get("poc_exchange_id", "")),
+            control_exchange_id=str(item.get("control_exchange_id", "")),
+            poc_marker=str(item.get("poc_marker", "")),
         )
         for item in raw.get("findings", [])
     ]
@@ -331,6 +335,7 @@ def engagement_from_json(raw: dict[str, Any]) -> Engagement:
     ]
     engagement.finding_cases = [FindingCase.from_json(item) for item in raw.get("finding_cases", [])]
     engagement.case_blocks = [CaseBlock.from_json(item) for item in raw.get("case_blocks", [])]
+    engagement.finding_retests = [FindingRetest.from_json(item) for item in raw.get("finding_retests", [])]
     engagement.intercept_rules = [InterceptRule.from_json(item) for item in raw.get("intercept_rules", [])]
     engagement.intercept_judge = JudgeConfig.from_json(dict(raw.get("intercept_judge") or {}))
     return engagement

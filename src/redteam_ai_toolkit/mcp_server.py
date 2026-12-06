@@ -304,6 +304,15 @@ def _candidates(workspace: Path, args: dict[str, Any]) -> Any:
     return cases.candidates(load_engagement(workspace), _text(args, "id", True))
 
 
+def _retests(workspace: Path, args: dict[str, Any]) -> Any:
+    from redteam_ai_toolkit import retest
+
+    engagement = load_engagement(workspace)
+    finding_id = _text(args, "id", False)
+    items = retest.for_finding(engagement, finding_id) if finding_id else engagement.finding_retests
+    return {"retests": [item.to_json() for item in items[-50:]]}
+
+
 def _runs(workspace: Path, args: dict[str, Any]) -> Any:
     from redteam_ai_toolkit.live_tools import LiveTools
 
@@ -413,6 +422,8 @@ TOOLS: list[Tool] = [
          _obj({"id": _STR}), _cases),
     Tool("finding_candidates", "read", "Findings that may report the same defect as the one named. A hint, not a merge.",
          _obj({"id": _STR}, ["id"]), _candidates),
+    Tool("list_finding_retests", "read", "Retests of findings (replay or manual), with verdict and evidence. Reading only; a retest is run by the admin.",
+         _obj({"id": _STR}), _retests),
     Tool("list_runs", "read", "Tool runs, newest first, optionally by status.", _obj({"status": _STR, "limit": _INT}), _runs),
     Tool("get_run", "read", "One tool run's state and result summary.", _obj({"id": _STR}, ["id"]), _run),
     Tool("traffic_search", "read", "Recorded exchanges by host, URL text or body text.",

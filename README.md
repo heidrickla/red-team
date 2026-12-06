@@ -63,6 +63,7 @@ If preparing a run answers "Enable tool execution in Autonomy controls first.", 
 - Model failover pool: several models tried in order behind circuit breakers, used by the intercept judge and the autonomous planner
 - MCP server: an optional, token-scoped `/mcp` endpoint where an outside agent reads the engagement and prepares work but cannot approve, resume or widen anything
 - Finding cases: group findings that share a root cause under one unified report, with duplicate suggestions, a split that cannot be re-merged, and a distinct-defect count
+- Finding retests: replay a finding's proof request through the Repeater and record reproduced, fixed or inconclusive, with a control request so one miss never proves a fix
 - The console: Tasks, Runs, Approvals, Evidence, Findings, Traffic, OAST, Report, Scope, Nodes, Audit log, Library and Settings, behind a per-launch token, dark by default with a light theme.
 - AI assistance that explains and structures work and never executes: a local Ollama instance or an OpenAI-compatible hosted provider whose key is read from an environment variable and never stored. Chat commands steer the same runtime as the CLI.
 - Windows and USB installer bundles built and verified from the tree.

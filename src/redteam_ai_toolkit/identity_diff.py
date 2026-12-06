@@ -111,6 +111,11 @@ def _login_hint(exchange: dict) -> bool:
     return False
 
 
+def looks_like_login(exchange: dict) -> bool:
+    """True when the response is a bounce to a login or a session-expired page."""
+    return _login_hint(exchange)
+
+
 def compare(baseline: dict, comparison: dict) -> DiffResult:
     """Classify a baseline/comparison pair. Inputs are exchange dicts from the traffic store."""
     endpoint = _endpoint_key(baseline)

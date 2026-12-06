@@ -266,6 +266,9 @@ export function createMockServer(scenario = "") {
     if (method === "POST" && route === "/api/finding-case") {
       throw new ApiError(400, "Fixture mode: no console server is running; this change is not saved.", path);
     }
+    if (method === "POST" && route === "/api/finding-retest") {
+      throw new ApiError(400, "Fixture mode: no console server is running; no request was replayed.", path);
+    }
     if (route === "/api/mcp") {
       if (method === "POST") {
         if (data.action === "enable" || data.action === "disable") mcp.enabled = data.action === "enable";

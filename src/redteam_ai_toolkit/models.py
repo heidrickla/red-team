@@ -13,6 +13,7 @@ from redteam_ai_toolkit.intercept import InterceptRule, JudgeConfig
 
 if TYPE_CHECKING:  # cases imports this module, so its types are named only for the checker
     from redteam_ai_toolkit.cases import CaseBlock, FindingCase
+    from redteam_ai_toolkit.retest import FindingRetest
 from redteam_ai_toolkit.notifications import NotificationChannel
 
 
@@ -142,6 +143,9 @@ class Finding:
     cis_control_ids: list[str] = field(default_factory=list)
     vuln_class: str = ""
     asset_ids: list[str] = field(default_factory=list)
+    poc_exchange_id: str = ""
+    control_exchange_id: str = ""
+    poc_marker: str = ""
 
     def to_json(self) -> dict[str, Any]:
         data = asdict(self)
@@ -172,6 +176,7 @@ class Engagement:
     notification_channels: list[NotificationChannel] = field(default_factory=list)
     finding_cases: list[FindingCase] = field(default_factory=list)
     case_blocks: list[CaseBlock] = field(default_factory=list)
+    finding_retests: list[FindingRetest] = field(default_factory=list)
     intercept_rules: list[InterceptRule] = field(default_factory=list)
     intercept_judge: JudgeConfig = field(default_factory=JudgeConfig)
     audit_log: list[dict[str, Any]] = field(default_factory=list)
@@ -230,6 +235,7 @@ class Engagement:
             "notification_channels": [item.to_json() for item in self.notification_channels],
             "finding_cases": [item.to_json() for item in self.finding_cases],
             "case_blocks": [item.to_json() for item in self.case_blocks],
+            "finding_retests": [item.to_json() for item in self.finding_retests],
             "intercept_rules": [item.to_json() for item in self.intercept_rules],
             "intercept_judge": self.intercept_judge.to_json(),
             "audit_log": self.audit_log,

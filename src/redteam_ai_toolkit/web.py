@@ -59,7 +59,7 @@ from redteam_ai_toolkit.inventory import DiscoveryConfidence, DiscoveryNote, End
 from redteam_ai_toolkit.knowledge_graph import KnowledgeGraphBuilder
 from redteam_ai_toolkit.lab_safety import LabSafetyPlan
 from redteam_ai_toolkit.identity_diff import compare as compare_exchanges
-from redteam_ai_toolkit import case_judge, cases, mcp_server
+from redteam_ai_toolkit import case_judge, cases, mcp_server, retest
 from redteam_ai_toolkit.autonomy import reset_budget
 from redteam_ai_toolkit.llm_pool import controller_for, workspace_reviewer
 from redteam_ai_toolkit.autonomy import status as autonomy_status
@@ -1277,6 +1277,27 @@ def finding_case_control(workspace: Path, payload: dict[str, Any]) -> dict[str, 
     return {"engagement": result, "defects": cases.distinct_defects(engagement)}
 
 
+def finding_retest_control(workspace: Path, payload: dict[str, Any]) -> dict[str, Any]:
+    """POST /api/finding-retest: action run, record or proof. Admin acts. A replay goes through the Repeater gates."""
+    engagement = load_engagement(workspace)
+    assert_admin(engagement.admin_authority, engagement.operator, "finding retests")
+    action = str(payload.get("action", ""))
+    finding_id = str(payload.get("finding_id", ""))
+    if action == "run":
+        record = retest.run(workspace, finding_id, notes=str(payload.get("notes", "")))
+    elif action == "record":
+        record = retest.record_manual(workspace, finding_id, str(payload.get("verdict", "")), str(payload.get("summary", "")),
+                                      str(payload.get("evidence", "")), notes=str(payload.get("notes", "")))
+    elif action == "proof":
+        with engagement_transaction(workspace) as live:
+            retest.set_proof(live, finding_id, poc_exchange_id=payload.get("poc_exchange_id"),
+                             control_exchange_id=payload.get("control_exchange_id"), poc_marker=payload.get("poc_marker"))
+        return {"engagement": load_engagement(workspace).to_json()}
+    else:
+        raise ValueError("action must be run, record or proof.")
+    return {"retest": record.to_json(), "engagement": load_engagement(workspace).to_json()}
+
+
 def mcp_control(workspace: Path, payload: dict[str, Any]) -> dict[str, Any]:
     """POST /api/mcp: action enable, disable, sources, create-token or revoke-token. Admin acts; reads use GET /api/mcp."""
     engagement = load_engagement(workspace)
@@ -1800,6 +1821,9 @@ def create_server(workspace: Path, host: str, port: int, static_dir: Path | None
                     return
                 if parsed.path == "/api/mcp":
                     self._send_json(mcp_control(workspace, payload))
+                    return
+                if parsed.path == "/api/finding-retest":
+                    self._send_json(finding_retest_control(workspace, payload))
                     return
                 if parsed.path == "/api/finding-case":
                     self._send_json(finding_case_control(workspace, payload))

@@ -300,6 +300,22 @@ export interface Finding {
   cis_control_ids: string[];
   vuln_class?: string;
   asset_ids?: string[];
+  poc_exchange_id?: string;
+  control_exchange_id?: string;
+  poc_marker?: string;
+}
+
+export interface FindingRetest {
+  id: string;
+  finding_id: string;
+  verdict: "reproduced" | "fixed" | "inconclusive";
+  summary: string;
+  evidence: string;
+  notes: string;
+  method: "replay" | "manual";
+  snapshot: Record<string, string>;
+  created_at: string;
+  requested_by: string;
 }
 
 export interface FindingCase {
@@ -403,6 +419,7 @@ export interface Engagement {
   findings: Finding[];
   notification_channels: NotificationChannel[];
   finding_cases?: FindingCase[];
+  finding_retests?: FindingRetest[];
   intercept_rules: InterceptRule[];
   intercept_judge: InterceptJudge;
   audit_log: AuditEvent[];

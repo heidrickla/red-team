@@ -257,6 +257,7 @@ The package installs the CLI as `redteam-ai`; `python -m redteam_ai_toolkit.cli`
 | MCP server | `mcp-enable`, `mcp-disable`, `mcp-sources`, `mcp-token-create`, `mcp-token-list`, `mcp-token-revoke`, `mcp-audit` |
 | Finding cases | `case-candidates`, `case-merge`, `case-unmerge`, `case-list`, `case-report` |
 | Case judge | `case-review` (add `--apply` to merge) |
+| Finding retests | `finding-proof`, `retest-run`, `retest-record`, `retest-list` |
 | Console | `serve-ui` |
 
 The hosted AI provider reads its API key at runtime from an environment variable named by `--api-key-env`; the key is never stored in the engagement.

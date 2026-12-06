@@ -11,6 +11,7 @@ import type {
   AutonomyStatus,
   CaseCandidate,
   CaseVerdict,
+  FindingRetest,
   DefectCounts,
   AutonomyTick,
   InterceptDecision,
@@ -395,6 +396,10 @@ export function getCaseCandidates(findingId: string): Promise<{ finding_id: stri
 
 export function changeFindingCase(body: Record<string, unknown>): Promise<{ engagement: Engagement; defects: DefectCounts }> {
   return request("POST", "/api/finding-case", body);
+}
+
+export function changeFindingRetest(body: Record<string, unknown>): Promise<{ engagement: Engagement; retest?: FindingRetest }> {
+  return request("POST", "/api/finding-retest", body);
 }
 
 export async function reviewCandidates(findingId: string): Promise<CaseVerdict[]> {

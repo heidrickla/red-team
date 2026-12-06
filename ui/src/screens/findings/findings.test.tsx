@@ -113,3 +113,36 @@ describe("Finding cases", () => {
     });
   });
 });
+
+describe("Finding retests", () => {
+  it("saves the proof, replays it and lists the verdict with its evidence", async () => {
+    const calls: Array<{ method: string; body: unknown }> = [];
+    const scenario = reviewScenario(fixtures.engagement);
+    scenario.engagement.findings[0] = { ...scenario.engagement.findings[0], poc_exchange_id: "X-1" };
+    scenario.engagement.finding_retests = [
+      { id: "RT-0001", finding_id: scenario.engagement.findings[0].id, verdict: "fixed", summary: "Proof no longer works", evidence: "Replay returned 404", notes: "", method: "replay", snapshot: {}, created_at: "", requested_by: "analyst" },
+    ];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        calls.push({ method: init?.method ?? "GET", body: init?.body ? JSON.parse(String(init.body)) : undefined });
+        const body = String(url).includes("finding-candidates") ? { finding_id: "x", total: 0, strong: 0, candidates: [] } : { engagement: scenario.engagement };
+        return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+      }),
+    );
+    renderScreen(<FindingsScreen />, scenario);
+    const list = await screen.findByRole("list", { name: "Retests" });
+    expect(within(list).getByText("fixed")).toBeTruthy();
+    expect(within(list).getByText("Replay returned 404")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Replay the proof request" }));
+    await waitFor(() => expect(calls.some((call) => call.method === "POST")).toBe(true));
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({ finding_id: scenario.engagement.findings[0].id, action: "run", notes: "" });
+  });
+
+  it("keeps the replay button off until a proof exchange is saved", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ finding_id: "x", total: 0, strong: 0, candidates: [] }), { status: 200, headers: { "content-type": "application/json" } })));
+    renderScreen(<FindingsScreen />, reviewScenario(fixtures.engagement));
+    const button = (await screen.findByRole("button", { name: "Replay the proof request" })) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+  });
+});
