@@ -178,7 +178,7 @@ def _meta(folder: Path) -> dict[str, Any]:
 
 
 def _write_meta(folder: Path, meta: dict[str, Any]) -> None:
-    tmp = folder / "meta.json.tmp"
+    tmp = folder / f"meta.json.{os.getpid()}.{secrets.token_hex(4)}.tmp"
     tmp.write_text(json.dumps(meta, indent=1), encoding="utf-8")
     tmp.replace(folder / "meta.json")
 
@@ -229,6 +229,8 @@ def _state(folder: Path) -> dict[str, Any]:
                         log_tail=_log_tail(folder))
         else:
             return {**meta, "status": "running"}
+    elif code_file.is_file():
+        return _state(folder)  # the process exited and wrote its code between the first check and the liveness check
     elif meta.get("cancelled"):
         meta.update(status="cancelled", finished_at=utc_now())
     else:

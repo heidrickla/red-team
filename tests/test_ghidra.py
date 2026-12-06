@@ -190,6 +190,26 @@ def test_a_vanished_process_is_interrupted(tools, ws):
     assert state["status"] == "interrupted" and "Upload the artifact again" in state["note"]
 
 
+def test_a_process_that_exits_between_the_two_checks_is_not_interrupted(tools, ws, monkeypatch):
+    job_id = ghidra.analyze(ws, "bin/target.elf")["job_id"]
+    wait_done(ws, job_id)
+    folder = ws / "ghidra" / "jobs" / job_id
+    meta = json.loads((folder / "meta.json").read_text())
+    meta.update(status="running")
+    meta.pop("summary", None)
+    meta.pop("finished_at", None)
+    (folder / "meta.json").write_text(json.dumps(meta))
+    code = (folder / "exit_code").read_text()
+    (folder / "exit_code").unlink()
+
+    def exits_now(pid, path):
+        (folder / "exit_code").write_text(code)  # the process finishes after the first check and before this one
+        return False
+
+    monkeypatch.setattr(ghidra, "_alive", exits_now)
+    assert ghidra.job(ws, job_id)["status"] == "done"
+
+
 def test_concurrency_cap_cancel_and_deadline(tools, ws, monkeypatch):
     (tools / "mode").write_text("slow")
     monkeypatch.setattr(ghidra, "MAX_RUNNING", 1)
