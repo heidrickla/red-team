@@ -47,7 +47,7 @@ MANIFEST_KEYS = ("name", "binary", "version", "install", "path", "link", "sha256
 # Tools whose upstream bundle installs itself; the argv runs from the unpacked tree, the path is the result.
 SCRIPTS = {"aws-cli": (["{tree}/aws/install", "-i", "{tree}/dist", "-b", "{tree}/bin", "--update"], "bin/aws")}
 # Binaries started through a wrapper so they find their own files; extra arguments come first.
-WRAPPERS = {"kube-bench": ["--config-dir", "{dir}/cfg"], "testssl.sh": []}
+WRAPPERS = {"kube-bench": ["--config-dir", "{dir}/cfg"], "testssl.sh": [], "analyzeHeadless": []}
 # Help for image tools runs inside the image.
 IMAGE_HELP = {"owasp-zap": ["zap-baseline.py", "-h"]}
 
@@ -78,6 +78,7 @@ class Pin:
     notes: tuple[str, ...] = ()
     lock: Path | None = None
     build_lock: Path | None = None
+    after: str = ""  # a pin whose program this one's verification runs, so it installs only after that pin
 
     @property
     def package(self) -> str:
@@ -181,7 +182,10 @@ def load_pin(path: Path, root: str) -> Pin:
             raise ValueError(f"{path.name}: a binary needs version_args and a signature")
         re.compile(text["signature"])
     downloads, commands, notes = parse_data(text["binary"], tool.get("data", []), root)
-    pin = Pin(**text, version_args=tuple(version_args), downloads=downloads, commands=commands, notes=notes)
+    after = tool.get("after", "")
+    if not isinstance(after, str) or (after and not NAME_RE.fullmatch(after)):
+        raise ValueError(f"{path.name}: after must name another pin")
+    pin = Pin(**text, version_args=tuple(version_args), downloads=downloads, commands=commands, notes=notes, after=after)
     if pin.install == "pip":
         lock = path.with_name(f"{pin.name}.lock.txt")
         if lock.is_file():
@@ -207,9 +211,12 @@ def load_pins(directory: Path, root: str) -> list[Pin]:
     binaries = [pin.binary for pin in pins if pin.binary]
     if len(set(binaries)) != len(binaries) or "docker" in binaries:
         errors.append("two pins install the same binary, or a pin claims docker")
+    names = {pin.name for pin in pins}
+    errors += [f"{pin.name}.toml: after names no pin ({pin.after})" for pin in pins if pin.after and pin.after not in names]
     if errors:
         raise ValueError("Invalid tool pins:\n" + "\n".join(errors))
-    return pins
+    # A pin that runs another pin's program (Ghidra needs the JDK) installs after every pin without an `after`.
+    return sorted(pins, key=lambda pin: (bool(pin.after), pin.name))
 
 
 # --- Writing the manifest -----------------------------------------------------------------------

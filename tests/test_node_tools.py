@@ -248,3 +248,24 @@ def test_a_pip_tool_without_a_lock_is_refused_before_a_venv_is_made(node_tools, 
     result = node_tools.Installer(tmp_path / "root", "").install([pin], with_docker=False)
     assert result.entries == [] and "no hash lock fakepip.lock.txt" in result.failures[0]
     assert calls == []
+
+
+def test_a_pin_with_after_installs_after_the_pins_without_one(node_tools, tmp_path):
+    body = RELEASE.format(install="github-release", sha256="0" * 64, data="")
+    write_pin(tmp_path, "aaa", body.replace("fakescan", "aaa").replace('signature = "aaa 1"', 'signature = "aaa 1"') + 'after = "zzz"\n')
+    write_pin(tmp_path, "zzz", body.replace("fakescan", "zzz"))
+    write_pin(tmp_path, "mmm", body.replace("fakescan", "mmm"))
+    assert [pin.name for pin in node_tools.load_pins(tmp_path, ROOT)] == ["mmm", "zzz", "aaa"]
+
+
+def test_after_must_name_an_existing_pin(node_tools, tmp_path):
+    body = RELEASE.format(install="github-release", sha256="0" * 64, data="")
+    write_pin(tmp_path, "aaa", body.replace("fakescan", "aaa") + 'after = "ghost"\n')
+    with pytest.raises(ValueError, match="after names no pin"):
+        node_tools.load_pins(tmp_path, ROOT)
+
+
+def test_the_ghidra_pin_waits_for_the_jdk_and_pins_its_hash(node_tools):
+    pins = {pin.name: pin for pin in node_tools.load_pins(NODE_DIR / "tools", ROOT)}
+    assert pins["ghidra"].after == "openjdk-25-jdk-headless" and pins["openjdk-25-jdk-headless"].binary == "java"
+    assert len(pins["ghidra"].sha256) == 64 and pins["ghidra"].binary == "analyzeHeadless"

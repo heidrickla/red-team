@@ -26,7 +26,7 @@ packages = ["redteam_ai_toolkit", "redteam_ai_toolkit.adapters", "redteam_ai_too
 package-dir = { "" = "src", "redteam_ai_toolkit.node" = "packaging/node" }
 
 [tool.setuptools.package-data]
-redteam_ai_toolkit = ["static/dist/**/*"]
+redteam_ai_toolkit = ["static/dist/**/*", "ghidra_scripts/*.java"]
 "redteam_ai_toolkit.node" = ["node_manifest.toml"]
 
 [tool.pytest.ini_options]

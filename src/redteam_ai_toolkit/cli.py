@@ -633,26 +633,32 @@ def build_parser() -> argparse.ArgumentParser:
     case_report.add_argument("--severity-reason", required=True)
     case_report.add_argument("--version", required=True, type=int, help="The case version you read.")
 
-    sub.add_parser("ghidra-status", help="Ghidra sidecar health, version and capabilities (GHIDRA_SIDECAR_URL).")
-    g_an = sub.add_parser("ghidra-analyze", help="Upload a binary inside the workspace to the Ghidra sidecar (admin).")
+    g_status = sub.add_parser("ghidra-status", help="Whether Ghidra can run here: version, JDK, running jobs.")
+    g_status.add_argument("workspace", type=Path)
+    g_an = sub.add_parser("ghidra-analyze", help="Start a Ghidra analysis of a binary inside the workspace (admin).")
     g_an.add_argument("workspace", type=Path)
     g_an.add_argument("path", help="Path relative to the workspace.")
     g_job = sub.add_parser("ghidra-job", help="Poll a Ghidra job.")
+    g_job.add_argument("workspace", type=Path)
     g_job.add_argument("job_id")
     g_fn = sub.add_parser("ghidra-functions", help="List a job's functions.")
+    g_fn.add_argument("workspace", type=Path)
     g_fn.add_argument("job_id")
     g_fn.add_argument("--query", default="")
     g_fn.add_argument("--offset", type=int)
     g_fn.add_argument("--limit", type=int)
     g_dc = sub.add_parser("ghidra-decompile", help="Decompile one function by address.")
+    g_dc.add_argument("workspace", type=Path)
     g_dc.add_argument("job_id")
     g_dc.add_argument("address")
     g_st = sub.add_parser("ghidra-strings", help="Printable strings of a job.")
+    g_st.add_argument("workspace", type=Path)
     g_st.add_argument("job_id")
     g_st.add_argument("--min-length", type=int)
     g_st.add_argument("--offset", type=int)
     g_st.add_argument("--limit", type=int)
     g_sf = sub.add_parser("ghidra-surface", help="Functions ranked by attack-surface score (a review prior).")
+    g_sf.add_argument("workspace", type=Path)
     g_sf.add_argument("job_id")
     g_sf.add_argument("--band", default="", choices=["", *ghidra.BANDS])
     g_sf.add_argument("--category", default="")
@@ -2331,7 +2337,7 @@ def _ghidra_print(call: Any) -> None:
 
 
 def ghidra_status_command(args: argparse.Namespace) -> None:
-    _ghidra_print(ghidra.status)
+    _ghidra_print(lambda: ghidra.status(args.workspace))
 
 
 def ghidra_analyze_command(args: argparse.Namespace) -> None:
@@ -2341,23 +2347,23 @@ def ghidra_analyze_command(args: argparse.Namespace) -> None:
 
 
 def ghidra_job_command(args: argparse.Namespace) -> None:
-    _ghidra_print(lambda: ghidra.job(args.job_id))
+    _ghidra_print(lambda: ghidra.job(args.workspace, args.job_id))
 
 
 def ghidra_functions_command(args: argparse.Namespace) -> None:
-    _ghidra_print(lambda: ghidra.functions(args.job_id, query=args.query, offset=args.offset, limit=args.limit))
+    _ghidra_print(lambda: ghidra.functions(args.workspace, args.job_id, query=args.query, offset=args.offset, limit=args.limit))
 
 
 def ghidra_decompile_command(args: argparse.Namespace) -> None:
-    _ghidra_print(lambda: ghidra.decompile(args.job_id, args.address))
+    _ghidra_print(lambda: ghidra.decompile(args.workspace, args.job_id, args.address))
 
 
 def ghidra_strings_command(args: argparse.Namespace) -> None:
-    _ghidra_print(lambda: ghidra.strings(args.job_id, min_length=args.min_length, offset=args.offset, limit=args.limit))
+    _ghidra_print(lambda: ghidra.strings(args.workspace, args.job_id, min_length=args.min_length, offset=args.offset, limit=args.limit))
 
 
 def ghidra_surface_command(args: argparse.Namespace) -> None:
-    _ghidra_print(lambda: ghidra.attack_surface(args.job_id, band=args.band, category=args.category,
+    _ghidra_print(lambda: ghidra.attack_surface(args.workspace, args.job_id, band=args.band, category=args.category,
                                                 min_score=args.min_score, limit=args.limit))
 
 

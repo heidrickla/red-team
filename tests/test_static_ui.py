@@ -142,7 +142,7 @@ def test_pyproject_ships_static_dist_and_the_node_manifest():
     import tomllib
 
     setuptools = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["tool"]["setuptools"]
-    assert setuptools["package-data"]["redteam_ai_toolkit"] == ["static/dist/**/*"]
+    assert setuptools["package-data"]["redteam_ai_toolkit"] == ["static/dist/**/*", "ghidra_scripts/*.java"]
     assert setuptools["package-data"]["redteam_ai_toolkit.node"] == ["node_manifest.toml"]
     assert setuptools["package-dir"]["redteam_ai_toolkit.node"] == "packaging/node"
     # Every source package is listed, or its modules would silently miss the wheel.

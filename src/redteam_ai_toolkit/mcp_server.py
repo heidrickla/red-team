@@ -323,10 +323,10 @@ def _g_int(args: dict[str, Any], key: str) -> int | None:
     return value
 
 
-def _ghidra_status(_workspace: Path, _args: dict[str, Any]) -> Any:
+def _ghidra_status(workspace: Path, _args: dict[str, Any]) -> Any:
     from redteam_ai_toolkit import ghidra
 
-    return ghidra.status()
+    return ghidra.status(workspace)
 
 
 def _ghidra_analyze(workspace: Path, args: dict[str, Any]) -> Any:
@@ -335,36 +335,36 @@ def _ghidra_analyze(workspace: Path, args: dict[str, Any]) -> Any:
     return ghidra.analyze(workspace, _text(args, "path", True))
 
 
-def _ghidra_job(_workspace: Path, args: dict[str, Any]) -> Any:
+def _ghidra_job(workspace: Path, args: dict[str, Any]) -> Any:
     from redteam_ai_toolkit import ghidra
 
-    return ghidra.job(_text(args, "job_id", True))
+    return ghidra.job(workspace, _text(args, "job_id", True))
 
 
-def _ghidra_functions(_workspace: Path, args: dict[str, Any]) -> Any:
+def _ghidra_functions(workspace: Path, args: dict[str, Any]) -> Any:
     from redteam_ai_toolkit import ghidra
 
-    return ghidra.functions(_text(args, "job_id", True), query=_text(args, "query"), offset=_g_int(args, "offset"),
+    return ghidra.functions(workspace, _text(args, "job_id", True), query=_text(args, "query"), offset=_g_int(args, "offset"),
                             limit=_g_int(args, "limit"))
 
 
-def _ghidra_decompile(_workspace: Path, args: dict[str, Any]) -> Any:
+def _ghidra_decompile(workspace: Path, args: dict[str, Any]) -> Any:
     from redteam_ai_toolkit import ghidra
 
-    return ghidra.decompile(_text(args, "job_id", True), _text(args, "address", True))
+    return ghidra.decompile(workspace, _text(args, "job_id", True), _text(args, "address", True))
 
 
-def _ghidra_strings(_workspace: Path, args: dict[str, Any]) -> Any:
+def _ghidra_strings(workspace: Path, args: dict[str, Any]) -> Any:
     from redteam_ai_toolkit import ghidra
 
-    return ghidra.strings(_text(args, "job_id", True), min_length=_g_int(args, "min_length"), offset=_g_int(args, "offset"),
+    return ghidra.strings(workspace, _text(args, "job_id", True), min_length=_g_int(args, "min_length"), offset=_g_int(args, "offset"),
                           limit=_g_int(args, "limit"))
 
 
-def _ghidra_surface(_workspace: Path, args: dict[str, Any]) -> Any:
+def _ghidra_surface(workspace: Path, args: dict[str, Any]) -> Any:
     from redteam_ai_toolkit import ghidra
 
-    return ghidra.attack_surface(_text(args, "job_id", True), band=_text(args, "band"), category=_text(args, "category"),
+    return ghidra.attack_surface(workspace, _text(args, "job_id", True), band=_text(args, "band"), category=_text(args, "category"),
                                  min_score=_g_int(args, "min_score"), limit=_g_int(args, "limit"))
 
 
@@ -479,12 +479,12 @@ TOOLS: list[Tool] = [
          _obj({"id": _STR}, ["id"]), _candidates),
     Tool("list_finding_retests", "read", "Retests of findings (replay or manual), with verdict and evidence. Reading only; a retest is run by the admin.",
          _obj({"id": _STR}), _retests),
-    Tool("ghidra_status", "read", "Ghidra sidecar health, version and capabilities. Call once first; if it fails, report it and stop.",
+    Tool("ghidra_status", "read", "Ghidra health, version, JDK and capabilities. Call once first; if it fails, report it and stop.",
          _obj(), _ghidra_status, 96 * 1024),
     Tool("ghidra_analyze", "control", "Upload one binary (a path relative to the run directory) for Ghidra analysis; returns {job_id, status}. "
          "The same file twice makes two jobs, so keep the id and poll it with ghidra_job.",
          _obj({"path": _STR}, ["path"]), _ghidra_analyze, 96 * 1024),
-    Tool("ghidra_job", "read", "State of a Ghidra job: queued, running, done, failed, cancelled or interrupted (restart: upload again). Poll until done.",
+    Tool("ghidra_job", "read", "State of a Ghidra job: running, done, failed, cancelled or interrupted (process gone: upload again). Poll until done.",
          _obj({"job_id": _STR}, ["job_id"]), _ghidra_job, 96 * 1024),
     Tool("ghidra_functions", "read", "List a job's functions, filtered by name or address text, paged with offset and limit.",
          _obj({"job_id": _STR, "query": _STR, "offset": _INT, "limit": _INT}, ["job_id"]), _ghidra_functions, 96 * 1024),

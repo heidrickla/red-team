@@ -1,0 +1,11 @@
+[tool]
+name = "openjdk-25-jdk-headless"
+binary = "java"
+version = "25.0.5.1+2-1~24.04.1"
+install = "apt"                     # Ubuntu 24.04 noble-updates package; apt verifies it through the signed archive. Ghidra 12.2 needs a Java 25 JDK
+url = "https://packages.ubuntu.com/noble/openjdk-25-jdk-headless"
+sha256 = ""
+image = ""
+version_args = ["-version"]
+signature = "openjdk version \"25\\.0\\.5"
+data = []
