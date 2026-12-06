@@ -12,6 +12,7 @@ from redteam_ai_toolkit.ai import OllamaInstance, next_ollama_id, validate_ollam
 from redteam_ai_toolkit.audit import AuditEvent
 from redteam_ai_toolkit.guided_workflow import current_target, target_is_authorized
 from redteam_ai_toolkit.inventory import Asset, AssetType
+from redteam_ai_toolkit.notifications import notify_finding
 from redteam_ai_toolkit.models import AutonomyMode, Engagement, EnvironmentProfile, Evidence, Severity
 from redteam_ai_toolkit.policy_packs import PolicyPack, PolicyPackApplication, apply_policy_pack
 from redteam_ai_toolkit.reporting import draft_finding
@@ -328,6 +329,7 @@ def save_workflow_card(workspace: Path, payload: dict) -> dict:
             raise ValueError("Select at least one saved evidence record; every link must be valid.")
         finding = draft_finding(engagement, title, severity, list(dict.fromkeys(ids)))
         engagement.findings.append(finding)
+        notify_finding(engagement, finding)
         saved_id = finding.id
         message = f"Saved draft finding {saved_id}; this does not confirm a vulnerability."
     else:

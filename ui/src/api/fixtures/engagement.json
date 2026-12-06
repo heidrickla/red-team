@@ -95,6 +95,7 @@
     "exploration_threads": [],
     "evidence": [],
     "findings": [],
+    "notification_channels": [],
     "audit_log": [
       {
         "action": "init-engagement",

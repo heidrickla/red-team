@@ -3,14 +3,17 @@ import { useId, useState } from "react";
 
 import {
   discoverOllamaModels,
+  removeNotificationChannel,
   saveAdminAuthority,
   saveAgentControls,
   saveAiSettings,
   saveEnvironmentProfile,
   saveLogServer,
+  saveNotificationChannel,
   sendChat,
+  testNotificationChannels,
 } from "@/api/client";
-import type { Engagement, OllamaModel } from "@/api/types";
+import type { Engagement, NotificationChannel, NotificationResult, OllamaModel } from "@/api/types";
 import { Button } from "@/libs/origin/ui/button";
 import { Input } from "@/libs/origin/ui/input";
 import { CheckRow, Field, SaveBar } from "./parts";
@@ -625,5 +628,182 @@ export function LogServerPanel({ engagement, onSaved }: PanelProps) {
         }}
       />
     </form>
+  );
+}
+
+const SEVERITIES = ["Info", "Low", "Medium", "High", "Critical"] as const;
+
+const BLANK_CHANNEL = {
+  name: "",
+  kind: "webhook" as NotificationChannel["kind"],
+  min_severity: "High",
+  url: "",
+  token_env: "",
+  smtp_host: "",
+  smtp_port: "587",
+  smtp_user: "",
+  password_env: "",
+  mail_from: "",
+  mail_to: "",
+  allow_local: false,
+};
+
+export function NotificationsPanel({ engagement, onSaved }: PanelProps) {
+  const id = useId();
+  const channels = engagement.notification_channels ?? [];
+  const [draft, setDraft] = useState(BLANK_CHANNEL);
+  const [results, setResults] = useState<NotificationResult[] | null>(null);
+  const save = useSave();
+  const set = (patch: Partial<typeof BLANK_CHANNEL>) => setDraft((current) => ({ ...current, ...patch }));
+  const email = draft.kind === "email";
+
+  const add = () =>
+    save.run(async () => {
+      await saveNotificationChannel({
+        name: draft.name.trim(),
+        kind: draft.kind,
+        min_severity: draft.min_severity,
+        ...(email
+          ? {
+              smtp_host: draft.smtp_host.trim(),
+              smtp_port: Number(draft.smtp_port) || 587,
+              smtp_user: draft.smtp_user.trim(),
+              password_env: draft.password_env.trim(),
+              mail_from: draft.mail_from.trim(),
+              mail_to: draft.mail_to.split(",").map((item) => item.trim()).filter(Boolean),
+            }
+          : { url: draft.url.trim(), token_env: draft.token_env.trim(), allow_local: draft.allow_local }),
+      });
+      setDraft(BLANK_CHANNEL);
+      onSaved();
+    }, "Channel saved.");
+
+  const remove = (name: string) =>
+    save.run(async () => {
+      await removeNotificationChannel(name);
+      onSaved();
+    }, `Removed ${name}.`);
+
+  const test = () =>
+    save.run(async () => {
+      setResults((await testNotificationChannels()).results);
+    }, "Test sent.");
+
+  return (
+    <div>
+      <p className="mb-3 text-[12px] text-muted-foreground">
+        A message goes to each channel when a finding is drafted or changes status and its severity meets the channel's minimum.
+        Credentials are read from the named environment variable when sending, and are never saved.
+      </p>
+      <ul aria-label="Notification channels" className="mb-4 flex flex-col gap-2">
+        {channels.map((channel) => (
+          <li key={channel.name} className="flex flex-wrap items-center gap-3 rounded-button border border-border px-3 py-2">
+            <span className="font-medium">{channel.name}</span>
+            <span className="font-mono text-[12px] text-muted-foreground">
+              {channel.kind}, {channel.min_severity} and above
+            </span>
+            <span className="min-w-0 flex-1 truncate text-[12px] text-subtle">{channel.url || channel.mail_to.join(", ")}</span>
+            <Button type="button" size="sm" variant="ghost" disabled={save.saving} onClick={() => void remove(channel.name)}>
+              Remove {channel.name}
+            </Button>
+          </li>
+        ))}
+        {channels.length === 0 ? <li className="text-subtle">No channel is configured.</li> : null}
+      </ul>
+      <form
+        aria-label="Add a notification channel"
+        className="grid gap-4 md:grid-cols-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void add();
+        }}
+      >
+        <Field label="Name" htmlFor={`${id}-name`}>
+          <Input id={`${id}-name`} value={draft.name} onChange={(event) => set({ name: event.target.value })} />
+        </Field>
+        <Field label="Kind" htmlFor={`${id}-kind`}>
+          <select id={`${id}-kind`} className={controlClass} value={draft.kind} onChange={(event) => set({ kind: event.target.value as NotificationChannel["kind"] })}>
+            <option value="webhook">Webhook</option>
+            <option value="email">Email</option>
+          </select>
+        </Field>
+        <Field label="Minimum severity" htmlFor={`${id}-sev`}>
+          <select id={`${id}-sev`} className={controlClass} value={draft.min_severity} onChange={(event) => set({ min_severity: event.target.value })}>
+            {SEVERITIES.map((severity) => (
+              <option key={severity} value={severity}>
+                {severity}
+              </option>
+            ))}
+          </select>
+        </Field>
+        {email ? (
+          <>
+            <Field label="SMTP host" htmlFor={`${id}-smtp`}>
+              <Input id={`${id}-smtp`} value={draft.smtp_host} onChange={(event) => set({ smtp_host: event.target.value })} />
+            </Field>
+            <Field label="SMTP port" htmlFor={`${id}-port`}>
+              <Input id={`${id}-port`} inputMode="numeric" value={draft.smtp_port} onChange={(event) => set({ smtp_port: event.target.value })} />
+            </Field>
+            <Field label="SMTP user" htmlFor={`${id}-user`}>
+              <Input id={`${id}-user`} value={draft.smtp_user} onChange={(event) => set({ smtp_user: event.target.value })} />
+            </Field>
+            <Field label="Password variable" htmlFor={`${id}-pw`} hint="The name of an environment variable, never the password.">
+              <Input id={`${id}-pw`} value={draft.password_env} onChange={(event) => set({ password_env: event.target.value })} />
+            </Field>
+            <Field label="From" htmlFor={`${id}-from`}>
+              <Input id={`${id}-from`} type="email" value={draft.mail_from} onChange={(event) => set({ mail_from: event.target.value })} />
+            </Field>
+            <Field label="To" htmlFor={`${id}-to`} hint="Comma separated addresses.">
+              <Input id={`${id}-to`} value={draft.mail_to} onChange={(event) => set({ mail_to: event.target.value })} />
+            </Field>
+          </>
+        ) : (
+          <>
+            <Field label="Webhook URL" htmlFor={`${id}-url`} hint="An http or https URL. Private and loopback hosts are refused unless allowed below.">
+              <Input id={`${id}-url`} type="url" value={draft.url} onChange={(event) => set({ url: event.target.value })} />
+            </Field>
+            <Field label="Token variable" htmlFor={`${id}-token`} hint="The name of an environment variable holding a bearer token, never the token.">
+              <Input id={`${id}-token`} value={draft.token_env} onChange={(event) => set({ token_env: event.target.value })} />
+            </Field>
+            <div className="md:col-span-2">
+              <CheckRow
+                id={`${id}-local`}
+                label="Allow a private or loopback host"
+                hint="Turn on only for a destination inside your own network."
+                checked={draft.allow_local}
+                onChange={(value) => set({ allow_local: value })}
+              />
+            </div>
+          </>
+        )}
+        <div className="flex flex-wrap items-center gap-3 md:col-span-2">
+          <Button type="submit" size="sm" disabled={save.saving || !draft.name.trim()}>
+            Add channel
+          </Button>
+          <Button type="button" size="sm" variant="secondary" disabled={save.saving || channels.length === 0} onClick={() => void test()}>
+            Send a test
+          </Button>
+          {save.error ? (
+            <p role="alert" className="text-[12px] text-serious">
+              {save.error}
+            </p>
+          ) : save.saved ? (
+            <p role="status" className="text-[12px] text-ok">
+              {save.saved}
+            </p>
+          ) : null}
+        </div>
+      </form>
+      {results ? (
+        <ul aria-label="Test results" className="mt-3 flex flex-col gap-1 text-[12px]">
+          {results.length === 0 ? <li className="text-subtle">No channel admitted the test event.</li> : null}
+          {results.map((item) => (
+            <li key={item.channel} className={item.ok ? "text-ok" : "text-serious"}>
+              {item.channel}: {item.ok ? "delivered" : `failed, ${item.error ?? "unknown error"}`}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
   );
 }

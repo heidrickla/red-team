@@ -359,6 +359,7 @@ export interface Engagement {
   exploration_threads: unknown[];
   evidence: Evidence[];
   findings: Finding[];
+  notification_channels: NotificationChannel[];
   audit_log: AuditEvent[];
 }
 
@@ -511,4 +512,115 @@ export interface OllamaModelsPayload {
 /** Every error the server sends as JSON. */
 export interface ErrorBody {
   error: string;
+}
+
+/** A finding-notification destination. Credentials are named by environment variable, never stored. */
+export interface NotificationChannel {
+  name: string;
+  kind: "webhook" | "email";
+  enabled: boolean;
+  min_severity: string;
+  include_keywords: string[];
+  exclude_keywords: string[];
+  on_status_change: boolean;
+  allow_local: boolean;
+  url: string;
+  token_env: string;
+  smtp_host: string;
+  smtp_port: number;
+  smtp_user: string;
+  password_env: string;
+  mail_from: string;
+  mail_to: string[];
+  use_tls: boolean;
+}
+
+export interface NotificationResult {
+  channel: string;
+  ok: boolean;
+  error?: string;
+}
+
+/** A recorded HTTP exchange as the list returns it (no bodies). */
+export interface TrafficRow {
+  id: string;
+  ts: number;
+  host: string;
+  method: string;
+  url: string;
+  url_template: string;
+  status: number;
+  content_type: string;
+  source: string;
+  request_truncated: boolean;
+  response_truncated: boolean;
+}
+
+/** One recorded exchange with its heads and bodies. */
+export interface TrafficExchange extends TrafficRow {
+  request_head: string;
+  request_body: string;
+  response_head: string;
+  response_body: string;
+}
+
+export interface TrafficPayload {
+  exchanges: TrafficRow[];
+  total: number;
+}
+
+export interface RepeaterBody {
+  method: string;
+  url: string;
+  headers: string;
+  body: string;
+  insecure: boolean;
+}
+
+export interface RepeaterResult {
+  exchange_id: string;
+  status: number;
+  reason: string;
+  elapsed_ms: number;
+  headers: Array<[string, string]>;
+  body: string;
+  truncated: boolean;
+  content_type: string;
+}
+
+export type IdentityVerdict =
+  | "not_comparable"
+  | "enforced"
+  | "session_expired"
+  | "shared"
+  | "candidate_bola"
+  | "inconclusive";
+
+export interface IdentityDiff {
+  verdict: IdentityVerdict;
+  reason: string;
+  endpoint: string;
+}
+
+export interface OastToken {
+  token: string;
+  label: string;
+  expires: number;
+  ttl_minutes: number;
+}
+
+export interface OastInteraction {
+  id: number;
+  token: string;
+  ts: number;
+  method: string;
+  host: string;
+  path: string;
+  peer: string;
+  user_agent: string;
+}
+
+export interface OastPoll {
+  interactions: OastInteraction[];
+  next_after_id: number;
 }

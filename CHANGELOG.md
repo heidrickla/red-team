@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+Capabilities ported from artex, each bound by the engagement's authorization.
+
+- Traffic store: a SQLite file under `<workspace>/traffic` holds every recorded HTTP exchange, with substring search over request and response bodies (FTS5 trigram index). `traffic-search` and `traffic-get`, and the Traffic screen.
+- Repeater: `repeater-send` and the Traffic screen send one hand-built request with its path and query unchanged. The target must be in scope, network actions must be on, the admin starts it, and a host that resolves to a loopback, link-local or metadata address is refused unless that address is itself in scope. Each exchange is recorded and audited.
+- Identity diff: `diff-identity` and the Traffic screen compare two recorded exchanges for BOLA/IDOR and answer enforced, session_expired, shared, candidate_bola, inconclusive or not_comparable. It sends nothing.
+- OAST: `oast-mint`, `oast-poll` and `oast-serve`, and the OAST screen. The callback listener binds loopback only; tokens last 1 to 1440 minutes and are rate limited.
+- Notifications: webhook and email channels with a minimum severity and keyword filters, saved on the engagement. A message goes out when a finding is drafted or changes status. Credentials are read from named environment variables when sending, a webhook to a private or loopback host is refused unless allowed, and delivery never blocks recording the finding. `notify-add-channel`, `notify-list`, `notify-remove-channel`, `notify-test`, and a Notifications panel in Settings.
+
 ## 0.8.0
 
 - The console wears airgap-theme 1.3.1, vendored in `ui/src/airgap-theme` and checked by `theme-sync`: its tokens, cards, tables, buttons, inputs, tabs, filter chips and the animated background with the scan sweep. Status colors are green for good, amber for attention and red for bad.

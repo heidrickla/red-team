@@ -51,6 +51,12 @@ from redteam_ai_toolkit.inventory import (
 )
 from redteam_ai_toolkit.lab_safety import LabSafetyPlan
 from redteam_ai_toolkit.models import Engagement, EnvironmentProfile, Evidence, FindingStatus, Severity
+from redteam_ai_toolkit.notifications import NotificationChannel, dispatch, finding_event, notify_finding
+from redteam_ai_toolkit.identity_diff import compare as diff_compare
+from redteam_ai_toolkit.oast import OastServer, OastStore
+from redteam_ai_toolkit.repeater import RepeaterRequest
+from redteam_ai_toolkit.repeater import send as repeater_send
+from redteam_ai_toolkit.traffic import TrafficStore
 from redteam_ai_toolkit.profiling import LabTargetProfiler
 from redteam_ai_toolkit.report_generator import generate_markdown_report
 from redteam_ai_toolkit.policy import CommandSafetyPolicy
@@ -523,6 +529,74 @@ def build_parser() -> argparse.ArgumentParser:
     serve_ui.add_argument("--port", type=int, default=8765)
 
     sub.add_parser("show-policy", help="Print the default command safety policy terms.")
+
+    traffic_search = sub.add_parser("traffic-search", help="Search recorded HTTP exchanges.")
+    traffic_search.add_argument("workspace", type=Path)
+    traffic_search.add_argument("--host", default="")
+    traffic_search.add_argument("--contains", default="", help="A substring the URL must contain.")
+    traffic_search.add_argument("--body", default="", help="A substring the request or response body must contain.")
+    traffic_search.add_argument("--limit", type=int, default=10)
+
+    traffic_get = sub.add_parser("traffic-get", help="Show one recorded exchange by id.")
+    traffic_get.add_argument("workspace", type=Path)
+    traffic_get.add_argument("exchange_id")
+
+    repeater = sub.add_parser("repeater-send", help="Send one hand-built request under the engagement's scope.")
+    repeater.add_argument("workspace", type=Path)
+    repeater.add_argument("--method", default="GET")
+    repeater.add_argument("--url", required=True)
+    repeater.add_argument("--header", action="append", default=[], help="A 'Name: value' header; repeatable.")
+    repeater.add_argument("--body", default="")
+    repeater.add_argument("--timeout", type=float, default=30.0)
+    repeater.add_argument("--insecure", action="store_true", help="Skip TLS verification.")
+
+    diff_identity = sub.add_parser("diff-identity", help="Compare two recorded exchanges for BOLA/IDOR.")
+    diff_identity.add_argument("workspace", type=Path)
+    diff_identity.add_argument("baseline_id")
+    diff_identity.add_argument("comparison_id")
+
+    oast_mint = sub.add_parser("oast-mint", help="Mint an OAST callback token.")
+    oast_mint.add_argument("workspace", type=Path)
+    oast_mint.add_argument("--label", required=True)
+    oast_mint.add_argument("--ttl", type=int, default=60, help="Lifetime in minutes.")
+
+    oast_poll = sub.add_parser("oast-poll", help="Poll an OAST token for callbacks.")
+    oast_poll.add_argument("workspace", type=Path)
+    oast_poll.add_argument("token")
+    oast_poll.add_argument("--after", type=int, default=0)
+    oast_poll.add_argument("--limit", type=int, default=50)
+
+    oast_serve = sub.add_parser("oast-serve", help="Run the loopback OAST listener until interrupted.")
+    oast_serve.add_argument("workspace", type=Path)
+    oast_serve.add_argument("--host", default="127.0.0.1")
+    oast_serve.add_argument("--port", type=int, default=0)
+    oast_serve.add_argument("--public-url", default="", help="The public base URL a tunnel exposes.")
+
+    notify_add = sub.add_parser("notify-add-channel", help="Add a notification channel.")
+    notify_add.add_argument("workspace", type=Path)
+    notify_add.add_argument("--name", required=True)
+    notify_add.add_argument("--kind", required=True, choices=["webhook", "email"])
+    notify_add.add_argument("--min-severity", default="Info", choices=[item.value for item in Severity])
+    notify_add.add_argument("--url", default="", help="Webhook URL.")
+    notify_add.add_argument("--token-env", default="", help="Env var holding the webhook bearer token.")
+    notify_add.add_argument("--smtp-host", default="")
+    notify_add.add_argument("--smtp-port", type=int, default=587)
+    notify_add.add_argument("--smtp-user", default="")
+    notify_add.add_argument("--password-env", default="")
+    notify_add.add_argument("--mail-from", default="")
+    notify_add.add_argument("--mail-to", action="append", default=[])
+    notify_add.add_argument("--allow-local", action="store_true", help="Permit a private or loopback webhook host.")
+
+    notify_list = sub.add_parser("notify-list", help="List notification channels.")
+    notify_list.add_argument("workspace", type=Path)
+
+    notify_remove = sub.add_parser("notify-remove-channel", help="Remove a notification channel by name.")
+    notify_remove.add_argument("workspace", type=Path)
+    notify_remove.add_argument("name")
+
+    notify_test = sub.add_parser("notify-test", help="Send a synthetic finding event to the channels.")
+    notify_test.add_argument("workspace", type=Path)
+    notify_test.add_argument("--severity", default="High", choices=[item.value for item in Severity])
     return parser
 
 
@@ -991,6 +1065,7 @@ def add_finding(args: argparse.Namespace) -> None:
         evidence_ids=args.evidence_id,
     )
     engagement.findings.append(finding)
+    notify_finding(engagement, finding)
     engagement.audit_log.append(
         AuditEvent.create("draft-finding", engagement.operator, finding_id=finding.id).to_json()
     )
@@ -1003,6 +1078,7 @@ def set_finding_status(args: argparse.Namespace) -> None:
     engagement = load_engagement(args.workspace)
     finding = next(item for item in engagement.findings if item.id == args.finding_id)
     finding.status = FindingStatus(args.status)
+    notify_finding(engagement, finding, "finding_status_changed")
     if args.retest_notes:
         finding.retest_notes = args.retest_notes
     engagement.audit_log.append(
@@ -1835,6 +1911,153 @@ def show_policy(_: argparse.Namespace) -> None:
         print(f"- {term}")
 
 
+def _parse_header(raw: str) -> tuple[str, str]:
+    name, sep, value = raw.partition(":")
+    if not sep:
+        raise ValueError(f"Header '{raw}' must be in 'Name: value' form.")
+    return name.strip(), value.strip()
+
+
+def traffic_search(args: argparse.Namespace) -> None:
+    with TrafficStore(args.workspace) as store:
+        rows = store.search(host=args.host, contains=args.contains,
+                            body_contains=args.body, limit=args.limit)
+    for row in rows:
+        print(f"{row['id']}  {row['status']}  {row['method']} {row['url']}")
+    if not rows:
+        print("No matching exchanges.")
+
+
+def traffic_get(args: argparse.Namespace) -> None:
+    with TrafficStore(args.workspace) as store:
+        exchange = store.get(args.exchange_id)
+    if exchange is None:
+        raise ValueError(f"No exchange {args.exchange_id}.")
+    print(json.dumps(exchange, indent=2))
+
+
+def repeater_send_command(args: argparse.Namespace) -> None:
+    engagement = load_engagement(args.workspace)
+    request = RepeaterRequest(
+        method=args.method, url=args.url, headers=[_parse_header(item) for item in args.header],
+        body=args.body, timeout=args.timeout, insecure=args.insecure,
+    )
+    result = repeater_send(args.workspace, engagement, request)
+    with engagement_transaction(args.workspace) as live:
+        live.audit_log.append(AuditEvent.create(
+            "repeater-send", live.operator, url=args.url, method=args.method,
+            status=result["status"], exchange_id=result["exchange_id"]).to_json())
+    print(f"{result['status']} {result['reason']}  ({result['elapsed_ms']} ms)  exchange {result['exchange_id']}")
+    for name, value in result["headers"]:
+        print(f"{name}: {value}")
+
+
+def diff_identity_command(args: argparse.Namespace) -> None:
+    with TrafficStore(args.workspace) as store:
+        baseline = store.get(args.baseline_id)
+        comparison = store.get(args.comparison_id)
+    if baseline is None or comparison is None:
+        raise ValueError("Both exchange ids must exist in the traffic store.")
+    result = diff_compare(baseline, comparison)
+    print(f"Verdict: {result.verdict}")
+    print(f"Endpoint: {result.endpoint}")
+    print(result.reason)
+
+
+def oast_mint(args: argparse.Namespace) -> None:
+    store = OastStore(args.workspace)
+    try:
+        minted = store.mint(args.label, ttl_minutes=args.ttl)
+    finally:
+        store.close()
+    print(f"token: {minted['token']}  (ttl {minted['ttl_minutes']} min)")
+    print("Plant the callback URL from a running listener (oast-serve) into the payload.")
+
+
+def oast_poll(args: argparse.Namespace) -> None:
+    store = OastStore(args.workspace)
+    try:
+        result = store.poll(args.token, after_id=args.after, limit=args.limit)
+    finally:
+        store.close()
+    for hit in result["interactions"]:
+        print(f"#{hit['id']}  {hit['method']} {hit['path']}  from {hit['peer']}")
+    print(f"next_after_id: {result['next_after_id']}")
+
+
+def oast_serve(args: argparse.Namespace) -> None:
+    store = OastStore(args.workspace)
+    server = OastServer(store, host=args.host, port=args.port, public_url=args.public_url)
+    server.start()
+    print(f"OAST listener on {args.host}:{server.port}")
+    print(f"Callback base: {server.public_url or f'http://127.0.0.1:{server.port}'}/t/<token>")
+    print("Press Ctrl+C to stop.")
+    try:
+        import time
+        while True:
+            time.sleep(3600)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.stop()
+        store.close()
+
+
+@transaction
+def notify_add_channel(args: argparse.Namespace) -> None:
+    engagement = load_engagement(args.workspace)
+    if any(channel.name == args.name for channel in engagement.notification_channels):
+        raise ValueError(f"A channel named {args.name} already exists.")
+    channel = NotificationChannel(
+        name=args.name, kind=args.kind, min_severity=args.min_severity, url=args.url,
+        token_env=args.token_env, smtp_host=args.smtp_host, smtp_port=args.smtp_port,
+        smtp_user=args.smtp_user, password_env=args.password_env, mail_from=args.mail_from,
+        mail_to=list(args.mail_to), allow_local=args.allow_local,
+    )
+    engagement.notification_channels.append(channel)
+    engagement.audit_log.append(AuditEvent.create(
+        "notify-add-channel", engagement.operator, name=channel.name, kind=channel.kind).to_json())
+    save_engagement(args.workspace, engagement)
+    print(f"Added {channel.kind} channel: {channel.name}")
+
+
+def notify_list(args: argparse.Namespace) -> None:
+    engagement = load_engagement(args.workspace)
+    if not engagement.notification_channels:
+        print("No notification channels.")
+        return
+    for channel in engagement.notification_channels:
+        target = channel.url or ", ".join(channel.mail_to)
+        state = "on" if channel.enabled else "off"
+        print(f"{channel.name}  [{channel.kind}, {state}, >= {channel.min_severity}]  {target}")
+
+
+@transaction
+def notify_remove_channel(args: argparse.Namespace) -> None:
+    engagement = load_engagement(args.workspace)
+    before = len(engagement.notification_channels)
+    engagement.notification_channels = [c for c in engagement.notification_channels if c.name != args.name]
+    if len(engagement.notification_channels) == before:
+        raise ValueError(f"No channel named {args.name}.")
+    engagement.audit_log.append(AuditEvent.create(
+        "notify-remove-channel", engagement.operator, name=args.name).to_json())
+    save_engagement(args.workspace, engagement)
+    print(f"Removed channel: {args.name}")
+
+
+def notify_test(args: argparse.Namespace) -> None:
+    engagement = load_engagement(args.workspace)
+    event = finding_event(engagement.name, {
+        "id": "TEST-0001", "title": "Test notification", "severity": args.severity,
+        "status": "Drafted", "summary": "A synthetic event to verify channel delivery."})
+    results = dispatch(engagement.notification_channels, event)
+    if not results:
+        print("No channel admitted the test event (check enabled state and min severity).")
+    for item in results:
+        status = "ok" if item["ok"] else f"failed: {item.get('error', '')}"
+        print(f"{item['channel']}: {status}")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -1930,6 +2153,17 @@ def main(argv: list[str] | None = None) -> int:
         "inspect-runbook": inspect_runbook,
         "serve-ui": serve_ui,
         "show-policy": show_policy,
+        "traffic-search": traffic_search,
+        "traffic-get": traffic_get,
+        "repeater-send": repeater_send_command,
+        "diff-identity": diff_identity_command,
+        "oast-mint": oast_mint,
+        "oast-poll": oast_poll,
+        "oast-serve": oast_serve,
+        "notify-add-channel": notify_add_channel,
+        "notify-list": notify_list,
+        "notify-remove-channel": notify_remove_channel,
+        "notify-test": notify_test,
     }
     return handlers[args.command](args) or 0
 

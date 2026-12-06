@@ -219,11 +219,13 @@ with the repository copied to `/opt/redteam/console`. The sweep runs on the node
 | Evidence | `/evidence` | Hashed evidence records to review and include in the report |
 | Findings | `/findings` | Draft and review findings with their ATT&CK, OWASP and CIS mappings |
 | Report | `/report` | Generate, review and download the Markdown report |
+| Traffic | `/traffic` | Recorded HTTP exchanges with search, the Repeater and the identity diff |
+| OAST | `/oast` | Mint callback tokens and watch their callbacks |
 | Scope | `/scope` | Typed scope entries, working target, block list, agent allowlist and rules of engagement |
 | Nodes | `/nodes` | Register nodes with their host keys, check them, and see each node's health history |
 | Audit log | `/audit` | Every audited action, searchable and filterable |
 | Library | `/library` | The tool catalog with each tool's summary, prerequisites, safety notes and evidence outputs |
-| Settings | `/settings` | Agent autonomy, admin authority, AI provider, environment profile and log server |
+| Settings | `/settings` | Agent autonomy, admin authority, AI provider, environment profile, log server and notification channels |
 
 Freeze, Resume and Stop are in the header on every screen, and chat sits in a drawer beside the workspace. Every screen path is served as the page, so deep links and reloads work. The console serves its built interface with a Content-Security-Policy header; see `ui/README.md` for the interface's build.
 
@@ -247,6 +249,8 @@ The package installs the CLI as `redteam-ai`; `python -m redteam_ai_toolkit.cli`
 | Frameworks | `list-attack-techniques`, `inspect-attack-technique`, `suggest-attack-mapping`, `map-finding-attack`, `list-owasp-categories`, `inspect-owasp-category`, `suggest-owasp-mapping`, `map-finding-owasp`, `list-cis-controls`, `inspect-cis-control`, `suggest-cis-mapping`, `map-finding-cis` |
 | Cryptography | `list-crypto-checks`, `inspect-crypto-check`, `generate-crypto-review` |
 | Reference | `list-tools`, `inspect-tool`, `list-policy-packs`, `inspect-policy-pack`, `apply-policy-pack`, `list-runbooks`, `inspect-runbook`, `list-scenarios`, `inspect-scenario`, `seed-example` |
+| Traffic and callbacks | `repeater-send`, `traffic-search`, `traffic-get`, `diff-identity`, `oast-mint`, `oast-poll`, `oast-serve` |
+| Notifications | `notify-add-channel`, `notify-list`, `notify-remove-channel`, `notify-test` |
 | Console | `serve-ui` |
 
 The hosted AI provider reads its API key at runtime from an environment variable named by `--api-key-env`; the key is never stored in the engagement.

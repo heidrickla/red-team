@@ -1,7 +1,7 @@
 import { type ComponentType, useState } from "react";
 
 import { useShell } from "@/shell/context";
-import { AdminPanel, AiPanel, AutonomyPanel, EnvironmentPanel, LogServerPanel, type PanelProps } from "./panels";
+import { AdminPanel, AiPanel, AutonomyPanel, EnvironmentPanel, LogServerPanel, NotificationsPanel, type PanelProps } from "./panels";
 import { Card, Page } from "./parts";
 import "@/api/admin-scenario";
 
@@ -11,6 +11,7 @@ const PANELS: Array<{ id: string; label: string; Panel: ComponentType<PanelProps
   { id: "ai", label: "AI provider", Panel: AiPanel },
   { id: "environment", label: "Environment profile", Panel: EnvironmentPanel },
   { id: "log", label: "Log server", Panel: LogServerPanel },
+  { id: "notifications", label: "Notifications", Panel: NotificationsPanel },
 ];
 
 export function SettingsScreen() {

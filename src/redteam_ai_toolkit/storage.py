@@ -31,6 +31,7 @@ from redteam_ai_toolkit.models import (
     RulesOfEngagement,
     Severity,
 )
+from redteam_ai_toolkit.notifications import NotificationChannel
 from redteam_ai_toolkit.test_cases import test_case_from_json
 
 
@@ -320,5 +321,8 @@ def engagement_from_json(raw: dict[str, Any]) -> Engagement:
             cis_control_ids=list(item.get("cis_control_ids", [])),
         )
         for item in raw.get("findings", [])
+    ]
+    engagement.notification_channels = [
+        NotificationChannel.from_json(item) for item in raw.get("notification_channels", [])
     ]
     return engagement

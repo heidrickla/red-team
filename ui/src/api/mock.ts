@@ -4,9 +4,29 @@ import { ApiError } from "./client";
 import { fixtures } from "./fixtures";
 import { applyScopeCommand, isScopeCommand } from "./mock-scope";
 import { completedRun, failedRun, growingRun } from "./runs-fixtures";
-import type { AuditEvent, ChatResponse, EngagementPayload, HealthEntry, ToolRun } from "./types";
+import type { AuditEvent, ChatResponse, EngagementPayload, HealthEntry, NotificationChannel, ToolRun } from "./types";
 
 type Json = Record<string, unknown>;
+
+const BLANK_CHANNEL: NotificationChannel = {
+  name: "",
+  kind: "webhook",
+  enabled: true,
+  min_severity: "Info",
+  include_keywords: [],
+  exclude_keywords: [],
+  on_status_change: true,
+  allow_local: false,
+  url: "",
+  token_env: "",
+  smtp_host: "",
+  smtp_port: 587,
+  smtp_user: "",
+  password_env: "",
+  mail_from: "",
+  mail_to: [],
+  use_tls: true,
+};
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
@@ -238,6 +258,29 @@ export function createMockServer(scenario = "") {
           identity: node.username,
         },
       };
+    }
+    if (method === "GET" && route === "/api/traffic") {
+      return { exchanges: [], total: 0 };
+    }
+    if (method === "GET" && route === "/api/oast-poll") {
+      return { interactions: [], next_after_id: 0 };
+    }
+    if (method === "POST" && route === "/api/notification-channel") {
+      const channels = (state.engagement.notification_channels ??= []);
+      if (data.action === "remove") {
+        state.engagement.notification_channels = channels.filter((item) => item.name !== data.name);
+        audit("notify-remove-channel", { name: data.name });
+      } else if (data.action === "save") {
+        const channel = data.channel as NotificationChannel;
+        state.engagement.notification_channels = [...channels.filter((item) => item.name !== channel.name), { ...BLANK_CHANNEL, ...channel }];
+        audit("notify-save-channel", { name: channel.name, kind: channel.kind });
+      } else if (data.action === "test") {
+        return {
+          results: channels.map((item) => ({ channel: item.name, ok: false, error: "Fixture mode sends nothing." })),
+          engagement: clone(state.engagement),
+        };
+      }
+      return { engagement: clone(state.engagement) };
     }
     if (method === "POST" && route === "/api/workflow-command") {
       return workflowCommand(String(data.command ?? "").trim());

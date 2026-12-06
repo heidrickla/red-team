@@ -9,6 +9,7 @@ from redteam_ai_toolkit.ai import AiSettings
 from redteam_ai_toolkit.inventory import AttackSurface
 from redteam_ai_toolkit.lab_safety import LabSafetyPlan
 from redteam_ai_toolkit.guided_workflow import GuidedWorkflowState
+from redteam_ai_toolkit.notifications import NotificationChannel
 
 
 class Severity(str, Enum):
@@ -161,6 +162,7 @@ class Engagement:
     exploration_threads: list[Any] = field(default_factory=list)
     evidence: list[Evidence] = field(default_factory=list)
     findings: list[Finding] = field(default_factory=list)
+    notification_channels: list[NotificationChannel] = field(default_factory=list)
     audit_log: list[dict[str, Any]] = field(default_factory=list)
     guided_workflow: GuidedWorkflowState = field(default_factory=GuidedWorkflowState)
     # The stored revision this copy was loaded at (None for a new engagement); storage refuses a stale save.
@@ -214,5 +216,6 @@ class Engagement:
             ],
             "evidence": [item.to_json() for item in self.evidence],
             "findings": [item.to_json() for item in self.findings],
+            "notification_channels": [item.to_json() for item in self.notification_channels],
             "audit_log": self.audit_log,
         }

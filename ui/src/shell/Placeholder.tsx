@@ -13,6 +13,8 @@ const BUILT_IN: Record<RouteMatch["screen"], string> = {
   approvals: "F8",
   evidence: "F8",
   findings: "F8",
+  traffic: "F10",
+  oast: "F10",
   report: "F8",
   scope: "F9",
   nodes: "F9",

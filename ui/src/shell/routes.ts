@@ -5,6 +5,8 @@ export type ScreenId =
   | "approvals"
   | "evidence"
   | "findings"
+  | "traffic"
+  | "oast"
   | "report"
   | "scope"
   | "nodes"
@@ -24,6 +26,8 @@ const PATHS: Record<string, ScreenId> = {
   "/approvals": "approvals",
   "/evidence": "evidence",
   "/findings": "findings",
+  "/traffic": "traffic",
+  "/oast": "oast",
   "/report": "report",
   "/scope": "scope",
   "/nodes": "nodes",
@@ -39,6 +43,8 @@ export const SCREEN_LABELS: Record<ScreenId, string> = {
   approvals: "Approvals",
   evidence: "Evidence",
   findings: "Findings",
+  traffic: "Traffic",
+  oast: "OAST",
   report: "Report",
   scope: "Scope",
   nodes: "Nodes",

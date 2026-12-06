@@ -56,7 +56,9 @@ If preparing a run answers "Enable tool execution in Autonomy controls first.", 
 - Execution node: an Ubuntu machine driven over SSH with a pinned host key; every tool is installed from a pinned SHA-256, image digest or hash lock, and `check-node` verifies the node against the console's manifest before it is used.
 - Evidence and findings: hashed, timestamped evidence with outcome colors, findings linked to it with MITRE ATT&CK, OWASP Top 10 and CIS Controls mappings, a test board, policy packs, scenarios and a Markdown report.
 - Recurring sweeps: a definition file of ranges, untouchable addresses and light scan options, run monthly, with a report of what changed since the last sweep and a known-state list for findings already explained.
-- The console: Tasks, Runs, Approvals, Evidence, Findings, Report, Scope, Nodes, Audit log, Library and Settings, behind a per-launch token, dark by default with a light theme.
+- Traffic and callbacks: a searchable store of recorded HTTP exchanges, a Repeater that sends one request unchanged inside the authorized scope, an identity diff that flags candidate BOLA/IDOR, and loopback OAST callbacks for blind SSRF and XXE
+- Notifications: webhook and email channels that fire when a finding is drafted or changes status, filtered by severity, with credentials read from environment variables and never stored
+- The console: Tasks, Runs, Approvals, Evidence, Findings, Traffic, OAST, Report, Scope, Nodes, Audit log, Library and Settings, behind a per-launch token, dark by default with a light theme.
 - AI assistance that explains and structures work and never executes: a local Ollama instance or an OpenAI-compatible hosted provider whose key is read from an environment variable and never stored. Chat commands steer the same runtime as the CLI.
 - Windows and USB installer bundles built and verified from the tree.
 

@@ -58,6 +58,12 @@ from redteam_ai_toolkit.exploration import ExploratoryPlanner
 from redteam_ai_toolkit.inventory import DiscoveryConfidence, DiscoveryNote, Endpoint, Persona, Service
 from redteam_ai_toolkit.knowledge_graph import KnowledgeGraphBuilder
 from redteam_ai_toolkit.lab_safety import LabSafetyPlan
+from redteam_ai_toolkit.identity_diff import compare as compare_exchanges
+from redteam_ai_toolkit.notifications import NotificationChannel, dispatch, finding_event, notify_finding
+from redteam_ai_toolkit.oast import OastStore
+from redteam_ai_toolkit.repeater import RepeaterRequest
+from redteam_ai_toolkit.repeater import send as repeater_send
+from redteam_ai_toolkit.traffic import TrafficStore
 from redteam_ai_toolkit.models import AutonomyMode, Engagement, EnvironmentProfile
 from redteam_ai_toolkit.models import Evidence, FindingStatus, Severity
 from redteam_ai_toolkit.profiling import LabTargetProfiler
@@ -66,7 +72,7 @@ from redteam_ai_toolkit.reporting import draft_finding
 from redteam_ai_toolkit.runbooks import RunbookRegistry
 from redteam_ai_toolkit.scenarios import ScenarioRegistry, seed_scenario
 from redteam_ai_toolkit.scope import TargetKind
-from redteam_ai_toolkit.storage import load_engagement, save_engagement, locked_workspace
+from redteam_ai_toolkit.storage import engagement_transaction, load_engagement, save_engagement, locked_workspace
 from redteam_ai_toolkit.live_tools import ACTIVE, LiveTools, ToolInterrupted, import_outcome
 from redteam_ai_toolkit.guided_workflow import (
     apply_workflow_command,
@@ -364,6 +370,7 @@ def _record_chat_command(workspace: Path, cleaned: str) -> ChatResponse | None:
             evidence_ids=[item.strip() for item in parts[2].split(",") if item.strip()],
         )
         engagement.findings.append(finding)
+        notify_finding(engagement, finding)
         engagement.audit_log.append(AuditEvent.create("chat-draft-finding", engagement.operator, finding_id=finding.id).to_json())
         save_engagement(workspace, engagement)
         return ChatResponse("finding", f"Drafted finding {finding.id}: {finding.title}.", [finding.summary, finding.remediation], [], [])
@@ -374,6 +381,7 @@ def _record_chat_command(workspace: Path, cleaned: str) -> ChatResponse | None:
             return ChatResponse("finding", "Use /set-finding <finding-id> | <status> [| retest notes].", [], [], [])
         finding = next(item for item in engagement.findings if item.id == parts[0])
         finding.status = FindingStatus(parts[1])
+        notify_finding(engagement, finding, "finding_status_changed")
         if len(parts) > 2:
             finding.retest_notes = parts[2]
         engagement.audit_log.append(AuditEvent.create("chat-set-finding-status", engagement.operator, finding_id=finding.id, status=finding.status.value).to_json())
@@ -1062,6 +1070,131 @@ def update_log_server(workspace: Path, payload: dict[str, Any]) -> dict[str, Any
     return engagement.to_json()
 
 
+TRAFFIC_LIST_LIMIT = 50
+
+
+def traffic_list(workspace: Path, query: dict[str, list[str]]) -> dict[str, Any]:
+    """GET /api/traffic: recorded exchanges without bodies, newest first, filtered by host, URL and body text."""
+    def one(name: str) -> str:
+        return query.get(name, [""])[0]
+
+    try:
+        limit = int(one("limit") or TRAFFIC_LIST_LIMIT)
+    except ValueError as exc:
+        raise ValueError("limit must be a number.") from exc
+    with TrafficStore(workspace) as store:
+        rows = store.search(host=one("host"), contains=one("contains"), body_contains=one("body"),
+                            limit=min(limit, TRAFFIC_LIST_LIMIT))
+        total = store.count()
+    for row in rows:
+        for key in ("request_head", "request_body", "response_head", "response_body"):
+            row.pop(key, None)
+    return {"exchanges": rows, "total": total}
+
+
+def traffic_exchange(workspace: Path, exchange_id: str) -> dict[str, Any] | None:
+    with TrafficStore(workspace) as store:
+        return store.get(exchange_id)
+
+
+def _split_headers(raw: Any) -> list[tuple[str, str]]:
+    if isinstance(raw, str):
+        raw = [line for line in raw.splitlines() if line.strip()]
+    headers: list[tuple[str, str]] = []
+    for item in raw or []:
+        name, sep, value = str(item).partition(":")
+        if not sep or not name.strip():
+            raise ValueError(f"Header '{item}' must be in 'Name: value' form.")
+        headers.append((name.strip(), value.strip()))
+    return headers
+
+
+def repeater_send_request(workspace: Path, payload: dict[str, Any]) -> dict[str, Any]:
+    """POST /api/repeater-send: one hand-built request, started by the admin, scope-checked, recorded."""
+    engagement = load_engagement(workspace)
+    _actions_gate(engagement)
+    assert_admin(engagement.admin_authority, engagement.operator, "repeater send")
+    request = RepeaterRequest(
+        method=str(payload.get("method", "GET")).upper(), url=str(payload.get("url", "")).strip(),
+        headers=_split_headers(payload.get("headers")), body=str(payload.get("body", "")),
+        timeout=min(float(payload.get("timeout", 30)), 120.0), insecure=bool(payload.get("insecure", False)),
+    )
+    result = repeater_send(workspace, engagement, request)
+    with engagement_transaction(workspace) as live:
+        live.audit_log.append(AuditEvent.create(
+            "repeater-send", live.operator, url=request.url, method=request.method,
+            status=result["status"], exchange_id=result["exchange_id"]).to_json())
+    return result
+
+
+def identity_diff(workspace: Path, payload: dict[str, Any]) -> dict[str, Any]:
+    """POST /api/diff-identity: classify two recorded exchanges for BOLA/IDOR. Read-only."""
+    with TrafficStore(workspace) as store:
+        baseline = store.get(str(payload.get("baseline", "")))
+        comparison = store.get(str(payload.get("comparison", "")))
+    if baseline is None or comparison is None:
+        raise ValueError("Both exchange ids must exist in the traffic store.")
+    return compare_exchanges(baseline, comparison).to_json()
+
+
+def oast_mint_token(workspace: Path, payload: dict[str, Any]) -> dict[str, Any]:
+    label = str(payload.get("label", "")).strip()
+    if not label:
+        raise ValueError("A label is required.")
+    store = OastStore(workspace)
+    try:
+        return store.mint(label, ttl_minutes=int(payload.get("ttl_minutes", 60)))
+    finally:
+        store.close()
+
+
+def oast_poll_token(workspace: Path, query: dict[str, list[str]]) -> dict[str, Any]:
+    token = query.get("token", [""])[0]
+    if not token:
+        raise ValueError("A token is required.")
+    store = OastStore(workspace)
+    try:
+        return store.poll(token, after_id=int(query.get("after", ["0"])[0] or 0),
+                          limit=int(query.get("limit", ["50"])[0] or 50))
+    finally:
+        store.close()
+
+
+@locked_workspace
+def update_notification_channels(workspace: Path, payload: dict[str, Any]) -> dict[str, Any]:
+    """POST /api/notification-channel: action save (add or replace by name), remove, or test."""
+    engagement = load_engagement(workspace)
+    action = str(payload.get("action", "save"))
+    if action == "test":
+        event = finding_event(engagement.name, {
+            "id": "TEST-0001", "title": "Test notification", "severity": str(payload.get("severity", "High")),
+            "status": "Drafted", "summary": "A synthetic event to verify channel delivery."})
+        return {"results": dispatch(engagement.notification_channels, event), "engagement": engagement.to_json()}
+    if action == "remove":
+        name = str(payload.get("name", ""))
+        remaining = [item for item in engagement.notification_channels if item.name != name]
+        if len(remaining) == len(engagement.notification_channels):
+            raise ValueError(f"No channel named {name}.")
+        engagement.notification_channels = remaining
+        engagement.audit_log.append(AuditEvent.create("notify-remove-channel", engagement.operator, name=name).to_json())
+    elif action == "save":
+        channel = NotificationChannel.from_json(dict(payload.get("channel") or {}))
+        if not channel.name.strip() or channel.kind not in {"webhook", "email"}:
+            raise ValueError("A channel needs a name and a kind of webhook or email.")
+        if channel.kind == "webhook":
+            parsed = urlparse(channel.url)
+            if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+                raise ValueError("The webhook URL must be an http or https URL.")
+        engagement.notification_channels = [item for item in engagement.notification_channels
+                                            if item.name != channel.name] + [channel]
+        engagement.audit_log.append(AuditEvent.create(
+            "notify-save-channel", engagement.operator, name=channel.name, kind=channel.kind).to_json())
+    else:
+        raise ValueError("action must be save, remove or test.")
+    save_engagement(workspace, engagement)
+    return {"engagement": engagement.to_json()}
+
+
 EVENT_LIMIT = 200
 STOP_WAIT_SECONDS = 5.0
 NODE_FIELDS = {"name", "address", "username", "port", "identity_file", "known_hosts_file", "host_key",
@@ -1367,6 +1500,22 @@ def create_server(workspace: Path, host: str, port: int, static_dir: Path | None
                 except ValueError as exc:
                     self._refuse(HTTPStatus.BAD_REQUEST, str(exc) if "after" in str(exc) else "after must be a number.")
                 return
+            if parsed.path in {"/api/traffic", "/api/traffic-exchange", "/api/oast-poll"}:
+                query = parse_qs(parsed.query)
+                try:
+                    if parsed.path == "/api/traffic":
+                        self._send_json(traffic_list(workspace, query))
+                    elif parsed.path == "/api/oast-poll":
+                        self._send_json(oast_poll_token(workspace, query))
+                    else:
+                        exchange = traffic_exchange(workspace, query.get("id", [""])[0])
+                        if exchange is None:
+                            self.send_error(HTTPStatus.NOT_FOUND)
+                            return
+                        self._send_json(exchange)
+                except (ValueError, OSError) as exc:
+                    self._refuse(HTTPStatus.BAD_REQUEST, str(exc))
+                return
             if parsed.path == "/api/tool-file":
                 query = parse_qs(parsed.query)
                 try:
@@ -1476,6 +1625,18 @@ def create_server(workspace: Path, host: str, port: int, static_dir: Path | None
                 if parsed.path == "/api/environment-profile":
                     self._send_json({"engagement": update_environment_profile(workspace, payload,
                                                                               load_engagement(workspace).operator)})
+                    return
+                if parsed.path == "/api/repeater-send":
+                    self._send_json(repeater_send_request(workspace, payload))
+                    return
+                if parsed.path == "/api/diff-identity":
+                    self._send_json(identity_diff(workspace, payload))
+                    return
+                if parsed.path == "/api/oast-mint":
+                    self._send_json(oast_mint_token(workspace, payload))
+                    return
+                if parsed.path == "/api/notification-channel":
+                    self._send_json(update_notification_channels(workspace, payload))
                     return
                 if parsed.path == "/api/log-server":
                     self._send_json({"engagement": update_log_server(workspace, payload)})

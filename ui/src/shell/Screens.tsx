@@ -4,6 +4,8 @@ import { RunPage, RunsScreen } from "@/screens/runs";
 import { ApprovalsScreen } from "@/screens/approvals/ApprovalsScreen";
 import { EvidenceScreen } from "@/screens/evidence/EvidenceScreen";
 import { FindingsScreen } from "@/screens/findings/FindingsScreen";
+import { OastScreen } from "@/screens/oast/OastScreen";
+import { TrafficScreen } from "@/screens/traffic/TrafficScreen";
 import { ReportScreen } from "@/screens/report/ReportScreen";
 import { AuditScreen } from "@/screens/audit/AuditScreen";
 import { LibraryScreen } from "@/screens/library/LibraryScreen";
@@ -22,6 +24,8 @@ export const SCREENS: Record<ScreenId, ComponentType<ScreenProps>> = {
   approvals: ApprovalsScreen,
   evidence: EvidenceScreen,
   findings: FindingsScreen,
+  traffic: TrafficScreen,
+  oast: OastScreen,
   report: ReportScreen,
   scope: ScopeScreen,
   nodes: NodesScreen,

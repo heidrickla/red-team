@@ -1,11 +1,13 @@
 import {
   BookOpen,
   Check,
+  Activity,
   FileText,
   Flag,
   ListChecks,
   type LucideIcon,
   PlayCircle,
+  Radio,
   ScrollText,
   Server,
   Settings,
@@ -44,6 +46,8 @@ const WORK: NavItem[] = [
   },
   { screen: "evidence", label: "Evidence", icon: FileText, count: (c) => nonZero(c.evidence) },
   { screen: "findings", label: "Findings", icon: Flag, count: (c) => nonZero(c.findings) },
+  { screen: "traffic", label: "Traffic", icon: Activity },
+  { screen: "oast", label: "OAST", icon: Radio },
   { screen: "report", label: "Report", icon: FileBarChart },
 ];
 

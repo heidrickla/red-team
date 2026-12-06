@@ -34,6 +34,14 @@ The evidence records made by runs, imports and manual entry. Each record carries
 
 Drafted and reviewed findings with severity, status, evidence count and framework mappings. The detail pane holds the summary, impact, remediation, the linked evidence, and the MITRE ATT&CK, OWASP and CIS mappings.
 
+## Traffic
+
+Every HTTP exchange the Repeater recorded, newest first, searchable by host, URL text and body text (body search needs three characters or more). Open a row to see the request and response. The Repeater sends one request exactly as typed: the path and query reach the server unchanged, the target must be in scope, network actions must be on, and a frozen or stopped engagement refuses it. The identity diff compares two recorded exchanges of the same request made as different identities; a different 200 body for one endpoint is a candidate BOLA/IDOR for a person to confirm. It sends nothing.
+
+## OAST
+
+Mint a callback token with a label and a lifetime, plant its URL in a payload, and watch for callbacks. The listener is a separate process, `redteam-ai oast-serve`, that binds loopback only; the page shows the command. A hit proves the target made an outbound request to that token.
+
 ## Report
 
 ![Report](screenshots/report.png)
@@ -68,7 +76,7 @@ The tool catalog for reference: each tool's group, risk level, actions, summary,
 
 ![Settings](screenshots/settings.png)
 
-Agent autonomy (the autonomy mode, actions per run, the approval, tool execution and network action switches, and the agent allow and block lists), admin authority, the AI provider, the environment profile and the log server. Each panel saves on its own, and none of these controls bypass the scope checks or the admin's approval.
+Agent autonomy (the autonomy mode, actions per run, the approval, tool execution and network action switches, and the agent allow and block lists), admin authority, the AI provider, the environment profile, the log server and the notification channels. Each panel saves on its own, and none of these controls bypass the scope checks or the admin's approval.
 
 ## Retaking the screenshots
 

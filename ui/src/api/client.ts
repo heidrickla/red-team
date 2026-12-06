@@ -3,14 +3,23 @@ import type {
   ControlResult,
   Engagement,
   EngagementPayload,
+  IdentityDiff,
   EventsPayload,
   ExecutionNode,
   NodeBody,
   NodeCheckResult,
+  NotificationChannel,
+  NotificationResult,
+  OastPoll,
+  OastToken,
   OllamaModelsPayload,
+  RepeaterBody,
+  RepeaterResult,
   ToolAction,
   ToolRun,
   ToolRunsPayload,
+  TrafficExchange,
+  TrafficPayload,
   WorkflowCommandResult,
 } from "./types";
 
@@ -287,4 +296,49 @@ export async function saveLogServer(payload: Record<string, unknown>): Promise<E
 /** POST /api/ollama-models: the models an Ollama server advertises; nothing is saved. */
 export function discoverOllamaModels(baseUrl: string): Promise<OllamaModelsPayload> {
   return request("POST", "/api/ollama-models", { base_url: baseUrl });
+}
+
+/** GET /api/traffic: recorded exchanges without bodies, filtered by host, URL and body text. */
+export function getTraffic(filter: { host?: string; contains?: string; body?: string; limit?: number } = {}): Promise<TrafficPayload> {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(filter)) {
+    if (value !== undefined && value !== "") {
+      query.set(key, String(value));
+    }
+  }
+  const text = query.toString();
+  return request("GET", `/api/traffic${text ? `?${text}` : ""}`);
+}
+
+export function getExchange(id: string): Promise<TrafficExchange> {
+  return request("GET", `/api/traffic-exchange?id=${encodeURIComponent(id)}`);
+}
+
+/** POST /api/repeater-send: one hand-built request, admin-started and checked against scope. */
+export function sendRepeater(body: RepeaterBody): Promise<RepeaterResult> {
+  return request("POST", "/api/repeater-send", { ...body, headers: body.headers.split("\n").filter((line) => line.trim()) });
+}
+
+export function diffIdentity(baseline: string, comparison: string): Promise<IdentityDiff> {
+  return request("POST", "/api/diff-identity", { baseline, comparison });
+}
+
+export function mintOastToken(label: string, ttlMinutes: number): Promise<OastToken> {
+  return request("POST", "/api/oast-mint", { label, ttl_minutes: ttlMinutes });
+}
+
+export function pollOast(token: string, after = 0): Promise<OastPoll> {
+  return request("GET", `/api/oast-poll?token=${encodeURIComponent(token)}&after=${after}`);
+}
+
+export async function saveNotificationChannel(channel: Partial<NotificationChannel> & { name: string; kind: string }): Promise<Engagement> {
+  return (await request<{ engagement: Engagement }>("POST", "/api/notification-channel", { action: "save", channel })).engagement;
+}
+
+export async function removeNotificationChannel(name: string): Promise<Engagement> {
+  return (await request<{ engagement: Engagement }>("POST", "/api/notification-channel", { action: "remove", name })).engagement;
+}
+
+export function testNotificationChannels(severity = "High"): Promise<{ results: NotificationResult[]; engagement: Engagement }> {
+  return request("POST", "/api/notification-channel", { action: "test", severity });
 }

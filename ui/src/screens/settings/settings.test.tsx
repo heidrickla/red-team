@@ -25,7 +25,7 @@ function open(panel: string, change: (payload: EngagementPayload) => void = () =
 const posted = (calls: Call[]) => calls.filter((call) => call.method === "POST");
 
 describe("Settings", () => {
-  it("has the five panels", () => {
+  it("has the six panels", () => {
     open("Agent autonomy");
     expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
       "Agent autonomy",
@@ -33,6 +33,7 @@ describe("Settings", () => {
       "AI provider",
       "Environment profile",
       "Log server",
+      "Notifications",
     ]);
   });
 
@@ -176,5 +177,90 @@ describe("Settings", () => {
     const alert = await screen.findByRole("alert");
     expect(within(alert).getByText("Log server URL must be an http or https URL.")).toBeTruthy();
     expect((screen.getByLabelText("URL") as HTMLInputElement).value).toBe("ftp://logs");
+  });
+});
+
+describe("Notifications panel", () => {
+  const channel = {
+    name: "ops",
+    kind: "webhook" as const,
+    enabled: true,
+    min_severity: "High",
+    include_keywords: [],
+    exclude_keywords: [],
+    on_status_change: true,
+    allow_local: false,
+    url: "https://hooks.example/x",
+    token_env: "",
+    smtp_host: "",
+    smtp_port: 587,
+    smtp_user: "",
+    password_env: "",
+    mail_from: "",
+    mail_to: [],
+    use_tls: true,
+  };
+
+  it("lists the saved channels", () => {
+    open("Notifications", (payload) => {
+      payload.engagement.notification_channels = [channel];
+    });
+    const list = screen.getByRole("list", { name: "Notification channels" });
+    expect(within(list).getByText("ops")).toBeTruthy();
+    expect(within(list).getByText(/webhook, High and above/)).toBeTruthy();
+  });
+
+  it("adds a webhook channel with only the webhook fields", async () => {
+    const { calls } = open("Notifications");
+    const add = screen.getByRole("button", { name: "Add channel" }) as HTMLButtonElement;
+    expect(add.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "ops" } });
+    fireEvent.change(screen.getByLabelText("Webhook URL"), { target: { value: "https://hooks.example/x" } });
+    fireEvent.change(screen.getByLabelText("Minimum severity"), { target: { value: "Critical" } });
+    fireEvent.click(add);
+    await waitFor(() => expect(posted(calls)).toHaveLength(1));
+    expect(posted(calls)[0]).toEqual({
+      method: "POST",
+      path: "/api/notification-channel",
+      body: {
+        action: "save",
+        channel: { name: "ops", kind: "webhook", min_severity: "Critical", url: "https://hooks.example/x", token_env: "", allow_local: false },
+      },
+    });
+  });
+
+  it("adds an email channel with a split address list", async () => {
+    const { calls } = open("Notifications");
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "mail" } });
+    fireEvent.change(screen.getByLabelText("Kind"), { target: { value: "email" } });
+    fireEvent.change(screen.getByLabelText("SMTP host"), { target: { value: "smtp.example" } });
+    fireEvent.change(screen.getByLabelText("To"), { target: { value: "a@example.com, b@example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add channel" }));
+    await waitFor(() => expect(posted(calls)).toHaveLength(1));
+    const body = posted(calls)[0].body as { channel: Record<string, unknown> };
+    expect(body.channel.mail_to).toEqual(["a@example.com", "b@example.com"]);
+    expect(body.channel.smtp_host).toBe("smtp.example");
+    expect(body.channel).not.toHaveProperty("url");
+  });
+
+  it("removes a channel", async () => {
+    const { calls } = open("Notifications", (payload) => {
+      payload.engagement.notification_channels = [channel];
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Remove ops" }));
+    await waitFor(() => expect(posted(calls)).toHaveLength(1));
+    expect(posted(calls)[0].body).toEqual({ action: "remove", name: "ops" });
+  });
+
+  it("reports the result of a test send per channel", async () => {
+    const payload = payloadWith((value) => {
+      value.engagement.notification_channels = [channel];
+    });
+    stubFetch(() => ({ body: { results: [{ channel: "ops", ok: false, error: "refused" }], engagement: payload.engagement } }));
+    renderScreen(<SettingsScreen />, payload);
+    fireEvent.click(screen.getByRole("tab", { name: "Notifications" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send a test" }));
+    const results = await screen.findByRole("list", { name: "Test results" });
+    expect(results.textContent).toContain("ops: failed, refused");
   });
 });
