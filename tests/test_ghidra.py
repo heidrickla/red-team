@@ -343,3 +343,30 @@ def test_cli_prints_json_and_reports_errors(tools, ws, capsys, monkeypatch):
     monkeypatch.setenv("PATH", "/usr/bin:/bin")
     with pytest.raises(SystemExit, match="not installed"):
         main(["ghidra-status", str(ws)])
+
+
+def test_alive_is_true_for_a_process_mid_exec_and_false_for_zombies_and_strangers(tmp_path, monkeypatch):
+    import subprocess
+    import sys
+
+    folder = tmp_path / "gh_job"
+    folder.mkdir()
+    mine = subprocess.Popen(["sh", "-c", "sleep 30", str(folder)], start_new_session=True)
+    other = subprocess.Popen(["sleep", "30"], start_new_session=True)
+    gone = subprocess.Popen([sys.executable, "-c", "pass"])
+    try:
+        deadline = time.time() + 5
+        while ghidra._process_state(gone.pid) != "Z" and time.time() < deadline:
+            time.sleep(0.01)
+        assert ghidra._alive(mine.pid, folder) is True
+        assert ghidra._alive(other.pid, folder) is False  # a pid that now belongs to something else
+        assert ghidra._alive(gone.pid, folder) is False  # a zombie has an empty command line and is not alive
+        real = ghidra.Path.read_bytes
+        monkeypatch.setattr(ghidra.Path, "read_bytes",
+                            lambda self: b"" if self.name == "cmdline" and self.parent.name == str(mine.pid) else real(self))
+        assert ghidra._alive(mine.pid, folder) is True  # exec in progress: running, command line not yet readable
+    finally:
+        for process in (mine, other, gone):
+            process.kill()
+            process.wait()
+    assert ghidra._alive(mine.pid, folder) is False

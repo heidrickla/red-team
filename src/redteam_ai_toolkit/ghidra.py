@@ -183,13 +183,29 @@ def _write_meta(folder: Path, meta: dict[str, Any]) -> None:
     tmp.replace(folder / "meta.json")
 
 
+def _process_state(pid: int) -> str:
+    """The kernel's one-letter state for the process, or "" when it does not exist."""
+    try:
+        return Path(f"/proc/{pid}/stat").read_text(encoding="utf-8", errors="replace").rsplit(")", 1)[1].split()[0]
+    except (OSError, IndexError):
+        return ""
+
+
 def _alive(pid: int, folder: Path) -> bool:
-    """True only for a live process whose command line still names this job's folder."""
+    """True for a live process that is this job's: not a zombie, and its command line, when it has one, names the folder.
+
+    A process that is in the middle of exec (`nice` becoming `sh`) reads an empty command line while it runs, so an
+    empty one is not evidence that the process is gone; a zombie or a missing entry is. A non-empty command line
+    without the folder means the pid now belongs to something else.
+    """
+    state = _process_state(pid)
+    if state in ("", "Z", "X"):
+        return False
     try:
         raw = Path(f"/proc/{pid}/cmdline").read_bytes()
     except OSError:
         return False
-    return str(folder).encode() in raw
+    return not raw or str(folder).encode() in raw
 
 
 def _log_tail(folder: Path) -> str:
