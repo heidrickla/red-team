@@ -37,6 +37,7 @@ class AutonomyMode(str, Enum):
     SUGGEST = "suggest"
     PLAN = "plan"
     SUPERVISED = "supervised"
+    AUTONOMOUS = "autonomous"
 
 
 class EnvironmentProfile(str, Enum):

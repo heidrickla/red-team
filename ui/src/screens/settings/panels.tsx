@@ -1,8 +1,10 @@
 // The five Settings panels. Each posts the body the previous console posted, through the same client functions.
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import {
+  armAutonomy,
   discoverOllamaModels,
+  getAutonomy,
   removeNotificationChannel,
   saveAdminAuthority,
   saveAgentControls,
@@ -12,8 +14,9 @@ import {
   saveNotificationChannel,
   sendChat,
   testNotificationChannels,
+  tickAutonomy,
 } from "@/api/client";
-import type { Engagement, NotificationChannel, NotificationResult, OllamaModel } from "@/api/types";
+import type { AutonomyStatus, AutonomyTick, Engagement, NotificationChannel, NotificationResult, OllamaModel } from "@/api/types";
 import { Button } from "@/libs/origin/ui/button";
 import { Input } from "@/libs/origin/ui/input";
 import { CheckRow, Field, SaveBar } from "./parts";
@@ -30,6 +33,7 @@ const AUTONOMY_MODES = [
   ["suggest", "Suggest: the agent proposes, nothing runs"],
   ["plan", "Plan: the agent drafts runs for approval"],
   ["supervised", "Supervised: approved runs start by themselves"],
+  ["autonomous", "Autonomous: allowed runs are approved within a budget"],
 ] as const;
 
 const ENVIRONMENT_PROFILES = [
@@ -182,7 +186,77 @@ export function AutonomyPanel({ engagement, onSaved }: PanelProps) {
           save.clear();
         }}
       />
+      {controls.autonomy_mode === "autonomous" ? <AutonomyOperation /> : null}
     </form>
+  );
+}
+
+function AutonomyOperation() {
+  const [info, setInfo] = useState<AutonomyStatus | null>(null);
+  const [last, setLast] = useState<AutonomyTick | null>(null);
+  const save = useSave();
+  useEffect(() => {
+    let live = true;
+    void getAutonomy().then((value) => {
+      if (live) setInfo(value);
+    }, () => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  return (
+    <section aria-label="Autonomous operation" className="mt-6 rounded-button border border-border px-3 py-3">
+      <p className="mb-2 text-[12px] text-muted-foreground">
+        Intercept rules and the judge decide each prepared run. Allowed runs are approved until the budget is spent; the rest wait for a person.
+        Scope, Freeze and Stop still apply to every run.
+      </p>
+      {info ? (
+        <p role="status" aria-label="Autonomy budget" className="mb-2 text-[13px]">
+          {info.used} of {info.budget} actions used, {info.pending} run{info.pending === 1 ? "" : "s"} waiting
+        </p>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          disabled={save.saving}
+          onClick={() =>
+            void save.run(async () => {
+              const out = await tickAutonomy();
+              setLast(out.result);
+              setInfo(out.status);
+            }, "Pass complete.")
+          }
+        >
+          Run one pass
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          disabled={save.saving}
+          onClick={() =>
+            void save.run(async () => {
+              setInfo(await armAutonomy());
+            }, "Budget refilled.")
+          }
+        >
+          Refill budget
+        </Button>
+        {save.error ? (
+          <p role="alert" className="text-[12px] text-serious">
+            {save.error}
+          </p>
+        ) : null}
+      </div>
+      {last ? (
+        <p aria-label="Last pass" className="mt-2 text-[12px] text-muted-foreground">
+          Last pass: approved {last.approved.length}, held {last.held.length}, stopped {last.denied.length}, refused {last.refused.length}.
+        </p>
+      ) : null}
+    </section>
   );
 }
 

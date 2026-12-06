@@ -301,7 +301,7 @@ export interface Finding {
 }
 
 export interface AgentControls {
-  autonomy_mode: "manual" | "suggest" | "plan" | "supervised";
+  autonomy_mode: "manual" | "suggest" | "plan" | "supervised" | "autonomous";
   require_approval_for_commands: boolean;
   allow_tool_execution: boolean;
   allow_network_actions: boolean;
@@ -561,6 +561,28 @@ export interface InterceptDecision {
   source: string;
   rule: string;
   message: string;
+}
+
+export interface AutonomyStatus {
+  mode: string;
+  active: boolean;
+  stopped: boolean;
+  frozen: boolean;
+  budget: number;
+  used: number;
+  pending: number;
+  require_approval_for_commands: boolean;
+  judge_enabled: boolean;
+}
+
+export interface AutonomyTick {
+  state: "idle" | "working" | "budget" | "stopped" | "frozen";
+  approved: string[];
+  held: Array<{ id: string; reason: string }>;
+  denied: Array<{ id: string; reason: string }>;
+  refused: Array<{ id?: string; tool?: string; reason: string }>;
+  used: number;
+  budget: number;
 }
 
 export interface NotificationResult {

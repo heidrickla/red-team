@@ -318,3 +318,30 @@ describe("Intercept rules panel", () => {
     });
   });
 });
+
+describe("Autonomous operation", () => {
+  const status = { mode: "autonomous", active: true, stopped: false, frozen: false, budget: 3, used: 1, pending: 2, require_approval_for_commands: true, judge_enabled: false };
+
+  it("is hidden until the stored mode is autonomous", () => {
+    open("Agent autonomy");
+    expect(screen.queryByRole("region", { name: "Autonomous operation" })).toBeNull();
+  });
+
+  it("shows the budget and runs a pass", async () => {
+    const payload = payloadWith((value) => {
+      value.engagement.agent_controls.autonomy_mode = "autonomous";
+    });
+    const calls = stubFetch((call) =>
+      call.method === "GET"
+        ? { body: { status } }
+        : { body: { result: { state: "working", approved: ["a"], held: [], denied: [], refused: [], used: 2, budget: 3 }, status: { ...status, used: 2 } } },
+    );
+    renderScreen(<SettingsScreen />, payload);
+    fireEvent.click(screen.getByRole("tab", { name: "Agent autonomy" }));
+    expect((await screen.findByRole("status", { name: "Autonomy budget" })).textContent).toBe("1 of 3 actions used, 2 runs waiting");
+    fireEvent.click(screen.getByRole("button", { name: "Run one pass" }));
+    await waitFor(() => expect(screen.getByLabelText("Last pass").textContent).toContain("approved 1"));
+    expect(calls.filter((call) => call.method === "POST")[0].body).toEqual({ action: "tick" });
+    expect(screen.getByRole("status", { name: "Autonomy budget" }).textContent).toContain("2 of 3");
+  });
+});

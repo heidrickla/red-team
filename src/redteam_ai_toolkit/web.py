@@ -59,6 +59,8 @@ from redteam_ai_toolkit.inventory import DiscoveryConfidence, DiscoveryNote, End
 from redteam_ai_toolkit.knowledge_graph import KnowledgeGraphBuilder
 from redteam_ai_toolkit.lab_safety import LabSafetyPlan
 from redteam_ai_toolkit.identity_diff import compare as compare_exchanges
+from redteam_ai_toolkit.autonomy import AutonomousController, reset_budget
+from redteam_ai_toolkit.autonomy import status as autonomy_status
 from redteam_ai_toolkit.intercept import InterceptRule, JudgeConfig, check_rules, evaluate
 from redteam_ai_toolkit.notifications import NotificationChannel, dispatch, finding_event, notify_finding
 from redteam_ai_toolkit.oast import OastStore
@@ -711,7 +713,7 @@ def _handle_chat_message(workspace: Path, message: str) -> ChatResponse:
             mode="steering-help",
             summary="Steering commands update the engagement and are audited.",
             next_steps=[
-                "/mode <manual|suggest|plan|supervised>",
+                "/mode <manual|suggest|plan|supervised|autonomous>",
                 "/env <lab|internal|external|production>",
                 "/allow <tool, action, or category>",
                 "/block <tool, action, or category>",
@@ -956,7 +958,10 @@ def update_agent_controls(workspace: Path, payload: dict[str, Any]) -> dict[str,
     # Every field here widens or narrows what agents may do; Freeze, Resume and Stop keep their own routes.
     def apply(engagement: Engagement) -> tuple[dict[str, Any], AuditRow]:
         controls = engagement.agent_controls
+        previous = controls.autonomy_mode
         controls.autonomy_mode = AutonomyMode(str(payload.get("autonomy_mode", controls.autonomy_mode.value)))
+        if controls.autonomy_mode is AutonomyMode.AUTONOMOUS and previous is not controls.autonomy_mode:
+            reset_budget(workspace)
         controls.require_approval_for_commands = bool(
             payload.get("require_approval_for_commands", controls.require_approval_for_commands)
         )
@@ -1232,6 +1237,17 @@ def update_intercept_rules(workspace: Path, payload: dict[str, Any]) -> dict[str
         raise ValueError("action must be save, remove, judge or test.")
     save_engagement(workspace, engagement)
     return {"engagement": engagement.to_json()}
+
+
+def autonomy_control(workspace: Path, payload: dict[str, Any]) -> dict[str, Any]:
+    """POST /api/autonomy: action arm (refill the budget) or tick (one pass). Both are admin acts."""
+    action = str(payload.get("action", "tick"))
+    controller = AutonomousController(workspace)
+    if action == "arm":
+        return {"status": controller.arm()}
+    if action == "tick":
+        return {"result": controller.tick().to_json(), "status": autonomy_status(workspace)}
+    raise ValueError("action must be arm or tick.")
 
 
 EVENT_LIMIT = 200
@@ -1532,6 +1548,9 @@ def create_server(workspace: Path, host: str, port: int, static_dir: Path | None
             if parsed.path == "/api/tool-runs":
                 self._send_json({"runs": LiveTools(workspace).list()})
                 return
+            if parsed.path == "/api/autonomy":
+                self._send_json({"status": autonomy_status(workspace)})
+                return
             if parsed.path == "/api/events":
                 raw = parse_qs(parsed.query).get("after", [""])[0]
                 try:
@@ -1676,6 +1695,9 @@ def create_server(workspace: Path, host: str, port: int, static_dir: Path | None
                     return
                 if parsed.path == "/api/notification-channel":
                     self._send_json(update_notification_channels(workspace, payload))
+                    return
+                if parsed.path == "/api/autonomy":
+                    self._send_json(autonomy_control(workspace, payload))
                     return
                 if parsed.path == "/api/intercept-rule":
                     self._send_json(update_intercept_rules(workspace, payload))

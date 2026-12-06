@@ -7,6 +7,7 @@ from typing import Any, Callable, TypeVar
 from urllib.parse import urlsplit
 
 from redteam_ai_toolkit import scope
+from redteam_ai_toolkit.autonomy import reset_budget
 from redteam_ai_toolkit.admin import AdminAuthority, assert_admin
 from redteam_ai_toolkit.ai import OllamaInstance, next_ollama_id, validate_ollama_url
 from redteam_ai_toolkit.audit import AuditEvent
@@ -191,7 +192,11 @@ def set_roe_notes(workspace: Path, notes: str, *, actor: str | None = None) -> s
 
 def set_autonomy_mode(workspace: Path, mode: AutonomyMode, *, audit_action: str = "set-autonomy-mode") -> AutonomyMode:
     def apply(engagement: Engagement) -> tuple[AutonomyMode, AuditRow]:
+        entering = mode is AutonomyMode.AUTONOMOUS and engagement.agent_controls.autonomy_mode is not mode
         engagement.agent_controls.autonomy_mode = mode
+        if entering:
+            # Switching in is the admin act that grants a fresh budget.
+            reset_budget(workspace)
         return mode, (audit_action, {"autonomy_mode": mode.value})
 
     return mutate_authorization(workspace, "autonomy mode changes", apply)

@@ -259,6 +259,24 @@ export function createMockServer(scenario = "") {
         },
       };
     }
+    if (route === "/api/autonomy") {
+      const controls = state.engagement.agent_controls;
+      const status = {
+        mode: controls.autonomy_mode,
+        active: controls.autonomy_mode === "autonomous",
+        stopped: false,
+        frozen: false,
+        budget: controls.max_actions_per_run,
+        used: 0,
+        pending: 0,
+        require_approval_for_commands: controls.require_approval_for_commands,
+        judge_enabled: false,
+      };
+      if (method === "POST" && data.action === "tick") {
+        return { result: { state: "idle", approved: [], held: [], denied: [], refused: [], used: 0, budget: status.budget }, status };
+      }
+      return { status };
+    }
     if (method === "GET" && route === "/api/traffic") {
       return { exchanges: [], total: 0 };
     }

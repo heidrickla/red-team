@@ -8,6 +8,8 @@ import type {
   ExecutionNode,
   NodeBody,
   NodeCheckResult,
+  AutonomyStatus,
+  AutonomyTick,
   InterceptDecision,
   InterceptJudge,
   InterceptRule,
@@ -360,4 +362,16 @@ export async function saveInterceptJudge(judge: InterceptJudge): Promise<Engagem
 
 export async function testIntercept(tool: string, argv: string): Promise<InterceptDecision> {
   return (await request<{ decision: InterceptDecision }>("POST", "/api/intercept-rule", { action: "test", tool, argv })).decision;
+}
+
+export async function getAutonomy(): Promise<AutonomyStatus> {
+  return (await request<{ status: AutonomyStatus }>("GET", "/api/autonomy")).status;
+}
+
+export function tickAutonomy(): Promise<{ result: AutonomyTick; status: AutonomyStatus }> {
+  return request("POST", "/api/autonomy", { action: "tick" });
+}
+
+export async function armAutonomy(): Promise<AutonomyStatus> {
+  return (await request<{ status: AutonomyStatus }>("POST", "/api/autonomy", { action: "arm" })).status;
 }

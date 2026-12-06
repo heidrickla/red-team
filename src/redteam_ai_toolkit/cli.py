@@ -51,6 +51,8 @@ from redteam_ai_toolkit.inventory import (
 )
 from redteam_ai_toolkit.lab_safety import LabSafetyPlan
 from redteam_ai_toolkit.models import Engagement, EnvironmentProfile, Evidence, FindingStatus, Severity
+from redteam_ai_toolkit.autonomy import AutonomousController
+from redteam_ai_toolkit.autonomy import status as autonomy_status
 from redteam_ai_toolkit.intercept import InterceptRule, check_rules, evaluate
 from redteam_ai_toolkit.notifications import NotificationChannel, dispatch, finding_event, notify_finding
 from redteam_ai_toolkit.identity_diff import compare as diff_compare
@@ -598,6 +600,18 @@ def build_parser() -> argparse.ArgumentParser:
     notify_test = sub.add_parser("notify-test", help="Send a synthetic finding event to the channels.")
     notify_test.add_argument("workspace", type=Path)
     notify_test.add_argument("--severity", default="High", choices=[item.value for item in Severity])
+
+    auto_status = sub.add_parser("autonomy-status", help="Show the autonomous mode's budget and held runs.")
+    auto_status.add_argument("workspace", type=Path)
+
+    auto_arm = sub.add_parser("autonomy-arm", help="Refill the autonomous action budget (admin).")
+    auto_arm.add_argument("workspace", type=Path)
+
+    auto_run = sub.add_parser("autonomy-run", help="Work the prepared runs under the autonomous mode.")
+    auto_run.add_argument("workspace", type=Path)
+    auto_run.add_argument("--max-ticks", type=int, default=20)
+    auto_run.add_argument("--interval", type=float, default=2.0)
+    auto_run.add_argument("--once", action="store_true", help="Make one pass and stop.")
 
     rule_add = sub.add_parser("intercept-add-rule", help="Add or replace an intercept rule (allow, ask or deny).")
     rule_add.add_argument("workspace", type=Path)
@@ -2070,6 +2084,30 @@ def notify_remove_channel(args: argparse.Namespace) -> None:
     print(f"Removed channel: {args.name}")
 
 
+def autonomy_status_command(args: argparse.Namespace) -> None:
+    info = autonomy_status(args.workspace)
+    state = "active" if info["active"] else "inactive"
+    print(f"mode {info['mode']} ({state}); budget {info['used']}/{info['budget']}; "
+          f"{info['pending']} run(s) pending; judge {'on' if info['judge_enabled'] else 'off'}")
+
+
+def autonomy_arm_command(args: argparse.Namespace) -> None:
+    info = AutonomousController(args.workspace).arm()
+    print(f"Budget refilled: {info['used']}/{info['budget']}")
+
+
+def autonomy_run_command(args: argparse.Namespace) -> None:
+    controller = AutonomousController(args.workspace)
+    results = [controller.tick()] if args.once else controller.run(max_ticks=args.max_ticks, interval=args.interval)
+    for number, result in enumerate(results, 1):
+        print(f"pass {number}: {result.state}; approved {len(result.approved)}, held {len(result.held)}, "
+              f"stopped {len(result.denied)}, refused {len(result.refused)}; budget {result.used}/{result.budget}")
+        for item in result.held:
+            print(f"  held {item['id']}: {item['reason']}")
+        for item in result.refused:
+            print(f"  refused {item.get('id') or item.get('tool')}: {item['reason']}")
+
+
 @transaction
 def intercept_add_rule(args: argparse.Namespace) -> None:
     engagement = load_engagement(args.workspace)
@@ -2238,6 +2276,9 @@ def main(argv: list[str] | None = None) -> int:
         "notify-list": notify_list,
         "notify-remove-channel": notify_remove_channel,
         "notify-test": notify_test,
+        "autonomy-status": autonomy_status_command,
+        "autonomy-arm": autonomy_arm_command,
+        "autonomy-run": autonomy_run_command,
         "intercept-add-rule": intercept_add_rule,
         "intercept-list": intercept_list,
         "intercept-remove-rule": intercept_remove_rule,
