@@ -83,4 +83,33 @@ describe("Finding cases", () => {
     await waitFor(() => expect(calls.some((call) => call.method === "POST")).toBe(true));
     expect(calls.find((call) => call.method === "POST")?.body).toEqual({ action: "merge", finding_ids: ["FND-0001", "FND-0002"], reason: "same /search parameter" });
   });
+
+  it("shows judge verdicts as proposals and merges only on the second press", async () => {
+    const calls: Array<{ method: string; body: unknown }> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+        calls.push({ method: init?.method ?? "GET", body });
+        const reply = String(url).includes("finding-candidates")
+          ? { finding_id: "FND-0001", total: 1, strong: 1, candidates: [{ finding_id: "FND-0002", title: "Same bug", severity: "High", vuln_class: "x", summary: "", score: 7, tier: "strong", hit_reasons: ["asset overlap"], case_id: "" }] }
+          : body?.action === "review"
+            ? { verdicts: [{ finding_id: "FND-0001", other_id: "FND-0002", verdict: "merged", reason: "One query builder", root_cause_evidence: "Endpoint: /s; Parameter: q; Missing check: binding" }] }
+            : { engagement: reviewScenario(fixtures.engagement).engagement, defects: { reports: 4, defects: 3, cases: 1 } };
+        return new Response(JSON.stringify(reply), { status: 200, headers: { "content-type": "application/json" } });
+      }),
+    );
+    renderScreen(<FindingsScreen />, reviewScenario(fixtures.engagement));
+    fireEvent.click(await screen.findByRole("button", { name: "Ask the judge" }));
+    const list = await screen.findByRole("list", { name: "Judge verdicts" });
+    expect(within(list).getByText("merged")).toBeTruthy();
+    expect(calls.filter((call) => call.method === "POST").map((call) => (call.body as { action: string }).action)).toEqual(["review"]);
+    fireEvent.click(screen.getByRole("button", { name: "Merge the pairs the judge approved" }));
+    await waitFor(() => expect(calls.filter((call) => call.method === "POST")).toHaveLength(2));
+    expect(calls.filter((call) => call.method === "POST")[1].body).toEqual({
+      action: "merge",
+      finding_ids: ["FND-0001", "FND-0002"],
+      reason: "Endpoint: /s; Parameter: q; Missing check: binding",
+    });
+  });
 });

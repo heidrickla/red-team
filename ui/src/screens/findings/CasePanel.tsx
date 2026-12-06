@@ -1,8 +1,8 @@
 // Finding cases: group findings that share one root cause, write one unified report, split a wrong merge.
 import { useEffect, useId, useState } from "react";
 
-import { changeFindingCase, getCaseCandidates } from "@/api/client";
-import type { CaseCandidate, Finding, FindingCase } from "@/api/types";
+import { changeFindingCase, getCaseCandidates, reviewCandidates } from "@/api/client";
+import type { CaseCandidate, CaseVerdict, Finding, FindingCase } from "@/api/types";
 import { Button } from "@/libs/origin/ui/button";
 import { Input } from "@/libs/origin/ui/input";
 import { Pill } from "@/screens/report/shared";
@@ -28,6 +28,7 @@ function CaseForm({ finding, cases, onChanged }: Props) {
   const [report, setReport] = useState(own?.report ?? "");
   const [severity, setSeverity] = useState(own?.severity || "High");
   const [severityReason, setSeverityReason] = useState(own?.severity_reason ?? "");
+  const [verdicts, setVerdicts] = useState<CaseVerdict[] | null>(null);
   const save = useSave();
 
   useEffect(() => {
@@ -131,6 +132,51 @@ function CaseForm({ finding, cases, onChanged }: Props) {
           >
             Merge selected
           </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            className="ml-2 mt-2"
+            disabled={save.saving}
+            onClick={() =>
+              void save.run(async () => {
+                setVerdicts(await reviewCandidates(finding.id));
+              }, "Judge finished.")
+            }
+          >
+            Ask the judge
+          </Button>
+        </div>
+      ) : null}
+      {verdicts ? (
+        <div>
+          <h4 className="text-[12px] font-medium text-subtle">Judge verdicts</h4>
+          <p className="mb-1 text-[12px] text-muted-foreground">Proposals only. Nothing merges until you press the button below.</p>
+          <ul aria-label="Judge verdicts" className="space-y-1">
+            {verdicts.map((item) => (
+              <li key={item.other_id}>
+                <span className="font-mono text-[12px] text-subtle">{item.other_id}</span> <Pill>{item.verdict}</Pill> {item.reason}
+                {item.verdict === "merged" ? <span className="block text-[12px] text-muted-foreground">{item.root_cause_evidence}</span> : null}
+              </li>
+            ))}
+          </ul>
+          {verdicts.some((item) => item.verdict === "merged") ? (
+            <Button
+              type="button"
+              size="sm"
+              className="mt-2"
+              disabled={save.saving}
+              onClick={() => {
+                const merged = verdicts.filter((item) => item.verdict === "merged");
+                void act(
+                  { action: "merge", finding_ids: [finding.id, ...merged.map((item) => item.other_id)], reason: merged.map((item) => item.root_cause_evidence).join(" | ") },
+                  "Merged.",
+                );
+              }}
+            >
+              Merge the pairs the judge approved
+            </Button>
+          ) : null}
         </div>
       ) : null}
       {save.error ? (

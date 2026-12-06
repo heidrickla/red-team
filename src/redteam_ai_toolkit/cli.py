@@ -51,10 +51,10 @@ from redteam_ai_toolkit.inventory import (
 )
 from redteam_ai_toolkit.lab_safety import LabSafetyPlan
 from redteam_ai_toolkit.models import Engagement, EnvironmentProfile, Evidence, FindingStatus, Severity
-from redteam_ai_toolkit import cases, mcp_server
+from redteam_ai_toolkit import case_judge, cases, mcp_server
 from redteam_ai_toolkit.autonomy import AutonomousController
 from redteam_ai_toolkit.autonomy import status as autonomy_status
-from redteam_ai_toolkit.llm_pool import controller_for, shared_pool
+from redteam_ai_toolkit.llm_pool import controller_for, shared_pool, workspace_reviewer
 from redteam_ai_toolkit.intercept import InterceptRule, check_rules, evaluate
 from redteam_ai_toolkit.notifications import NotificationChannel, dispatch, finding_event, notify_finding
 from redteam_ai_toolkit.identity_diff import compare as diff_compare
@@ -614,6 +614,10 @@ def build_parser() -> argparse.ArgumentParser:
     case_merge.add_argument("--finding", action="append", required=True, dest="findings")
     case_merge.add_argument("--title", default="")
     case_merge.add_argument("--reason", required=True, help="The shared root cause: endpoint, parameter, missing check.")
+    case_review = sub.add_parser("case-review", help="Ask the models which candidates are the same defect (admin).")
+    case_review.add_argument("workspace", type=Path)
+    case_review.add_argument("finding_id")
+    case_review.add_argument("--apply", action="store_true", help="Merge the pairs the judge calls merged.")
     case_split = sub.add_parser("case-unmerge", help="Remove a finding from a case and block re-merging (admin).")
     case_split.add_argument("workspace", type=Path)
     case_split.add_argument("case_id")
@@ -2224,6 +2228,26 @@ def case_merge_command(args: argparse.Namespace) -> None:
 
 
 @transaction
+def case_review_command(args: argparse.Namespace) -> None:
+    engagement = load_engagement(args.workspace)
+    assert_admin(engagement.admin_authority, engagement.operator, "finding case changes")
+    verdicts = case_judge.review(engagement, args.finding_id, workspace_reviewer(args.workspace))
+    if not verdicts:
+        print("No candidates to review.")
+        return
+    for item in verdicts:
+        print(f"{item.other_id}: {item.verdict}  {item.reason}")
+        if item.verdict == "merged":
+            print(f"  root cause: {item.root_cause_evidence}")
+    if args.apply:
+        touched = case_judge.apply(engagement, verdicts, actor=engagement.operator, at=utc_now())
+        save_engagement(args.workspace, engagement)
+        print("Merged into: " + (", ".join(touched) or "nothing"))
+    elif any(item.verdict == "merged" for item in verdicts):
+        print("Nothing was merged. Run again with --apply, or merge by hand with case-merge.")
+
+
+@transaction
 def case_unmerge_command(args: argparse.Namespace) -> None:
     engagement = load_engagement(args.workspace)
     assert_admin(engagement.admin_authority, engagement.operator, "finding case changes")
@@ -2455,6 +2479,7 @@ def main(argv: list[str] | None = None) -> int:
         "mcp-audit": mcp_audit_command,
         "case-candidates": case_candidates_command,
         "case-merge": case_merge_command,
+        "case-review": case_review_command,
         "case-unmerge": case_unmerge_command,
         "case-list": case_list_command,
         "case-report": case_report_command,

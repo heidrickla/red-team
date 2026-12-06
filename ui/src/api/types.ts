@@ -328,6 +328,14 @@ export interface CaseCandidate {
   case_id: string;
 }
 
+export interface CaseVerdict {
+  finding_id: string;
+  other_id: string;
+  verdict: "merged" | "independent" | "failed";
+  reason: string;
+  root_cause_evidence: string;
+}
+
 export interface DefectCounts {
   reports: number;
   defects: number;

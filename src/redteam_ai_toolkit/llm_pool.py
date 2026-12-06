@@ -320,3 +320,16 @@ def controller_for(workspace, *, plan: bool = False) -> AutonomousController:
     reviewer = reviewer_from_pool(pool) if engagement.intercept_judge.enabled and has_models else None
     planner = LlmPlanner(pool) if plan and has_models else None
     return AutonomousController(path, reviewer=reviewer, planner=planner)
+
+
+def workspace_reviewer(workspace) -> Reviewer:
+    """A reviewer over the workspace's models, or a refusal when none is configured."""
+    from pathlib import Path
+
+    from redteam_ai_toolkit.storage import load_engagement
+
+    path = Path(workspace)
+    pool = shared_pool(str(path.resolve()), load_engagement(path).ai_settings)
+    if not pool.members:
+        raise ValueError("No model is configured; add an Ollama instance or a hosted provider in Settings.")
+    return reviewer_from_pool(pool)

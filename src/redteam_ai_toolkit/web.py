@@ -59,9 +59,9 @@ from redteam_ai_toolkit.inventory import DiscoveryConfidence, DiscoveryNote, End
 from redteam_ai_toolkit.knowledge_graph import KnowledgeGraphBuilder
 from redteam_ai_toolkit.lab_safety import LabSafetyPlan
 from redteam_ai_toolkit.identity_diff import compare as compare_exchanges
-from redteam_ai_toolkit import cases, mcp_server
+from redteam_ai_toolkit import case_judge, cases, mcp_server
 from redteam_ai_toolkit.autonomy import reset_budget
-from redteam_ai_toolkit.llm_pool import controller_for
+from redteam_ai_toolkit.llm_pool import controller_for, workspace_reviewer
 from redteam_ai_toolkit.autonomy import status as autonomy_status
 from redteam_ai_toolkit.intercept import InterceptRule, JudgeConfig, check_rules, evaluate
 from redteam_ai_toolkit.notifications import NotificationChannel, dispatch, finding_event, notify_finding
@@ -1252,6 +1252,12 @@ def finding_candidates(workspace: Path, query: dict[str, list[str]]) -> dict[str
 def finding_case_control(workspace: Path, payload: dict[str, Any]) -> dict[str, Any]:
     """POST /api/finding-case: action merge, unmerge or report. Admin acts; none edits a member finding."""
     action = str(payload.get("action", ""))
+    if action == "review":
+        # Read-only: the verdicts are proposals. Applying one is a merge, which the admin submits below.
+        engagement = load_engagement(workspace)
+        assert_admin(engagement.admin_authority, engagement.operator, "finding case review")
+        verdicts = case_judge.review(engagement, str(payload.get("finding_id", "")), workspace_reviewer(workspace))
+        return {"verdicts": [item.to_json() for item in verdicts]}
     with engagement_transaction(workspace) as engagement:
         assert_admin(engagement.admin_authority, engagement.operator, "finding case changes")
         if action == "merge":
@@ -1266,7 +1272,7 @@ def finding_case_control(workspace: Path, payload: dict[str, Any]) -> dict[str, 
                 severity=str(payload.get("severity", "")), severity_reason=str(payload.get("severity_reason", "")),
                 expected_version=int(payload.get("version", 0)), actor=engagement.operator)
         else:
-            raise ValueError("action must be merge, unmerge or report.")
+            raise ValueError("action must be merge, unmerge, report or review.")
         result = engagement.to_json()
     return {"engagement": result, "defects": cases.distinct_defects(engagement)}
 
