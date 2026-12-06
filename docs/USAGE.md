@@ -258,7 +258,7 @@ The package installs the CLI as `redteam-ai`; `python -m redteam_ai_toolkit.cli`
 | Finding cases | `case-candidates`, `case-merge`, `case-unmerge`, `case-list`, `case-report` |
 | Case judge | `case-review` (add `--apply` to merge) |
 | Finding retests | `finding-proof`, `retest-run`, `retest-record`, `retest-list` |
-| Noise governor | `noise-status` (set `NOISE_PROFILE` to `quiet`, `balanced` or `aggressive` before starting the console or a command) |
+| Noise governor | `noise-status` (`NOISE_PROFILE` is `aggressive` by default; set `quiet`, `balanced` or `off` before starting the console or a command) |
 | Console | `serve-ui` |
 
 The hosted AI provider reads its API key at runtime from an environment variable named by `--api-key-env`; the key is never stored in the engagement.

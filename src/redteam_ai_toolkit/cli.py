@@ -2301,7 +2301,7 @@ def case_report_command(args: argparse.Namespace) -> None:
 def noise_status_command(args: argparse.Namespace) -> None:
     info = noise.status()
     if not info["enabled"]:
-        print("The noise governor is off. Set NOISE_PROFILE to quiet, balanced or aggressive to pace requests and slow scanners.")
+        print("The noise governor is off (NOISE_PROFILE=off). Unset it for the default, aggressive, or choose quiet or balanced.")
         return
     for key, value in info.items():
         print(f"{key}: {value}")

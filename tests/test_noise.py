@@ -33,16 +33,18 @@ def governor(profile="balanced", **overrides):
 
 @pytest.fixture(autouse=True)
 def clean(monkeypatch):
-    monkeypatch.delenv(noise.ENV, raising=False)
+    monkeypatch.delenv(noise.ENV, raising=False)  # the default, aggressive
     noise.reset()
     yield
     noise.reset()
 
 
-def test_off_by_default_and_unknown_profile_is_an_error(monkeypatch):
+def test_aggressive_by_default_off_on_request_and_unknown_profile_is_an_error(monkeypatch):
+    assert noise.current_profile().name == "aggressive" and noise.governor() is not None
+    monkeypatch.setenv(noise.ENV, "off")
     assert noise.governor() is None and noise.status() == {"profile": "", "enabled": False}
     monkeypatch.setenv(noise.ENV, "loud")
-    with pytest.raises(ValueError, match="quiet, balanced or aggressive"):
+    with pytest.raises(ValueError, match="quiet, balanced, aggressive or off"):
         noise.current_profile()
 
 
@@ -122,9 +124,11 @@ def test_cache_expires_and_skips_errors():
     assert gov.cache_get(key) is None
 
 
-def test_tune_only_lowers_and_is_a_noop_without_a_profile(monkeypatch):
+def test_tune_only_lowers_and_is_a_noop_when_off(monkeypatch):
     args = ("-jsonl", "-rate-limit", "20", "-c", "5", "-u", "http://x")
-    assert noise.tune("nuclei", args) == args
+    assert noise.tune("nuclei", args) == args  # the default aggressive profile caps nothing the adapters set
+    monkeypatch.setenv(noise.ENV, "off")
+    assert noise.tune("naabu", ("-rate", "100")) == ("-rate", "100")
     monkeypatch.setenv(noise.ENV, "quiet")
     assert noise.tune("nuclei", args) == ("-jsonl", "-rate-limit", "2", "-c", "1", "-u", "http://x")
     assert noise.tune("ffuf", ("-rate", "50", "-t", "5")) == ("-rate", "2", "-t", "1")
@@ -169,6 +173,7 @@ def test_repeater_caches_plain_gets_only_under_a_profile(ws, monkeypatch):
     from redteam_ai_toolkit.storage import load_engagement
     url = f"http://127.0.0.1:{port}/a"
     engagement = load_engagement(path)
+    monkeypatch.setenv(noise.ENV, "off")
     send(path, engagement, RepeaterRequest(method="GET", url=url))
     send(path, engagement, RepeaterRequest(method="GET", url=url))
     assert _Handler.hits == 2  # governor off: every send is real
@@ -190,6 +195,9 @@ def test_a_refused_request_is_never_cached_or_sent(ws, monkeypatch):
 
 
 def test_noise_status_command(capsys, monkeypatch):
+    main(["noise-status"])
+    assert "profile: aggressive" in capsys.readouterr().out
+    monkeypatch.setenv(noise.ENV, "off")
     main(["noise-status"])
     assert "off" in capsys.readouterr().out
     monkeypatch.setenv(noise.ENV, "quiet")

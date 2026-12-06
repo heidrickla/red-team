@@ -1,7 +1,7 @@
 """Noise governor: pace the requests Red-Team itself sends, and slow the scanners it launches.
 
-``NOISE_PROFILE`` is ``quiet``, ``balanced`` or ``aggressive``. Unset (or empty) the governor is off and
-nothing changes. With a profile set:
+``NOISE_PROFILE`` is ``quiet``, ``balanced`` or ``aggressive``, and ``aggressive`` is the default when it is
+unset or empty (Lewis, 2026-12-06). ``off`` turns the governor off for a process. With a profile:
 
 * **Pacing.** Each target host gets a token bucket (requests per second and burst), an in-flight limit and a
   random jitter before each send. A 429 or 503 backs the host off, exponentially and capped, and honours a
@@ -29,6 +29,8 @@ from dataclasses import dataclass
 from typing import Any, Iterator
 
 ENV = "NOISE_PROFILE"
+DEFAULT = "aggressive"
+OFF = ("off", "none", "disabled")
 BACKOFF_STATUSES = (429, 503)
 MAX_CACHE_ENTRIES = 256
 MAX_CACHED_BODY = 512 * 1024
@@ -53,16 +55,16 @@ class Profile:
 PROFILES = {
     "quiet": Profile("quiet", 1.0, 1, 1, 0.75, 5.0, 120.0, 60.0, 2, 1, 2),
     "balanced": Profile("balanced", 5.0, 5, 4, 0.25, 2.0, 60.0, 20.0, 10, 3, 3),
-    "aggressive": Profile("aggressive", 25.0, 25, 12, 0.0, 1.0, 30.0, 5.0, 50, 5, 3),
+    "aggressive": Profile("aggressive", 25.0, 25, 12, 0.0, 1.0, 30.0, 5.0, 100, 10, 3),
 }
 
 
 def current_profile() -> Profile | None:
-    name = os.environ.get(ENV, "").strip().casefold()
-    if not name:
+    name = os.environ.get(ENV, "").strip().casefold() or DEFAULT
+    if name in OFF:
         return None
     if name not in PROFILES:
-        raise ValueError(f"{ENV} must be quiet, balanced or aggressive (got {name!r}).")
+        raise ValueError(f"{ENV} must be quiet, balanced, aggressive or off (got {name!r}).")
     return PROFILES[name]
 
 
