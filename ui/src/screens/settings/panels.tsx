@@ -10,6 +10,7 @@ import {
   saveAgentControls,
   saveAiSettings,
   saveEnvironmentProfile,
+  saveOperatingMode,
   saveLogServer,
   saveNotificationChannel,
   sendChat,
@@ -573,14 +574,23 @@ export function AiPanel({ engagement, onSaved }: PanelProps) {
 
 export function EnvironmentPanel({ engagement, onSaved }: PanelProps) {
   const id = useId();
-  const base = { environment_profile: engagement.rules_of_engagement.environment_profile as string };
+  const base = {
+    environment_profile: engagement.rules_of_engagement.environment_profile as string,
+    operating_mode: (engagement.rules_of_engagement.operating_mode ?? "blue") as string,
+  };
   const { draft, set, reset, dirty } = useDraft(base);
   const save = useSave();
 
   const submit = () =>
     save.run(async () => {
-      const stored = await saveEnvironmentProfile(draft.environment_profile);
-      reset({ environment_profile: stored.rules_of_engagement.environment_profile });
+      let stored = await saveEnvironmentProfile(draft.environment_profile);
+      if (draft.operating_mode !== (stored.rules_of_engagement.operating_mode ?? "blue")) {
+        stored = await saveOperatingMode(draft.operating_mode);
+      }
+      reset({
+        environment_profile: stored.rules_of_engagement.environment_profile,
+        operating_mode: stored.rules_of_engagement.operating_mode ?? "blue",
+      });
       onSaved();
     }, "Environment profile saved.");
 
@@ -609,6 +619,21 @@ export function EnvironmentPanel({ engagement, onSaved }: PanelProps) {
           ))}
         </select>
       </Field>
+      <Field label="Operating mode" htmlFor={`${id}-mode`} className="mt-3 max-w-sm">
+        <select
+          id={`${id}-mode`}
+          className={controlClass}
+          value={draft.operating_mode}
+          onChange={(event) => set({ operating_mode: event.target.value })}
+        >
+          <option value="blue">Blue: defensive work, every default guardrail</option>
+          <option value="red">Red: tests a blue team's defences</option>
+        </select>
+      </Field>
+      <p className="mt-2 text-[12px] text-muted-foreground">
+        Red mode stands down the default blocklist and command-policy blocks. Scope, the tool and network switches,
+        approvals and Stop still apply.
+      </p>
       <SaveBar
         label="Save environment profile"
         dirty={dirty}

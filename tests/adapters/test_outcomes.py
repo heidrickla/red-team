@@ -97,7 +97,7 @@ def test_each_adapter_rates_its_fixture(tmp_path, tool, options, files, level, w
 
 
 def test_every_process_adapter_has_a_rating_case():
-    rated = {case[0] for case in CASES} | {"nmap", "nmap-services", "bloodhound"}
+    rated = {case[0] for case in CASES} | {"nmap", "nmap-services", "bloodhound", "ad-smb-posture"}
     process = {tool for (tool, action), adapter in adapters.registry().items() if action == "run" and adapter.remote}
     assert process == rated
 
@@ -111,6 +111,26 @@ def test_nmap_rates_open_ports(tmp_path, hosts, level, words):
     rating = parse(tmp_path, "nmap", {"target": "127.0.0.1", "ports": [22, 80]},
                    {"nmap.xml": NMAP_XML.format(hosts=hosts)})
     assert rating["level"] == level and words in rating["headline"], rating
+
+
+AD_HOST = (
+    '<host><address addr="127.0.0.1" addrtype="ipv4"/><ports><port protocol="tcp" portid="445"><state state="open"/>'
+    '<service name="microsoft-ds"/><script id="smb2-security-mode" output="{signing}"/></port></ports></host>')
+
+
+@pytest.mark.parametrize(("signing", "level", "words"), [
+    ("Message signing enabled but not required", "red", "SMB signing is not required"),
+    ("Message signing enabled and required", "amber", "1 open AD port on 127.0.0.1"),
+])
+def test_ad_smb_posture_rates_smb_signing(tmp_path, signing, level, words):
+    rating = parse(tmp_path, "ad-smb-posture", {"target": "127.0.0.1"},
+                   {"nmap.xml": NMAP_XML.format(hosts=AD_HOST.format(signing=signing))})
+    assert rating["level"] == level and words in rating["headline"], rating
+
+
+def test_ad_smb_posture_with_no_host_is_grey(tmp_path):
+    rating = parse(tmp_path, "ad-smb-posture", {"target": "127.0.0.1"}, {"nmap.xml": NMAP_XML.format(hosts="")})
+    assert rating["level"] == "grey"
 
 
 @pytest.mark.parametrize(("hosts", "level", "words"), [

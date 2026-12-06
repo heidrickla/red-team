@@ -267,7 +267,7 @@ class LiveTools:
         terms = {job["tool"].casefold(), job["action"].casefold(), definition.category.value}
         if controls.allowlist and not terms.intersection(item.casefold() for item in controls.allowlist):
             raise PermissionError(f"{job['tool']} is not in the agent allowlist.")
-        denied = {item.casefold() for item in controls.blocklist + engagement.rules_of_engagement.forbidden_actions}
+        denied = engagement.active_denials()
         if terms.intersection(denied):
             raise PermissionError(f"{job['tool']} / {job['action']} is blocklisted.")
         if adapter.network and not controls.allow_network_actions:

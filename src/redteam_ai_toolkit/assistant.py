@@ -4,7 +4,7 @@ from dataclasses import dataclass
 import json
 
 from redteam_ai_toolkit.ai import AiMessage, AiProvider, AiProviderType, provider_from_settings
-from redteam_ai_toolkit.models import Engagement
+from redteam_ai_toolkit.models import Engagement, OperatingMode
 from redteam_ai_toolkit.policy import CommandSafetyPolicy, ReviewDecision
 
 
@@ -90,8 +90,8 @@ class ScopeAwareAssistant:
             blocked_considerations=[] if workflow_context else blocked,
         )
 
-    def review_candidate_command(self, command: str) -> AssistantRecommendation:
-        review = self.command_policy.review(command)
+    def review_candidate_command(self, command: str, mode: OperatingMode = OperatingMode.BLUE) -> AssistantRecommendation:
+        review = self.command_policy.review(command, mode)
         blocked = review.reasons if review.decision is ReviewDecision.BLOCK else []
         next_steps = review.reminders.copy()
         if review.decision is ReviewDecision.CAUTION:

@@ -128,9 +128,9 @@ describe("Sidebar", () => {
     expect(screen.getByRole("link", { name: /Tasks/ }).getAttribute("aria-current")).toBe("page");
   });
 
-  it("shows the captured demo's counts: 38 tasks and nothing pending", () => {
+  it("shows the captured demo's counts: 41 tasks and nothing pending", () => {
     render(<Sidebar payload={fixtures.engagement} current="runs" go={() => {}} />);
-    expect(screen.getByTestId("count-tasks").textContent).toBe("38");
+    expect(screen.getByTestId("count-tasks").textContent).toBe("41");
     expect(screen.queryByTestId("count-approvals")).toBeNull();
     expect(screen.queryByTestId("count-runs")).toBeNull();
   });

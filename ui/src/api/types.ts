@@ -381,6 +381,7 @@ export interface AdminAuthority {
 
 export interface RulesOfEngagement {
   environment_profile: "lab" | "internal" | "external" | "production";
+  operating_mode: "blue" | "red";
   allowed_assets: string[];
   allowed_techniques: string[];
   forbidden_actions: string[];

@@ -295,6 +295,10 @@ export async function saveAiSettings(payload: Record<string, unknown>): Promise<
   return (await request<{ engagement: Engagement }>("POST", "/api/ai-settings", payload)).engagement;
 }
 
+export async function saveOperatingMode(mode: string): Promise<Engagement> {
+  return (await request<{ engagement: Engagement }>("POST", "/api/operating-mode", { operating_mode: mode })).engagement;
+}
+
 export async function saveEnvironmentProfile(profile: string): Promise<Engagement> {
   return (await request<{ engagement: Engagement }>("POST", "/api/environment-profile", { environment_profile: profile }))
     .engagement;

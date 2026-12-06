@@ -8,7 +8,7 @@ describe("captured fixtures", () => {
   const { engagement: payload } = fixtures;
 
   it("holds the whole catalog, each field of a kind the types know", () => {
-    expect(payload.tools).toHaveLength(34);
+    expect(payload.tools).toHaveLength(37);
     const kinds = new Set<string>(FIELD_KINDS);
     for (const tool of payload.tools) {
       for (const action of tool.runtime.actions) {

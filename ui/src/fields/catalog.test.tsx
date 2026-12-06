@@ -24,8 +24,8 @@ const forms = CATALOG.flatMap((tool) =>
 );
 
 describe("the live catalog fixture", () => {
-  it("holds all 34 tools", () => {
-    expect(CATALOG).toHaveLength(34);
+  it("holds all 37 tools", () => {
+    expect(CATALOG).toHaveLength(37);
   });
 
   it("uses only kinds the renderer has a widget for, and every kind has one", () => {

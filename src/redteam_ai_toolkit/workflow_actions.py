@@ -14,7 +14,7 @@ from redteam_ai_toolkit.audit import AuditEvent
 from redteam_ai_toolkit.guided_workflow import current_target, target_is_authorized
 from redteam_ai_toolkit.inventory import Asset, AssetType
 from redteam_ai_toolkit.notifications import notify_finding
-from redteam_ai_toolkit.models import AutonomyMode, Engagement, EnvironmentProfile, Evidence, Severity
+from redteam_ai_toolkit.models import AutonomyMode, Engagement, EnvironmentProfile, Evidence, OperatingMode, Severity
 from redteam_ai_toolkit.policy_packs import PolicyPack, PolicyPackApplication, apply_policy_pack
 from redteam_ai_toolkit.reporting import draft_finding
 from redteam_ai_toolkit.scope import Target, TargetKind
@@ -180,6 +180,15 @@ def set_environment_profile(workspace: Path, profile: EnvironmentProfile, *, act
         return profile, (audit_action, {"environment_profile": profile.value})
 
     return mutate_authorization(workspace, "environment profile changes", apply, actor=actor)
+
+
+def set_operating_mode(workspace: Path, mode: OperatingMode, *, actor: str | None = None) -> OperatingMode:
+    def apply(engagement: Engagement) -> tuple[OperatingMode, AuditRow]:
+        previous = engagement.rules_of_engagement.operating_mode
+        engagement.rules_of_engagement.operating_mode = mode
+        return mode, ("set-operating-mode", {"operating_mode": mode.value, "previous": previous.value})
+
+    return mutate_authorization(workspace, "operating mode changes", apply, actor=actor)
 
 
 def set_roe_notes(workspace: Path, notes: str, *, actor: str | None = None) -> str:

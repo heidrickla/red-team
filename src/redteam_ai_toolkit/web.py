@@ -42,6 +42,7 @@ from redteam_ai_toolkit.workflow_actions import (
     set_admin_authority,
     set_autonomy_mode,
     set_environment_profile,
+    set_operating_mode,
 )
 from redteam_ai_toolkit.crypto import CryptoRegistry, CryptoReviewPlanner
 from redteam_ai_toolkit import executors
@@ -69,7 +70,7 @@ from redteam_ai_toolkit.oast import OastStore
 from redteam_ai_toolkit.repeater import RepeaterRequest
 from redteam_ai_toolkit.repeater import send as repeater_send
 from redteam_ai_toolkit.traffic import TrafficStore
-from redteam_ai_toolkit.models import AutonomyMode, Engagement, EnvironmentProfile
+from redteam_ai_toolkit.models import AutonomyMode, Engagement, EnvironmentProfile, OperatingMode
 from redteam_ai_toolkit.models import Evidence, FindingStatus, Severity
 from redteam_ai_toolkit.profiling import LabTargetProfiler
 from redteam_ai_toolkit.report_generator import dashboard_coverage, generate_markdown_report
@@ -700,7 +701,8 @@ def _handle_chat_message(workspace: Path, message: str) -> ChatResponse:
 
     if cleaned.startswith("/review "):
         command = cleaned.removeprefix("/review ").strip()
-        recommendation = ScopeAwareAssistant().review_candidate_command(command)
+        recommendation = ScopeAwareAssistant().review_candidate_command(
+            command, load_engagement(workspace).rules_of_engagement.operating_mode)
         _audit(workspace, "chat-review-command", command=command)
         return ChatResponse(
             mode="command-review",
@@ -1034,6 +1036,12 @@ def _parse_list(value: Any) -> list[str]:
         if normalized and normalized not in result:
             result.append(normalized)
     return result
+
+
+def update_operating_mode(workspace: Path, payload: dict[str, Any], actor: str | None = None) -> dict[str, Any]:
+    # Admin only, like the environment profile: the mode decides which guardrails the engagement enforces.
+    set_operating_mode(workspace, OperatingMode(str(payload.get("operating_mode", "blue"))), actor=actor)
+    return load_engagement(workspace).to_json()
 
 
 def update_environment_profile(workspace: Path, payload: dict[str, Any], actor: str | None = None) -> dict[str, Any]:
@@ -1803,6 +1811,10 @@ def create_server(workspace: Path, host: str, port: int, static_dir: Path | None
                 if parsed.path == "/api/environment-profile":
                     self._send_json({"engagement": update_environment_profile(workspace, payload,
                                                                               load_engagement(workspace).operator)})
+                    return
+                if parsed.path == "/api/operating-mode":
+                    self._send_json({"engagement": update_operating_mode(workspace, payload,
+                                                                         load_engagement(workspace).operator)})
                     return
                 if parsed.path == "/api/repeater-send":
                     self._send_json(repeater_send_request(workspace, payload))

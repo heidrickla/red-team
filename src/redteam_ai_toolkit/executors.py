@@ -7,6 +7,7 @@ lifecycle in live_tools has one path.
 """
 from __future__ import annotations
 
+import errno
 import ipaddress
 import os
 import re
@@ -239,6 +240,16 @@ def _group_flags() -> dict[str, Any]:
     return {"start_new_session": True}
 
 
+def _cgroup_gone(exc: OSError) -> bool:
+    """True when a scope's cgroup file went away, either removed (ENOENT) or being removed (ENODEV).
+
+    systemd deletes an empty scope, and in that window the directory entry is still there while the kernel answers a
+    read or write of a cgroup file with ENODEV. A scope that is going away holds no process. Any other error,
+    such as a read-only cgroup tree, is a real failure and is not hidden.
+    """
+    return isinstance(exc, FileNotFoundError) or exc.errno in (errno.ENOENT, errno.ENODEV)
+
+
 class _Group:
     """Every local process a step started: a Windows job object, a systemd user scope, or the POSIX session.
 
@@ -276,8 +287,10 @@ class _Group:
         assert self._cgroup is not None
         try:
             return bool((self._cgroup / "cgroup.procs").read_text(encoding="ascii").strip())
-        except FileNotFoundError:  # systemd removes an empty scope's cgroup
-            return False
+        except OSError as exc:  # systemd removes an empty scope's cgroup
+            if _cgroup_gone(exc):
+                return False
+            raise
 
     def alive(self) -> bool:
         if self._cgroup is not None:
@@ -300,8 +313,10 @@ class _Group:
             if self._cgroup is not None:
                 try:
                     (self._cgroup / "cgroup.kill").write_text("1", encoding="ascii")
-                except FileNotFoundError:
-                    return
+                except OSError as exc:
+                    if _cgroup_gone(exc):
+                        return
+                    raise
                 # Read the cgroup itself: a stop must not depend on the liveness query whose failure it answers.
                 left = self._scope_occupied()
             else:

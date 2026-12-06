@@ -50,7 +50,7 @@ from redteam_ai_toolkit.inventory import (
     Service,
 )
 from redteam_ai_toolkit.lab_safety import LabSafetyPlan
-from redteam_ai_toolkit.models import Engagement, EnvironmentProfile, Evidence, FindingStatus, Severity
+from redteam_ai_toolkit.models import Engagement, EnvironmentProfile, Evidence, FindingStatus, OperatingMode, Severity
 from redteam_ai_toolkit import case_judge, cases, ghidra, mcp_server, noise, retest
 from redteam_ai_toolkit.autonomy import AutonomousController
 from redteam_ai_toolkit.autonomy import status as autonomy_status
@@ -81,6 +81,7 @@ from redteam_ai_toolkit.workflow_actions import (
     run_scope_command,
     set_admin_authority,
     set_environment_profile,
+    set_operating_mode,
     set_roe_notes,
 )
 
@@ -132,6 +133,10 @@ def build_parser() -> argparse.ArgumentParser:
     set_environment = sub.add_parser("set-environment", help="Set the engagement environment profile.")
     set_environment.add_argument("workspace", type=Path)
     set_environment.add_argument("profile", choices=[item.value for item in EnvironmentProfile])
+
+    set_mode = sub.add_parser("set-mode", help="Set the operating mode: blue (defensive, every guardrail) or red (tests a blue team's defences).")
+    set_mode.add_argument("workspace", type=Path)
+    set_mode.add_argument("mode", choices=[item.value for item in OperatingMode])
 
     set_admin = sub.add_parser("set-admin", help="Set UX/UI admin authority controls.")
     set_admin.add_argument("workspace", type=Path)
@@ -633,6 +638,14 @@ def build_parser() -> argparse.ArgumentParser:
     case_report.add_argument("--severity-reason", required=True)
     case_report.add_argument("--version", required=True, type=int, help="The case version you read.")
 
+    ad = sub.add_parser("ad-recon", help="Active Directory recon: DNS SRV, then each domain controller's rootDSE and SMB posture (admin).")
+    ad.add_argument("workspace", type=Path)
+    ad.add_argument("dns_server", help="An in-scope IP that answers DNS for the domain, usually a domain controller.")
+    ad.add_argument("domain", help="The AD domain name, such as corp.example.")
+    ad.add_argument("--node", default="", help="Execution node for the nmap posture step.")
+    ad.add_argument("--no-posture", action="store_true", help="Skip the nmap SMB and LDAP posture step.")
+    ad.add_argument("--dns-port", type=int, default=53)
+
     g_status = sub.add_parser("ghidra-status", help="Whether Ghidra can run here: version, JDK, running jobs.")
     g_status.add_argument("workspace", type=Path)
     g_an = sub.add_parser("ghidra-analyze", help="Start a Ghidra analysis of a binary inside the workspace (admin).")
@@ -1018,6 +1031,11 @@ def remove_blocked_agent_item(args: argparse.Namespace) -> None:
     _agent_list_item(args, "blocklist", add=False)
 
 
+def set_mode(args: argparse.Namespace) -> None:
+    set_operating_mode(args.workspace, OperatingMode(args.mode))
+    print(f"Updated operating mode: {args.mode}")
+
+
 def set_environment(args: argparse.Namespace) -> None:
     set_environment_profile(args.workspace, EnvironmentProfile(args.profile))
     print(f"Updated environment profile: {args.profile}")
@@ -1142,7 +1160,7 @@ def set_ai_provider(args: argparse.Namespace) -> None:
 @transaction
 def review_command(args: argparse.Namespace) -> None:
     engagement = load_engagement(args.workspace)
-    review = CommandSafetyPolicy().review(args.proposed_command)
+    review = CommandSafetyPolicy().review(args.proposed_command, engagement.rules_of_engagement.operating_mode)
     engagement.audit_log.append(
         AuditEvent.create(
             "review-command",
@@ -2340,6 +2358,16 @@ def ghidra_status_command(args: argparse.Namespace) -> None:
     _ghidra_print(lambda: ghidra.status(args.workspace))
 
 
+def ad_recon_command(args: argparse.Namespace) -> None:
+    from redteam_ai_toolkit import ad_workflow
+
+    engagement = load_engagement(args.workspace)
+    assert_admin(engagement.admin_authority, engagement.operator, "Active Directory recon")
+    result = ad_workflow.run(args.workspace, args.dns_server, args.domain, node_id=args.node,
+                             posture=not args.no_posture, dns_port=args.dns_port)
+    print(json.dumps(result["summary"], indent=2))
+
+
 def ghidra_analyze_command(args: argparse.Namespace) -> None:
     engagement = load_engagement(args.workspace)
     assert_admin(engagement.admin_authority, engagement.operator, "Ghidra uploads")
@@ -2513,6 +2541,7 @@ def main(argv: list[str] | None = None) -> int:
         "remove-allowed-agent-item": remove_allowed_agent_item,
         "remove-blocked-agent-item": remove_blocked_agent_item,
         "set-environment": set_environment,
+        "set-mode": set_mode,
         "set-admin": set_admin,
         "add-ollama": add_ollama,
         "list-ollama": list_ollama,
@@ -2612,6 +2641,7 @@ def main(argv: list[str] | None = None) -> int:
         "mcp-token-revoke": mcp_token_revoke_command,
         "mcp-audit": mcp_audit_command,
         "case-candidates": case_candidates_command,
+        "ad-recon": ad_recon_command,
         "ghidra-status": ghidra_status_command,
         "ghidra-analyze": ghidra_analyze_command,
         "ghidra-job": ghidra_job_command,

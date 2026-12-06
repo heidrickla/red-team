@@ -167,6 +167,7 @@ def default_runbooks() -> list[Runbook]:
                 "Data classification handling plan for directory relationship data.",
             ],
             safe_access_steps=[
+                "Start unauthenticated: ad-dns-srv names the domain controllers, ad-ldap-rootdse reads each one's naming contexts and functional levels, ad-smb-posture checks SMB signing and dialects (or run `ad-recon` to chain the three).",
                 "Authenticate with the approved account from the approved workstation or jump host.",
                 "Record domain, user, source host, and collection scope.",
                 "Prefer read-only directory queries and approved collectors.",
@@ -182,7 +183,7 @@ def default_runbooks() -> list[Runbook]:
                 "Do not perform credential dumping, coercion, relay, password spraying, or persistence.",
                 "Treat directory exports as sensitive and restrict distribution.",
             ],
-            common_tools=["bloodhound"],
+            common_tools=["ad-dns-srv", "ad-ldap-rootdse", "ad-smb-posture", "bloodhound"],
         ),
         Runbook(
             name="cloud-account",

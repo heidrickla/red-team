@@ -44,6 +44,32 @@ class AutonomyMode(str, Enum):
     AUTONOMOUS = "autonomous"
 
 
+class OperatingMode(str, Enum):
+    """Blue is defensive work and enforces every default guardrail. Red tests a blue team's defences: the seeded
+    default guardrails and the command policy's term list stand down, while scope, the tool and network switches,
+    approvals, Stop and anything an operator added themselves still apply."""
+
+    BLUE = "blue"
+    RED = "red"
+
+
+DEFAULT_AGENT_BLOCKLIST = (
+    "credential dumping",
+    "malware deployment",
+    "persistence",
+    "stealth or evasion",
+    "destructive changes",
+)
+DEFAULT_FORBIDDEN_ACTIONS = (
+    "credential theft",
+    "malware deployment",
+    "persistence",
+    "stealth or evasion",
+    "destructive changes",
+    "unauthorized third-party targeting",
+)
+
+
 class EnvironmentProfile(str, Enum):
     LAB = "lab"
     INTERNAL = "internal"
@@ -61,15 +87,7 @@ class AgentControls:
     stopped: bool = False
     max_actions_per_run: int = 1
     allowlist: list[str] = field(default_factory=list)
-    blocklist: list[str] = field(
-        default_factory=lambda: [
-            "credential dumping",
-            "malware deployment",
-            "persistence",
-            "stealth or evasion",
-            "destructive changes",
-        ]
-    )
+    blocklist: list[str] = field(default_factory=lambda: list(DEFAULT_AGENT_BLOCKLIST))
     notes: str = ""
 
     def to_json(self) -> dict[str, Any]:
@@ -93,23 +111,16 @@ class LogServerConfig:
 @dataclass
 class RulesOfEngagement:
     environment_profile: EnvironmentProfile = EnvironmentProfile.LAB
+    operating_mode: OperatingMode = OperatingMode.BLUE
     allowed_assets: list[str] = field(default_factory=list)
     allowed_techniques: list[str] = field(default_factory=list)
-    forbidden_actions: list[str] = field(
-        default_factory=lambda: [
-            "credential theft",
-            "malware deployment",
-            "persistence",
-            "stealth or evasion",
-            "destructive changes",
-            "unauthorized third-party targeting",
-        ]
-    )
+    forbidden_actions: list[str] = field(default_factory=lambda: list(DEFAULT_FORBIDDEN_ACTIONS))
     notes: str = ""
 
     def to_json(self) -> dict[str, Any]:
         data = asdict(self)
         data["environment_profile"] = self.environment_profile.value
+        data["operating_mode"] = self.operating_mode.value
         return data
 
 
@@ -193,6 +204,14 @@ class Engagement:
 
     def next_finding_id(self) -> str:
         return f"FND-{len(self.findings) + 1:04d}"
+
+    def active_denials(self) -> set[str]:
+        """The action terms refused outright. Red mode drops the seeded defaults and keeps what an operator added."""
+        terms = list(self.agent_controls.blocklist) + list(self.rules_of_engagement.forbidden_actions)
+        if self.rules_of_engagement.operating_mode is OperatingMode.RED:
+            seeded = {item.casefold() for item in DEFAULT_AGENT_BLOCKLIST + DEFAULT_FORBIDDEN_ACTIONS}
+            terms = [item for item in terms if item.casefold() not in seeded]
+        return {item.casefold() for item in terms}
 
     def to_json(self) -> dict[str, Any]:
         return {

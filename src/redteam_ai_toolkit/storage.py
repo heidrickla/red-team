@@ -26,6 +26,7 @@ from redteam_ai_toolkit.models import (
     EnvironmentProfile,
     Evidence,
     FindingStatus,
+    OperatingMode,
     Finding,
     LogServerConfig,
     RulesOfEngagement,
@@ -223,6 +224,7 @@ def engagement_from_json(raw: dict[str, Any]) -> Engagement:
             environment_profile=EnvironmentProfile(
                 roe_raw.get("environment_profile", EnvironmentProfile.LAB.value)
             ),
+            operating_mode=OperatingMode(roe_raw.get("operating_mode", OperatingMode.BLUE.value)),
             allowed_assets=list(roe_raw.get("allowed_assets", [])),
             allowed_techniques=list(roe_raw.get("allowed_techniques", [])),
             forbidden_actions=list(roe_raw.get("forbidden_actions", [])),

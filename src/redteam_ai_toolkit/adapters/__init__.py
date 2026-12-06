@@ -27,6 +27,7 @@ MODULES = (
     "cloud",
     "kubernetes",
     "active_directory",
+    "ad_recon",
 )
 
 # Task groups, in the console's display order; a tool's group is its defining module's.
@@ -45,7 +46,7 @@ GROUPS = (
 MODULE_GROUPS = {
     "nmap": "network", "portscan": "network", "imports": "imports", "web": "web", "zap": "web", "tls": "tls",
     "supply_chain": "supply-chain", "recon": "recon", "cloud": "cloud", "kubernetes": "kubernetes",
-    "active_directory": "active-directory",
+    "active_directory": "active-directory", "ad_recon": "active-directory",
 }
 # The native module holds one built-in tool per area, so its tools group by catalog category.
 NATIVE_GROUPS = {"network": "network", "web": "web", "crypto": "tls", "evidence": "supply-chain",

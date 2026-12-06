@@ -64,6 +64,7 @@ If preparing a run answers "Enable tool execution in Autonomy controls first.", 
 - MCP server: an optional, token-scoped `/mcp` endpoint where an outside agent reads the engagement and prepares work but cannot approve, resume or widen anything
 - Finding cases: group findings that share a root cause under one unified report, with duplicate suggestions, a split that cannot be re-merged, and a distinct-defect count
 - Ghidra static analysis of native binaries built in: decompile functions, extract strings, rank attack surface (`ghidra_*` tools and a skill)
+- Operating modes (blue for defensive work, red for testing a blue team's defences) and automated Active Directory reconnaissance (`ad-dns-srv`, `ad-ldap-rootdse`, `ad-smb-posture`, `ad-recon`)
 - Noise governor: `NOISE_PROFILE` (aggressive by default, or quiet, balanced, off) paces Red-Team's own requests per host and slows the scanners it launches
 - Finding retests: replay a finding's proof request through the Repeater and record reproduced, fixed or inconclusive, with a control request so one miss never proves a fix
 - The console: Tasks, Runs, Approvals, Evidence, Findings, Traffic, OAST, Report, Scope, Nodes, Audit log, Library and Settings, behind a per-launch token, dark by default with a light theme.

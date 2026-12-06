@@ -31,6 +31,7 @@
     },
     "rules_of_engagement": {
       "environment_profile": "lab",
+      "operating_mode": "blue",
       "allowed_assets": [],
       "allowed_techniques": [],
       "forbidden_actions": [
@@ -130,6 +131,284 @@
     ]
   },
   "tools": [
+    {
+      "name": "ad-dns-srv",
+      "category": "active-directory",
+      "risk": "low-noise",
+      "summary": "Asks one in-scope DNS server for a domain's AD service records (LDAP, Kerberos, kpasswd, global catalog).",
+      "command_templates": [
+        "dig @<dns-server> _ldap._tcp.dc._msdcs.<domain> SRV"
+      ],
+      "prerequisites": [
+        "A DNS server inside the engagement scope",
+        "The AD domain name"
+      ],
+      "evidence_outputs": [
+        "Domain controller names, ports and addresses"
+      ],
+      "safety_notes": [
+        "Five SRV queries; no zone transfer and no name guessing."
+      ],
+      "actions": [
+        "run"
+      ],
+      "runtime": {
+        "actions": [
+          "run"
+        ],
+        "declared": [
+          "run"
+        ],
+        "ready": true,
+        "run_ready": true,
+        "local_run_ready": true,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": true,
+            "state": "ready",
+            "reason": "Built in; runs on the console host."
+          }
+        ],
+        "group": "active-directory",
+        "group_label": "Active Directory",
+        "executable": "",
+        "status": "Native tool",
+        "requires_asset": false,
+        "fields": {
+          "run": [
+            {
+              "name": "target",
+              "kind": "ip",
+              "label": "Target IP",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "domain",
+              "kind": "server-name",
+              "label": "AD domain name",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "port",
+              "kind": "port",
+              "label": "DNS port",
+              "required": false,
+              "default": "53",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": [
+          {
+            "action": "run",
+            "id": "ad-dns",
+            "label": "Find domain controllers (DNS)",
+            "note": "Five SRV queries to one DNS server; no zone transfer."
+          }
+        ]
+      },
+      "group": "active-directory",
+      "group_label": "Active Directory"
+    },
+    {
+      "name": "ad-ldap-rootdse",
+      "category": "active-directory",
+      "risk": "low-noise",
+      "summary": "Reads the anonymous LDAP rootDSE of one in-scope server: naming contexts, host name, functional levels.",
+      "command_templates": [
+        "ldapsearch -x -H ldap://<dc> -s base -b '' namingContexts"
+      ],
+      "prerequisites": [
+        "A domain controller or LDAP server inside the engagement scope"
+      ],
+      "evidence_outputs": [
+        "Naming contexts",
+        "DNS host name",
+        "Domain and forest functional levels"
+      ],
+      "safety_notes": [
+        "One base-scope search of the empty DN with no bind; no directory object is read."
+      ],
+      "actions": [
+        "run"
+      ],
+      "runtime": {
+        "actions": [
+          "run"
+        ],
+        "declared": [
+          "run"
+        ],
+        "ready": true,
+        "run_ready": true,
+        "local_run_ready": true,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": true,
+            "state": "ready",
+            "reason": "Built in; runs on the console host."
+          }
+        ],
+        "group": "active-directory",
+        "group_label": "Active Directory",
+        "executable": "",
+        "status": "Native tool",
+        "requires_asset": false,
+        "fields": {
+          "run": [
+            {
+              "name": "target",
+              "kind": "ip",
+              "label": "Target IP",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            },
+            {
+              "name": "port",
+              "kind": "port",
+              "label": "LDAP port",
+              "required": false,
+              "default": "389",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": [
+          {
+            "action": "run",
+            "id": "ad-ldap",
+            "label": "Read the LDAP rootDSE",
+            "note": "One anonymous base search of the empty DN; no bind."
+          }
+        ]
+      },
+      "group": "active-directory",
+      "group_label": "Active Directory"
+    },
+    {
+      "name": "ad-smb-posture",
+      "category": "active-directory",
+      "risk": "noisy",
+      "summary": "Checks SMB signing, SMB dialects, OS discovery and the LDAP rootDSE on the AD ports of one in-scope IP.",
+      "command_templates": [
+        "nmap -sT -p 88,135,389,445,636,3268 --script smb2-security-mode,smb-protocols,ldap-rootdse <target>"
+      ],
+      "prerequisites": [
+        "Written authorization for the target asset"
+      ],
+      "evidence_outputs": [
+        "SMB signing state",
+        "SMB dialects",
+        "Open AD ports"
+      ],
+      "safety_notes": [
+        "The script list is fixed; no brute-force, user enumeration or exploit script runs."
+      ],
+      "actions": [
+        "run"
+      ],
+      "runtime": {
+        "actions": [
+          "run"
+        ],
+        "declared": [
+          "run"
+        ],
+        "ready": true,
+        "run_ready": false,
+        "local_run_ready": false,
+        "nodes": {},
+        "hosts": [
+          {
+            "id": "console",
+            "name": "Console host",
+            "kind": "console",
+            "hostname": "redteam-console",
+            "ready": false,
+            "state": "needs",
+            "reason": "Needs nmap on the console host."
+          }
+        ],
+        "group": "active-directory",
+        "group_label": "Active Directory",
+        "executable": "",
+        "status": "Run needs nmap on the console host or a ready execution node",
+        "requires_asset": false,
+        "fields": {
+          "run": [
+            {
+              "name": "target",
+              "kind": "ip",
+              "label": "Target IP",
+              "required": true,
+              "default": "",
+              "choices": [],
+              "minimum": 0,
+              "maximum": 0,
+              "snapshot": "",
+              "ref_tool": "",
+              "ref_output": "",
+              "root": ""
+            }
+          ]
+        },
+        "tasks": [
+          {
+            "action": "run",
+            "id": "ad-smb",
+            "label": "Check SMB and LDAP posture",
+            "note": "Fixed nmap scripts for SMB signing, dialects and rootDSE."
+          }
+        ]
+      },
+      "group": "active-directory",
+      "group_label": "Active Directory"
+    },
     {
       "name": "bloodhound",
       "category": "active-directory",
@@ -3571,6 +3850,9 @@
       "id": "active-directory",
       "label": "Active Directory",
       "tools": [
+        "ad-dns-srv",
+        "ad-ldap-rootdse",
+        "ad-smb-posture",
         "bloodhound"
       ]
     },

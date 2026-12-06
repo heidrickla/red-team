@@ -259,6 +259,8 @@ The package installs the CLI as `redteam-ai`; `python -m redteam_ai_toolkit.cli`
 | Case judge | `case-review` (add `--apply` to merge) |
 | Finding retests | `finding-proof`, `retest-run`, `retest-record`, `retest-list` |
 | Ghidra | `ghidra-status`, `ghidra-analyze`, `ghidra-job`, `ghidra-functions`, `ghidra-decompile`, `ghidra-strings`, `ghidra-surface` (need `analyzeHeadless` and a JDK; see `skills/ghidra/SKILL.md`) |
+| Active Directory recon | `ad-recon <workspace> <dns-ip> <domain>` runs `ad-dns-srv`, then `ad-ldap-rootdse` and `ad-smb-posture` on each in-scope controller it finds (`--no-posture` skips nmap, `--node` picks the node); the three tools also run singly from Tasks |
+| Operating mode | `set-mode <workspace> blue\|red`; red stands down the default blocklist and the command policy's block terms and keeps scope, switches, approvals and Stop |
 | Noise governor | `noise-status` (`NOISE_PROFILE` is `aggressive` by default; set `quiet`, `balanced` or `off` before starting the console or a command) |
 | Console | `serve-ui` |
 

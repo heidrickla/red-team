@@ -101,11 +101,12 @@ class ToolPlanner:
                 0,
                 f"Tool '{tool_name}' is not in the agent allowlist; require explicit human approval.",
             )
-        if tool_name in engagement.agent_controls.blocklist:
+        denied = engagement.active_denials()
+        if tool_name.casefold() in denied:
             warnings.insert(0, f"Tool '{tool_name}' is in the agent blocklist.")
         objective_text = objective.casefold()
-        for blocked_item in engagement.agent_controls.blocklist:
-            if blocked_item.casefold() in objective_text:
+        for blocked_item in sorted(denied & {item.casefold() for item in engagement.agent_controls.blocklist}):
+            if blocked_item in objective_text:
                 warnings.insert(0, f"Objective references blocklisted item: {blocked_item}.")
         if tool.risk in {ToolRisk.NOISY, ToolRisk.INTRUSIVE, ToolRisk.BLOCKED_BY_DEFAULT}:
             if environment == "lab":
@@ -125,7 +126,7 @@ class ToolPlanner:
         candidate_commands = tool.command_templates[:]
         policy_decisions: dict[str, str] = {}
         for command in candidate_commands:
-            review = self.command_policy.review(command)
+            review = self.command_policy.review(command, engagement.rules_of_engagement.operating_mode)
             policy_decisions[command] = review.decision.value
             if review.decision is ReviewDecision.BLOCK:
                 warnings.extend(review.reasons)

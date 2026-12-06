@@ -2,6 +2,120 @@
   "source": "ui/scripts/catalog_fixtures.py: tools[].runtime.fields of the adapter catalog",
   "tools": [
     {
+      "name": "ad-dns-srv",
+      "actions": [
+        "run"
+      ],
+      "fields": {
+        "run": [
+          {
+            "name": "target",
+            "kind": "ip",
+            "label": "Target IP",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "domain",
+            "kind": "server-name",
+            "label": "AD domain name",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "port",
+            "kind": "port",
+            "label": "DNS port",
+            "required": false,
+            "default": "53",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "ad-ldap-rootdse",
+      "actions": [
+        "run"
+      ],
+      "fields": {
+        "run": [
+          {
+            "name": "target",
+            "kind": "ip",
+            "label": "Target IP",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          },
+          {
+            "name": "port",
+            "kind": "port",
+            "label": "LDAP port",
+            "required": false,
+            "default": "389",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "ad-smb-posture",
+      "actions": [
+        "run"
+      ],
+      "fields": {
+        "run": [
+          {
+            "name": "target",
+            "kind": "ip",
+            "label": "Target IP",
+            "required": true,
+            "default": "",
+            "choices": [],
+            "minimum": 0,
+            "maximum": 0,
+            "snapshot": "",
+            "ref_tool": "",
+            "ref_output": "",
+            "root": ""
+          }
+        ]
+      }
+    },
+    {
       "name": "bloodhound",
       "actions": [
         "run",

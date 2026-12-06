@@ -71,14 +71,14 @@ function rowOf(name: string): HTMLTableRowElement {
 }
 
 describe("rows from the catalog", () => {
-  it("lists all 34 catalog tools exactly once, each in a design group, plus the four checkpoints", () => {
+  it("lists all 37 catalog tools exactly once, each in a design group, plus the four checkpoints", () => {
     const payload = demoPayload();
-    expect(payload.tools).toHaveLength(34);
+    expect(payload.tools).toHaveLength(37);
     const rows = buildRows(payload);
     const tools = rows.filter((row) => row.kind === "tool").map((row) => row.name);
     expect(tools.sort()).toEqual(payload.tools.map((item) => item.name).sort());
-    expect(new Set(tools).size).toBe(34);
-    expect(rows).toHaveLength(38);
+    expect(new Set(tools).size).toBe(37);
+    expect(rows).toHaveLength(41);
     const ids = new Set<string>(payload.task_groups.map((group) => group.id));
     expect(rows.every((row) => ids.has(row.group))).toBe(true);
   });
@@ -128,7 +128,7 @@ describe("rows from the catalog", () => {
     for (const item of payload.tools) {
       expect(names.filter((name) => name === item.name)).toHaveLength(1);
     }
-    expect(names).toHaveLength(38);
+    expect(names).toHaveLength(41);
     for (const group of payload.task_groups) {
       expect(screen.getByRole("row", { name: group.label })).toBeTruthy();
     }
@@ -160,7 +160,7 @@ describe("filters and search", () => {
     expect(names).not.toContain("Confirm scope");
 
     fireEvent.click(within(bar).getByRole("button", { name: /^All/ }));
-    expect(taskRows()).toHaveLength(38);
+    expect(taskRows()).toHaveLength(41);
     fireEvent.change(screen.getByLabelText("Find a task or tool"), { target: { value: "nucl" } });
     expect(taskRows()).toEqual(["nuclei"]);
   });

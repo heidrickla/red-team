@@ -1,6 +1,7 @@
 """stdout.txt and stderr.txt never exceed their caps on the console, however fast the process writes or exits."""
 from __future__ import annotations
 
+import errno
 import os
 import re
 import shutil
@@ -618,3 +619,42 @@ def test_a_step_planned_for_another_boundary_is_refused(tmp_path):
     step = plan_step([sys.executable, *spec.args], spec, "a" * 32) | {"boundary": other}
     with pytest.raises(ValueError, match="prepare the run again"):
         LocalExecutor().spawn(step, tmp_path)
+
+
+class _Cgroup:
+    """A cgroup directory whose files answer with one error, as a scope does while systemd removes it."""
+
+    def __init__(self, error):
+        self.error, self.name = error, "rt-test.scope"
+
+    def __truediv__(self, _name):
+        return self
+
+    def read_text(self, **_):
+        raise self.error
+
+    def write_text(self, *_, **__):
+        raise self.error
+
+
+def _group_on(error):
+    from redteam_ai_toolkit.executors import _Group
+
+    group = object.__new__(_Group)
+    group.pid, group._job, group._cgroup = 0, 0, _Cgroup(error)
+    return group
+
+
+@pytest.mark.parametrize("code", [errno.ENOENT, errno.ENODEV])
+def test_a_scope_that_is_being_removed_holds_nothing(code):
+    group = _group_on(OSError(code, os.strerror(code)))
+    assert group.alive() is False
+    group.kill()  # nothing to kill and nothing raised
+
+
+def test_a_read_only_cgroup_is_still_an_error():
+    group = _group_on(OSError(errno.EROFS, os.strerror(errno.EROFS)))
+    with pytest.raises(OSError):
+        group.alive()
+    with pytest.raises(OSError):
+        group.kill()

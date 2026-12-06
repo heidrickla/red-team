@@ -96,6 +96,7 @@ export function createAdminMock(): Handler {
     objective: "Map exposed services on 203.0.113.5 and validate the web tier",
     allowed: ["203.0.113.5", "203.0.113.0/28", "domain:lab.example.com", "aws:111122223333", "path:/srv/lab/artifacts"],
     environment_profile: "lab",
+    operating_mode: "blue",
     controls: { autonomy_mode: "supervised", require_approval_for_commands: true, allow_tool_execution: true, allow_network_actions: true, max_actions_per_run: 3, allowlist: ["nmap", "nuclei"], blocklist: ["203.0.113.1", "credential dumping", "image:registry.lab/prod-db"], notes: "" } as Json,
     admin: { admin_name: "avery", require_admin_for_approvals: true, require_admin_for_freeze_resume_stop: true, require_admin_for_execution: true, notes: "" } as Json,
     ai: { provider_type: "ollama", default_ollama_instance_id: "OLL-0001", ollama_instances: [{ id: "OLL-0001", name: "Workstation-01", base_url: "http://127.0.0.1:11434", default_model: "llama3.1:8b", enabled: true, notes: "" }], hosted_provider: { base_url: "", model: "", api_key_env: "" } } as Json,
@@ -113,6 +114,7 @@ export function createAdminMock(): Handler {
     engagement.guided_workflow.objective = overlay.objective;
     engagement.rules_of_engagement.allowed_assets = [...overlay.allowed];
     engagement.rules_of_engagement.environment_profile = overlay.environment_profile as never;
+    engagement.rules_of_engagement.operating_mode = overlay.operating_mode as never;
     Object.assign(engagement.agent_controls, overlay.controls);
     engagement.admin_authority = clone(overlay.admin) as never;
     engagement.ai_settings = clone(overlay.ai);
@@ -219,6 +221,10 @@ export function createAdminMock(): Handler {
       case "/api/environment-profile":
         overlay.environment_profile = String(data.environment_profile);
         record("update-environment-profile", data);
+        return { engagement: (await compose()).engagement };
+      case "/api/operating-mode":
+        overlay.operating_mode = String(data.operating_mode);
+        record("set-operating-mode", data);
         return { engagement: (await compose()).engagement };
       case "/api/log-server": {
         const url = String(data.url ?? "").trim();

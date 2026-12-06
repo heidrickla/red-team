@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 
+from redteam_ai_toolkit.models import OperatingMode
+
 
 class ReviewDecision(str, Enum):
     ALLOW = "allow"
@@ -67,7 +69,7 @@ class CommandSafetyPolicy:
         "whoami",
     }
 
-    def review(self, command: str) -> CommandReview:
+    def review(self, command: str, mode: OperatingMode = OperatingMode.BLUE) -> CommandReview:
         normalized = command.casefold()
         reasons: list[str] = []
         reminders = [
@@ -83,6 +85,11 @@ class CommandSafetyPolicy:
         if executable == "format":
             reasons.append("Destructive disk operations are blocked.")
 
+        if reasons and mode is OperatingMode.RED:
+            # Red mode tests a blue team's defences, so the term list warns and never blocks. Scope, approvals and
+            # the switches still decide whether the command runs.
+            reminders.append("Red mode: this command matches a blue-mode block term; it needs scope and approval.")
+            return CommandReview(ReviewDecision.CAUTION, [f"Red mode: {reason}" for reason in reasons], reminders)
         if reasons:
             return CommandReview(ReviewDecision.BLOCK, reasons, reminders)
 

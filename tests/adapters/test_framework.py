@@ -188,7 +188,7 @@ def test_output_cap_covers_every_declared_output(lab, monkeypatch):
 
 def test_every_catalog_entry_declares_an_action_and_adapters_match_it():
     tools = {tool.name: tool for tool in default_tools()}
-    assert len(tools) == 34
+    assert len(tools) == 37
     assert all(tool.actions and set(tool.actions) <= {"run", "import"} for tool in tools.values())
     for (tool, action), adapter in adapters.registry().items():
         assert action in tools[tool].actions and adapter.tool == tool and adapter.action == action
