@@ -258,6 +258,7 @@ The package installs the CLI as `redteam-ai`; `python -m redteam_ai_toolkit.cli`
 | Finding cases | `case-candidates`, `case-merge`, `case-unmerge`, `case-list`, `case-report` |
 | Case judge | `case-review` (add `--apply` to merge) |
 | Finding retests | `finding-proof`, `retest-run`, `retest-record`, `retest-list` |
+| Ghidra | `ghidra-status`, `ghidra-analyze`, `ghidra-job`, `ghidra-functions`, `ghidra-decompile`, `ghidra-strings`, `ghidra-surface` (set `GHIDRA_SIDECAR_URL`; see `skills/ghidra/SKILL.md`) |
 | Noise governor | `noise-status` (`NOISE_PROFILE` is `aggressive` by default; set `quiet`, `balanced` or `off` before starting the console or a command) |
 | Console | `serve-ui` |
 

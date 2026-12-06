@@ -51,7 +51,7 @@ from redteam_ai_toolkit.inventory import (
 )
 from redteam_ai_toolkit.lab_safety import LabSafetyPlan
 from redteam_ai_toolkit.models import Engagement, EnvironmentProfile, Evidence, FindingStatus, Severity
-from redteam_ai_toolkit import case_judge, cases, mcp_server, noise, retest
+from redteam_ai_toolkit import case_judge, cases, ghidra, mcp_server, noise, retest
 from redteam_ai_toolkit.autonomy import AutonomousController
 from redteam_ai_toolkit.autonomy import status as autonomy_status
 from redteam_ai_toolkit.llm_pool import controller_for, shared_pool, workspace_reviewer
@@ -633,6 +633,31 @@ def build_parser() -> argparse.ArgumentParser:
     case_report.add_argument("--severity-reason", required=True)
     case_report.add_argument("--version", required=True, type=int, help="The case version you read.")
 
+    sub.add_parser("ghidra-status", help="Ghidra sidecar health, version and capabilities (GHIDRA_SIDECAR_URL).")
+    g_an = sub.add_parser("ghidra-analyze", help="Upload a binary inside the workspace to the Ghidra sidecar (admin).")
+    g_an.add_argument("workspace", type=Path)
+    g_an.add_argument("path", help="Path relative to the workspace.")
+    g_job = sub.add_parser("ghidra-job", help="Poll a Ghidra job.")
+    g_job.add_argument("job_id")
+    g_fn = sub.add_parser("ghidra-functions", help="List a job's functions.")
+    g_fn.add_argument("job_id")
+    g_fn.add_argument("--query", default="")
+    g_fn.add_argument("--offset", type=int)
+    g_fn.add_argument("--limit", type=int)
+    g_dc = sub.add_parser("ghidra-decompile", help="Decompile one function by address.")
+    g_dc.add_argument("job_id")
+    g_dc.add_argument("address")
+    g_st = sub.add_parser("ghidra-strings", help="Printable strings of a job.")
+    g_st.add_argument("job_id")
+    g_st.add_argument("--min-length", type=int)
+    g_st.add_argument("--offset", type=int)
+    g_st.add_argument("--limit", type=int)
+    g_sf = sub.add_parser("ghidra-surface", help="Functions ranked by attack-surface score (a review prior).")
+    g_sf.add_argument("job_id")
+    g_sf.add_argument("--band", default="", choices=["", *ghidra.BANDS])
+    g_sf.add_argument("--category", default="")
+    g_sf.add_argument("--min-score", type=int)
+    g_sf.add_argument("--limit", type=int)
     sub.add_parser("noise-status", help="Show the noise governor profile (NOISE_PROFILE) and its limits.")
     retest_proof = sub.add_parser("finding-proof", help="Name the exchanges and marker a retest replays (admin).")
     retest_proof.add_argument("workspace", type=Path)
@@ -2298,6 +2323,44 @@ def case_report_command(args: argparse.Namespace) -> None:
     print(f"{case.id} report saved at version {case.version}.")
 
 
+def _ghidra_print(call: Any) -> None:
+    try:
+        print(json.dumps(call(), indent=2))
+    except ghidra.GhidraError as exc:
+        raise SystemExit(f"error: {exc}") from exc
+
+
+def ghidra_status_command(args: argparse.Namespace) -> None:
+    _ghidra_print(ghidra.status)
+
+
+def ghidra_analyze_command(args: argparse.Namespace) -> None:
+    engagement = load_engagement(args.workspace)
+    assert_admin(engagement.admin_authority, engagement.operator, "Ghidra uploads")
+    _ghidra_print(lambda: ghidra.analyze(args.workspace, args.path))
+
+
+def ghidra_job_command(args: argparse.Namespace) -> None:
+    _ghidra_print(lambda: ghidra.job(args.job_id))
+
+
+def ghidra_functions_command(args: argparse.Namespace) -> None:
+    _ghidra_print(lambda: ghidra.functions(args.job_id, query=args.query, offset=args.offset, limit=args.limit))
+
+
+def ghidra_decompile_command(args: argparse.Namespace) -> None:
+    _ghidra_print(lambda: ghidra.decompile(args.job_id, args.address))
+
+
+def ghidra_strings_command(args: argparse.Namespace) -> None:
+    _ghidra_print(lambda: ghidra.strings(args.job_id, min_length=args.min_length, offset=args.offset, limit=args.limit))
+
+
+def ghidra_surface_command(args: argparse.Namespace) -> None:
+    _ghidra_print(lambda: ghidra.attack_surface(args.job_id, band=args.band, category=args.category,
+                                                min_score=args.min_score, limit=args.limit))
+
+
 def noise_status_command(args: argparse.Namespace) -> None:
     info = noise.status()
     if not info["enabled"]:
@@ -2543,6 +2606,13 @@ def main(argv: list[str] | None = None) -> int:
         "mcp-token-revoke": mcp_token_revoke_command,
         "mcp-audit": mcp_audit_command,
         "case-candidates": case_candidates_command,
+        "ghidra-status": ghidra_status_command,
+        "ghidra-analyze": ghidra_analyze_command,
+        "ghidra-job": ghidra_job_command,
+        "ghidra-functions": ghidra_functions_command,
+        "ghidra-decompile": ghidra_decompile_command,
+        "ghidra-strings": ghidra_strings_command,
+        "ghidra-surface": ghidra_surface_command,
         "noise-status": noise_status_command,
         "finding-proof": finding_proof_command,
         "retest-run": retest_run_command,

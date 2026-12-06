@@ -210,6 +210,7 @@ class Tool:
     description: str
     schema: dict[str, Any]
     run: Callable[[Path, dict[str, Any]], Any]
+    max_result: int = 0  # 0 means MAX_RESULT
 
 
 def _obj(properties: dict[str, Any] | None = None, required: list[str] | None = None) -> dict[str, Any]:
@@ -311,6 +312,60 @@ def _retests(workspace: Path, args: dict[str, Any]) -> Any:
     finding_id = _text(args, "id", False)
     items = retest.for_finding(engagement, finding_id) if finding_id else engagement.finding_retests
     return {"retests": [item.to_json() for item in items[-50:]]}
+
+
+def _g_int(args: dict[str, Any], key: str) -> int | None:
+    value = args.get(key)
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(f"{key} must be a whole number.")
+    return value
+
+
+def _ghidra_status(_workspace: Path, _args: dict[str, Any]) -> Any:
+    from redteam_ai_toolkit import ghidra
+
+    return ghidra.status()
+
+
+def _ghidra_analyze(workspace: Path, args: dict[str, Any]) -> Any:
+    from redteam_ai_toolkit import ghidra
+
+    return ghidra.analyze(workspace, _text(args, "path", True))
+
+
+def _ghidra_job(_workspace: Path, args: dict[str, Any]) -> Any:
+    from redteam_ai_toolkit import ghidra
+
+    return ghidra.job(_text(args, "job_id", True))
+
+
+def _ghidra_functions(_workspace: Path, args: dict[str, Any]) -> Any:
+    from redteam_ai_toolkit import ghidra
+
+    return ghidra.functions(_text(args, "job_id", True), query=_text(args, "query"), offset=_g_int(args, "offset"),
+                            limit=_g_int(args, "limit"))
+
+
+def _ghidra_decompile(_workspace: Path, args: dict[str, Any]) -> Any:
+    from redteam_ai_toolkit import ghidra
+
+    return ghidra.decompile(_text(args, "job_id", True), _text(args, "address", True))
+
+
+def _ghidra_strings(_workspace: Path, args: dict[str, Any]) -> Any:
+    from redteam_ai_toolkit import ghidra
+
+    return ghidra.strings(_text(args, "job_id", True), min_length=_g_int(args, "min_length"), offset=_g_int(args, "offset"),
+                          limit=_g_int(args, "limit"))
+
+
+def _ghidra_surface(_workspace: Path, args: dict[str, Any]) -> Any:
+    from redteam_ai_toolkit import ghidra
+
+    return ghidra.attack_surface(_text(args, "job_id", True), band=_text(args, "band"), category=_text(args, "category"),
+                                 min_score=_g_int(args, "min_score"), limit=_g_int(args, "limit"))
 
 
 def _runs(workspace: Path, args: dict[str, Any]) -> Any:
@@ -424,6 +479,23 @@ TOOLS: list[Tool] = [
          _obj({"id": _STR}, ["id"]), _candidates),
     Tool("list_finding_retests", "read", "Retests of findings (replay or manual), with verdict and evidence. Reading only; a retest is run by the admin.",
          _obj({"id": _STR}), _retests),
+    Tool("ghidra_status", "read", "Ghidra sidecar health, version and capabilities. Call once first; if it fails, report it and stop.",
+         _obj(), _ghidra_status, 96 * 1024),
+    Tool("ghidra_analyze", "control", "Upload one binary (a path relative to the run directory) for Ghidra analysis; returns {job_id, status}. "
+         "The same file twice makes two jobs, so keep the id and poll it with ghidra_job.",
+         _obj({"path": _STR}, ["path"]), _ghidra_analyze, 96 * 1024),
+    Tool("ghidra_job", "read", "State of a Ghidra job: queued, running, done, failed, cancelled or interrupted (restart: upload again). Poll until done.",
+         _obj({"job_id": _STR}, ["job_id"]), _ghidra_job, 96 * 1024),
+    Tool("ghidra_functions", "read", "List a job's functions, filtered by name or address text, paged with offset and limit.",
+         _obj({"job_id": _STR, "query": _STR, "offset": _INT, "limit": _INT}, ["job_id"]), _ghidra_functions, 96 * 1024),
+    Tool("ghidra_decompile", "read", "C-like pseudocode of one function by address, such as 0x401000.",
+         _obj({"job_id": _STR, "address": _STR}, ["job_id", "address"]), _ghidra_decompile, 96 * 1024),
+    Tool("ghidra_strings", "read", "Printable strings of a job. Raise min_length (about 8) instead of dumping everything.",
+         _obj({"job_id": _STR, "min_length": _INT, "offset": _INT, "limit": _INT}, ["job_id"]), _ghidra_strings, 96 * 1024),
+    Tool("ghidra_attack_surface", "read", "Functions ranked by a deterministic score (parsing, memory safety, command execution, crypto, "
+         "indirect calls, JNI), filtered by band, category and min_score. A review prior, never a verdict.",
+         _obj({"job_id": _STR, "band": _STR, "category": _STR, "min_score": _INT, "limit": _INT}, ["job_id"]),
+         _ghidra_surface, 96 * 1024),
     Tool("list_runs", "read", "Tool runs, newest first, optionally by status.", _obj({"status": _STR, "limit": _INT}), _runs),
     Tool("get_run", "read", "One tool run's state and result summary.", _obj({"id": _STR}, ["id"]), _run),
     Tool("traffic_search", "read", "Recorded exchanges by host, URL text or body text.",
@@ -583,7 +655,8 @@ def _call(workspace: Path, token: McpToken, request_id: Any, params: dict[str, A
                 text = json.dumps(tool.run(workspace, arguments), indent=2, default=str)
             except Exception as exc:  # a tool failure is reported to the caller as an error result, not a transport error
                 failed, text = True, f"{type(exc).__name__}: {exc}"
-    text = text if len(text) <= MAX_RESULT else text[:MAX_RESULT] + "\n…[truncated]"
+    cap = tool.max_result or MAX_RESULT
+    text = text if len(text) <= cap else text[:cap] + "\n…[truncated]"
     entry = {"at": _iso(_now()), "token": token.name, "scope": token.scope, "tool": tool.name, "ok": not failed,
              "args": json.dumps(arguments, default=str)[:MAX_AUDIT_FIELD], "remote": remote}
     _audit(workspace, entry)
