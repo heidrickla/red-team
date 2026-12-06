@@ -368,8 +368,8 @@ export async function getAutonomy(): Promise<AutonomyStatus> {
   return (await request<{ status: AutonomyStatus }>("GET", "/api/autonomy")).status;
 }
 
-export function tickAutonomy(): Promise<{ result: AutonomyTick; status: AutonomyStatus }> {
-  return request("POST", "/api/autonomy", { action: "tick" });
+export function tickAutonomy(plan = false): Promise<{ result: AutonomyTick; status: AutonomyStatus }> {
+  return request("POST", "/api/autonomy", { action: "tick", plan });
 }
 
 export async function armAutonomy(): Promise<AutonomyStatus> {

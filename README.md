@@ -60,6 +60,7 @@ If preparing a run answers "Enable tool execution in Autonomy controls first.", 
 - Notifications: webhook and email channels that fire when a finding is drafted or changes status, filtered by severity, with credentials read from environment variables and never stored
 - Intercept rules: allow, ask or deny a tool run by name or input, strictest rule wins, with an optional LLM judge that fails closed
 - Autonomous mode: budgeted unattended operation that approves only what the intercept rules or judge allow, inside scope, within an action budget, with Freeze and Stop honored
+- Model failover pool: several models tried in order behind circuit breakers, used by the intercept judge and the autonomous planner
 - The console: Tasks, Runs, Approvals, Evidence, Findings, Traffic, OAST, Report, Scope, Nodes, Audit log, Library and Settings, behind a per-launch token, dark by default with a light theme.
 - AI assistance that explains and structures work and never executes: a local Ollama instance or an OpenAI-compatible hosted provider whose key is read from an environment variable and never stored. Chat commands steer the same runtime as the CLI.
 - Windows and USB installer bundles built and verified from the tree.

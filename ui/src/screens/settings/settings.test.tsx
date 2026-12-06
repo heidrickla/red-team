@@ -341,7 +341,11 @@ describe("Autonomous operation", () => {
     expect((await screen.findByRole("status", { name: "Autonomy budget" })).textContent).toBe("1 of 3 actions used, 2 runs waiting");
     fireEvent.click(screen.getByRole("button", { name: "Run one pass" }));
     await waitFor(() => expect(screen.getByLabelText("Last pass").textContent).toContain("approved 1"));
-    expect(calls.filter((call) => call.method === "POST")[0].body).toEqual({ action: "tick" });
+    expect(calls.filter((call) => call.method === "POST")[0].body).toEqual({ action: "tick", plan: false });
     expect(screen.getByRole("status", { name: "Autonomy budget" }).textContent).toContain("2 of 3");
+    fireEvent.click(screen.getByRole("checkbox", { name: /Let the configured models/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Run one pass" }));
+    await waitFor(() => expect(calls.filter((call) => call.method === "POST")).toHaveLength(2));
+    expect(calls.filter((call) => call.method === "POST")[1].body).toEqual({ action: "tick", plan: true });
   });
 });

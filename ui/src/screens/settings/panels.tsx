@@ -194,7 +194,9 @@ export function AutonomyPanel({ engagement, onSaved }: PanelProps) {
 function AutonomyOperation() {
   const [info, setInfo] = useState<AutonomyStatus | null>(null);
   const [last, setLast] = useState<AutonomyTick | null>(null);
+  const [plan, setPlan] = useState(false);
   const save = useSave();
+  const planId = useId();
   useEffect(() => {
     let live = true;
     void getAutonomy().then((value) => {
@@ -216,6 +218,15 @@ function AutonomyOperation() {
           {info.used} of {info.budget} actions used, {info.pending} run{info.pending === 1 ? "" : "s"} waiting
         </p>
       ) : null}
+      <div className="mb-3">
+        <CheckRow
+          id={planId}
+          label="Let the configured models propose runs"
+          hint="Each proposal still has to pass scope, the allowlist, the blocklist and the intercept rules. The model sees the allowed assets, the tool list and recent run outcomes."
+          checked={plan}
+          onChange={setPlan}
+        />
+      </div>
       <div className="flex flex-wrap items-center gap-3">
         <Button
           type="button"
@@ -224,7 +235,7 @@ function AutonomyOperation() {
           disabled={save.saving}
           onClick={() =>
             void save.run(async () => {
-              const out = await tickAutonomy();
+              const out = await tickAutonomy(plan);
               setLast(out.result);
               setInfo(out.status);
             }, "Pass complete.")

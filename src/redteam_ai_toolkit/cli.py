@@ -53,6 +53,7 @@ from redteam_ai_toolkit.lab_safety import LabSafetyPlan
 from redteam_ai_toolkit.models import Engagement, EnvironmentProfile, Evidence, FindingStatus, Severity
 from redteam_ai_toolkit.autonomy import AutonomousController
 from redteam_ai_toolkit.autonomy import status as autonomy_status
+from redteam_ai_toolkit.llm_pool import controller_for, shared_pool
 from redteam_ai_toolkit.intercept import InterceptRule, check_rules, evaluate
 from redteam_ai_toolkit.notifications import NotificationChannel, dispatch, finding_event, notify_finding
 from redteam_ai_toolkit.identity_diff import compare as diff_compare
@@ -612,6 +613,10 @@ def build_parser() -> argparse.ArgumentParser:
     auto_run.add_argument("--max-ticks", type=int, default=20)
     auto_run.add_argument("--interval", type=float, default=2.0)
     auto_run.add_argument("--once", action="store_true", help="Make one pass and stop.")
+    auto_run.add_argument("--plan", action="store_true", help="Let the configured models propose new runs.")
+
+    pool_status = sub.add_parser("model-status", help="Show the model pool and each member's breaker.")
+    pool_status.add_argument("workspace", type=Path)
 
     rule_add = sub.add_parser("intercept-add-rule", help="Add or replace an intercept rule (allow, ask or deny).")
     rule_add.add_argument("workspace", type=Path)
@@ -2091,13 +2096,22 @@ def autonomy_status_command(args: argparse.Namespace) -> None:
           f"{info['pending']} run(s) pending; judge {'on' if info['judge_enabled'] else 'off'}")
 
 
+def model_status_command(args: argparse.Namespace) -> None:
+    pool = shared_pool(str(args.workspace.resolve()), load_engagement(args.workspace).ai_settings)
+    if not pool.members:
+        print("No model is configured; the judge and planner stay off.")
+        return
+    for item in pool.status():
+        print(f"{item['name']}  {item['state']}  failures {item['failures']}")
+
+
 def autonomy_arm_command(args: argparse.Namespace) -> None:
     info = AutonomousController(args.workspace).arm()
     print(f"Budget refilled: {info['used']}/{info['budget']}")
 
 
 def autonomy_run_command(args: argparse.Namespace) -> None:
-    controller = AutonomousController(args.workspace)
+    controller = controller_for(args.workspace, plan=args.plan)
     results = [controller.tick()] if args.once else controller.run(max_ticks=args.max_ticks, interval=args.interval)
     for number, result in enumerate(results, 1):
         print(f"pass {number}: {result.state}; approved {len(result.approved)}, held {len(result.held)}, "
@@ -2276,6 +2290,7 @@ def main(argv: list[str] | None = None) -> int:
         "notify-list": notify_list,
         "notify-remove-channel": notify_remove_channel,
         "notify-test": notify_test,
+        "model-status": model_status_command,
         "autonomy-status": autonomy_status_command,
         "autonomy-arm": autonomy_arm_command,
         "autonomy-run": autonomy_run_command,

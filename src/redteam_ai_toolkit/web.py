@@ -59,7 +59,8 @@ from redteam_ai_toolkit.inventory import DiscoveryConfidence, DiscoveryNote, End
 from redteam_ai_toolkit.knowledge_graph import KnowledgeGraphBuilder
 from redteam_ai_toolkit.lab_safety import LabSafetyPlan
 from redteam_ai_toolkit.identity_diff import compare as compare_exchanges
-from redteam_ai_toolkit.autonomy import AutonomousController, reset_budget
+from redteam_ai_toolkit.autonomy import reset_budget
+from redteam_ai_toolkit.llm_pool import controller_for
 from redteam_ai_toolkit.autonomy import status as autonomy_status
 from redteam_ai_toolkit.intercept import InterceptRule, JudgeConfig, check_rules, evaluate
 from redteam_ai_toolkit.notifications import NotificationChannel, dispatch, finding_event, notify_finding
@@ -1242,7 +1243,7 @@ def update_intercept_rules(workspace: Path, payload: dict[str, Any]) -> dict[str
 def autonomy_control(workspace: Path, payload: dict[str, Any]) -> dict[str, Any]:
     """POST /api/autonomy: action arm (refill the budget) or tick (one pass). Both are admin acts."""
     action = str(payload.get("action", "tick"))
-    controller = AutonomousController(workspace)
+    controller = controller_for(workspace, plan=bool(payload.get("plan", False)))
     if action == "arm":
         return {"status": controller.arm()}
     if action == "tick":
