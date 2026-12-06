@@ -59,6 +59,7 @@ from redteam_ai_toolkit.inventory import DiscoveryConfidence, DiscoveryNote, End
 from redteam_ai_toolkit.knowledge_graph import KnowledgeGraphBuilder
 from redteam_ai_toolkit.lab_safety import LabSafetyPlan
 from redteam_ai_toolkit.identity_diff import compare as compare_exchanges
+from redteam_ai_toolkit import mcp_server
 from redteam_ai_toolkit.autonomy import reset_budget
 from redteam_ai_toolkit.llm_pool import controller_for
 from redteam_ai_toolkit.autonomy import status as autonomy_status
@@ -1240,6 +1241,30 @@ def update_intercept_rules(workspace: Path, payload: dict[str, Any]) -> dict[str
     return {"engagement": engagement.to_json()}
 
 
+def mcp_control(workspace: Path, payload: dict[str, Any]) -> dict[str, Any]:
+    """POST /api/mcp: action enable, disable, sources, create-token or revoke-token. Admin acts; reads use GET /api/mcp."""
+    engagement = load_engagement(workspace)
+    assert_admin(engagement.admin_authority, engagement.operator, "MCP access changes")
+    action = str(payload.get("action", ""))
+    extra: dict[str, Any] = {}
+    if action in {"enable", "disable"}:
+        mcp_server.set_enabled(workspace, action == "enable")
+    elif action == "sources":
+        mcp_server.set_sources(workspace, [str(item) for item in payload.get("sources", [])])
+    elif action == "create-token":
+        days = payload.get("days", 30)
+        plaintext, token = mcp_server.create_token(
+            workspace, str(payload.get("name", "")), str(payload.get("scope", "read")), int(days) if days else None)
+        extra = {"token": plaintext, "token_id": token.id}
+    elif action == "revoke-token":
+        mcp_server.revoke_token(workspace, str(payload.get("id", "")))
+    else:
+        raise ValueError("action must be enable, disable, sources, create-token or revoke-token.")
+    with engagement_transaction(workspace) as live:
+        live.audit_log.append(AuditEvent.create("mcp-" + action, live.operator).to_json())
+    return {"mcp": mcp_server.load_config(workspace).public(), **extra}
+
+
 def autonomy_control(workspace: Path, payload: dict[str, Any]) -> dict[str, Any]:
     """POST /api/autonomy: action arm (refill the budget) or tick (one pass). Both are admin acts."""
     action = str(payload.get("action", "tick"))
@@ -1516,6 +1541,9 @@ def create_server(workspace: Path, host: str, port: int, static_dir: Path | None
 
         def do_GET(self) -> None:
             parsed = urlparse(self.path)
+            if parsed.path == "/mcp":
+                self._serve_mcp()
+                return
             if not self._host_ok():
                 self._refuse(HTTPStatus.BAD_REQUEST, "Host not accepted.")
                 return
@@ -1551,6 +1579,10 @@ def create_server(workspace: Path, host: str, port: int, static_dir: Path | None
                 return
             if parsed.path == "/api/autonomy":
                 self._send_json({"status": autonomy_status(workspace)})
+                return
+            if parsed.path == "/api/mcp":
+                self._send_json({"mcp": mcp_server.load_config(workspace).public(),
+                                 "audit": mcp_server.audit_tail(workspace, 25)})
                 return
             if parsed.path == "/api/events":
                 raw = parse_qs(parsed.query).get("after", [""])[0]
@@ -1594,8 +1626,32 @@ def create_server(workspace: Path, host: str, port: int, static_dir: Path | None
                 return
             self.send_error(HTTPStatus.NOT_FOUND)
 
+        def _serve_mcp(self) -> None:
+            """/mcp has its own bearer tokens. The console's session token never opens it, and these never open the console."""
+            if not self._host_ok():
+                self._refuse(HTTPStatus.BAD_REQUEST, "Host not accepted.")
+                return
+            length = int(self.headers.get("content-length", "0") or 0)
+            body = self.rfile.read(length) if 0 <= length <= mcp_server.MAX_BODY else b""
+            reply = mcp_server.handle(
+                workspace, method=self.command, body=body, remote=self.client_address[0],
+                headers={name.lower(): value for name, value in self.headers.items()})
+            raw = json.dumps(reply.body).encode("utf-8") if reply.body is not None else b""
+            self.send_response(reply.status)
+            self.send_header("cache-control", "no-store")
+            for name, value in reply.headers.items():
+                self.send_header(name, value)
+            if raw:
+                self.send_header("content-type", "application/json; charset=utf-8")
+            self.send_header("content-length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+
         def do_POST(self) -> None:
             parsed = urlparse(self.path)
+            if parsed.path == "/mcp":
+                self._serve_mcp()
+                return
             if not self._host_ok():
                 self._refuse(HTTPStatus.BAD_REQUEST, "Host not accepted.")
                 return
@@ -1699,6 +1755,9 @@ def create_server(workspace: Path, host: str, port: int, static_dir: Path | None
                     return
                 if parsed.path == "/api/autonomy":
                     self._send_json(autonomy_control(workspace, payload))
+                    return
+                if parsed.path == "/api/mcp":
+                    self._send_json(mcp_control(workspace, payload))
                     return
                 if parsed.path == "/api/intercept-rule":
                     self._send_json(update_intercept_rules(workspace, payload))

@@ -25,7 +25,7 @@ function open(panel: string, change: (payload: EngagementPayload) => void = () =
 const posted = (calls: Call[]) => calls.filter((call) => call.method === "POST");
 
 describe("Settings", () => {
-  it("has the seven panels", () => {
+  it("has the eight panels", () => {
     open("Agent autonomy");
     expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
       "Agent autonomy",
@@ -35,6 +35,7 @@ describe("Settings", () => {
       "Log server",
       "Notifications",
       "Intercept rules",
+      "MCP access",
     ]);
   });
 
@@ -347,5 +348,46 @@ describe("Autonomous operation", () => {
     fireEvent.click(screen.getByRole("button", { name: "Run one pass" }));
     await waitFor(() => expect(calls.filter((call) => call.method === "POST")).toHaveLength(2));
     expect(calls.filter((call) => call.method === "POST")[1].body).toEqual({ action: "tick", plan: true });
+  });
+});
+
+describe("MCP access", () => {
+  const empty = { mcp: { enabled: false, allowed_sources: [], tokens: [] }, audit: [] };
+
+  it("turns the server on", async () => {
+    const calls = stubFetch((call) => (call.method === "GET" ? { body: empty } : { body: { mcp: { ...empty.mcp, enabled: true } } }));
+    renderScreen(<SettingsScreen />, payloadWith(() => undefined));
+    fireEvent.click(screen.getByRole("tab", { name: "MCP access" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Serve \/mcp/ }));
+    await waitFor(() => expect(calls.filter((call) => call.method === "POST")).toHaveLength(1));
+    expect(calls.filter((call) => call.method === "POST")[0].body).toEqual({ action: "enable" });
+  });
+
+  it("creates a token and shows it once", async () => {
+    const token = { id: "t1", name: "agent", scope: "control", created_at: "", expires_at: "2027-01-01T00:00:00Z", revoked: false, last_used: "" };
+    const calls = stubFetch((call) =>
+      call.method === "GET" ? { body: empty } : { body: { mcp: { ...empty.mcp, tokens: [token] }, token: "rtmcp_secret", token_id: "t1" } },
+    );
+    renderScreen(<SettingsScreen />, payloadWith(() => undefined));
+    fireEvent.click(screen.getByRole("tab", { name: "MCP access" }));
+    fireEvent.change(screen.getByLabelText("Token name"), { target: { value: "agent" } });
+    fireEvent.change(screen.getByLabelText("Scope"), { target: { value: "control" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create token" }));
+    expect((await screen.findByRole("status", { name: "New token" })).textContent).toContain("rtmcp_secret");
+    expect(calls.filter((call) => call.method === "POST")[0].body).toEqual({ action: "create-token", name: "agent", scope: "control", days: 30 });
+    const list = screen.getByRole("list", { name: "MCP tokens" });
+    expect(within(list).getByText(/control, expires/)).toBeTruthy();
+  });
+
+  it("revokes a token", async () => {
+    const token = { id: "t1", name: "agent", scope: "read", created_at: "", expires_at: "", revoked: false, last_used: "" };
+    const calls = stubFetch((call) =>
+      call.method === "GET" ? { body: { mcp: { ...empty.mcp, tokens: [token] }, audit: [] } } : { body: { mcp: { ...empty.mcp, tokens: [{ ...token, revoked: true }] } } },
+    );
+    renderScreen(<SettingsScreen />, payloadWith(() => undefined));
+    fireEvent.click(screen.getByRole("tab", { name: "MCP access" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Revoke agent" }));
+    await waitFor(() => expect(calls.filter((call) => call.method === "POST")).toHaveLength(1));
+    expect(calls.filter((call) => call.method === "POST")[0].body).toEqual({ action: "revoke-token", id: "t1" });
   });
 });

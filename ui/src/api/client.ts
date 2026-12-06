@@ -11,6 +11,8 @@ import type {
   AutonomyStatus,
   AutonomyTick,
   InterceptDecision,
+  McpAuditEntry,
+  McpState,
   InterceptJudge,
   InterceptRule,
   NotificationChannel,
@@ -374,4 +376,12 @@ export function tickAutonomy(plan = false): Promise<{ result: AutonomyTick; stat
 
 export async function armAutonomy(): Promise<AutonomyStatus> {
   return (await request<{ status: AutonomyStatus }>("POST", "/api/autonomy", { action: "arm" })).status;
+}
+
+export function getMcp(): Promise<{ mcp: McpState; audit: McpAuditEntry[] }> {
+  return request("GET", "/api/mcp");
+}
+
+export function changeMcp(body: Record<string, unknown>): Promise<{ mcp: McpState; token?: string; token_id?: string }> {
+  return request("POST", "/api/mcp", body);
 }

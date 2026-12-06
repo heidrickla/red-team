@@ -4,7 +4,7 @@ import { ApiError } from "./client";
 import { fixtures } from "./fixtures";
 import { applyScopeCommand, isScopeCommand } from "./mock-scope";
 import { completedRun, failedRun, growingRun } from "./runs-fixtures";
-import type { AuditEvent, ChatResponse, EngagementPayload, HealthEntry, InterceptJudge, InterceptRule, NotificationChannel, ToolRun } from "./types";
+import type { AuditEvent, ChatResponse, EngagementPayload, HealthEntry, InterceptJudge, McpState, InterceptRule, NotificationChannel, ToolRun } from "./types";
 
 type Json = Record<string, unknown>;
 
@@ -60,6 +60,7 @@ function runIds(body: Json): string[] {
 
 export function createMockServer(scenario = "") {
   const state = initialState(scenario);
+  const mcp: McpState = { enabled: false, allowed_sources: [], tokens: [] };
 
   const audit = (action: string, details: Json = {}) => {
     const event: AuditEvent = { action, actor: state.engagement.operator, timestamp: new Date().toISOString(), details };
@@ -258,6 +259,20 @@ export function createMockServer(scenario = "") {
           identity: node.username,
         },
       };
+    }
+    if (route === "/api/mcp") {
+      if (method === "POST") {
+        if (data.action === "enable" || data.action === "disable") mcp.enabled = data.action === "enable";
+        if (data.action === "sources") mcp.allowed_sources = (data.sources as string[]) ?? [];
+        if (data.action === "revoke-token") mcp.tokens = mcp.tokens.map((t) => (t.id === data.id ? { ...t, revoked: true } : t));
+        if (data.action === "create-token") {
+          const id = `t${mcp.tokens.length + 1}`;
+          mcp.tokens = [...mcp.tokens, { id, name: String(data.name), scope: data.scope as "read" | "control", created_at: "", expires_at: "", revoked: false, last_used: "" }];
+          return { mcp: clone(mcp), token: "rtmcp_fixture", token_id: id };
+        }
+        return { mcp: clone(mcp) };
+      }
+      return { mcp: clone(mcp), audit: [] };
     }
     if (route === "/api/autonomy") {
       const controls = state.engagement.agent_controls;

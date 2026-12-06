@@ -51,6 +51,7 @@ from redteam_ai_toolkit.inventory import (
 )
 from redteam_ai_toolkit.lab_safety import LabSafetyPlan
 from redteam_ai_toolkit.models import Engagement, EnvironmentProfile, Evidence, FindingStatus, Severity
+from redteam_ai_toolkit import mcp_server
 from redteam_ai_toolkit.autonomy import AutonomousController
 from redteam_ai_toolkit.autonomy import status as autonomy_status
 from redteam_ai_toolkit.llm_pool import controller_for, shared_pool
@@ -67,6 +68,7 @@ from redteam_ai_toolkit.policy import CommandSafetyPolicy
 from redteam_ai_toolkit.reporting import draft_finding
 from redteam_ai_toolkit.runbooks import RunbookCategory, RunbookRegistry
 from redteam_ai_toolkit.scenarios import ScenarioCategory, ScenarioRegistry, seed_scenario
+from redteam_ai_toolkit.admin import assert_admin
 from redteam_ai_toolkit.storage import engagement_transaction, load_engagement, save_engagement, workspace_lock
 from redteam_ai_toolkit.test_cases import TestCaseGenerator, TestCaseStatus
 from redteam_ai_toolkit.tools import ToolCategory, ToolPlanner, ToolRegistry
@@ -614,6 +616,27 @@ def build_parser() -> argparse.ArgumentParser:
     auto_run.add_argument("--interval", type=float, default=2.0)
     auto_run.add_argument("--once", action="store_true", help="Make one pass and stop.")
     auto_run.add_argument("--plan", action="store_true", help="Let the configured models propose new runs.")
+
+    mcp_on = sub.add_parser("mcp-enable", help="Turn the /mcp server on (it is off by default).")
+    mcp_on.add_argument("workspace", type=Path)
+    mcp_off = sub.add_parser("mcp-disable", help="Turn the /mcp server off.")
+    mcp_off.add_argument("workspace", type=Path)
+    mcp_sources = sub.add_parser("mcp-sources", help="Limit /mcp to source addresses or ranges; none lists all.")
+    mcp_sources.add_argument("workspace", type=Path)
+    mcp_sources.add_argument("source", nargs="*")
+    mcp_new = sub.add_parser("mcp-token-create", help="Mint an /mcp access token; it is shown once.")
+    mcp_new.add_argument("workspace", type=Path)
+    mcp_new.add_argument("--name", required=True)
+    mcp_new.add_argument("--scope", default="read", choices=["read", "control"])
+    mcp_new.add_argument("--days", type=int, default=30)
+    mcp_list = sub.add_parser("mcp-token-list", help="List /mcp tokens and the server state.")
+    mcp_list.add_argument("workspace", type=Path)
+    mcp_revoke = sub.add_parser("mcp-token-revoke", help="Revoke an /mcp token by id.")
+    mcp_revoke.add_argument("workspace", type=Path)
+    mcp_revoke.add_argument("token_id")
+    mcp_audit = sub.add_parser("mcp-audit", help="Show the latest /mcp calls.")
+    mcp_audit.add_argument("workspace", type=Path)
+    mcp_audit.add_argument("--limit", type=int, default=25)
 
     pool_status = sub.add_parser("model-status", help="Show the model pool and each member's breaker.")
     pool_status.add_argument("workspace", type=Path)
@@ -2096,6 +2119,65 @@ def autonomy_status_command(args: argparse.Namespace) -> None:
           f"{info['pending']} run(s) pending; judge {'on' if info['judge_enabled'] else 'off'}")
 
 
+def _mcp_audit_event(args: argparse.Namespace, action: str, **detail: object) -> None:
+    with engagement_transaction(args.workspace) as engagement:
+        engagement.audit_log.append(AuditEvent.create(action, engagement.operator, **detail).to_json())
+
+
+def _mcp_admin(args: argparse.Namespace) -> None:
+    engagement = load_engagement(args.workspace)
+    assert_admin(engagement.admin_authority, engagement.operator, "MCP access changes")
+
+
+def mcp_enable_command(args: argparse.Namespace) -> None:
+    _mcp_admin(args)
+    mcp_server.set_enabled(args.workspace, True)
+    _mcp_audit_event(args, "mcp-enable")
+    print("The /mcp server is on. It answers only requests with a valid token.")
+
+
+def mcp_disable_command(args: argparse.Namespace) -> None:
+    _mcp_admin(args)
+    mcp_server.set_enabled(args.workspace, False)
+    _mcp_audit_event(args, "mcp-disable")
+    print("The /mcp server is off.")
+
+
+def mcp_sources_command(args: argparse.Namespace) -> None:
+    _mcp_admin(args)
+    config = mcp_server.set_sources(args.workspace, list(args.source))
+    _mcp_audit_event(args, "mcp-sources", sources=config.allowed_sources)
+    print("Allowed sources: " + (", ".join(config.allowed_sources) or "any"))
+
+
+def mcp_token_create_command(args: argparse.Namespace) -> None:
+    _mcp_admin(args)
+    plaintext, token = mcp_server.create_token(args.workspace, args.name, args.scope, args.days)
+    _mcp_audit_event(args, "mcp-create-token", name=token.name, scope=token.scope, token_id=token.id)
+    print(f"Token {token.id} ({token.scope}, expires {token.expires_at or 'never'}). Copy it now; it is not shown again:")
+    print(plaintext)
+
+
+def mcp_token_list_command(args: argparse.Namespace) -> None:
+    config = mcp_server.load_config(args.workspace)
+    print(f"/mcp is {'on' if config.enabled else 'off'}; sources: {', '.join(config.allowed_sources) or 'any'}")
+    for item in config.tokens:
+        state = "revoked" if item.revoked else f"expires {item.expires_at or 'never'}"
+        print(f"{item.id}  {item.name}  [{item.scope}, {state}]  last used {item.last_used or 'never'}")
+
+
+def mcp_token_revoke_command(args: argparse.Namespace) -> None:
+    _mcp_admin(args)
+    mcp_server.revoke_token(args.workspace, args.token_id)
+    _mcp_audit_event(args, "mcp-revoke-token", token_id=args.token_id)
+    print(f"Revoked token {args.token_id}.")
+
+
+def mcp_audit_command(args: argparse.Namespace) -> None:
+    for entry in mcp_server.audit_tail(args.workspace, args.limit):
+        print(f"{entry['at']}  {entry['token']}  {entry['tool']}  {'ok' if entry['ok'] else 'refused'}  {entry['remote']}")
+
+
 def model_status_command(args: argparse.Namespace) -> None:
     pool = shared_pool(str(args.workspace.resolve()), load_engagement(args.workspace).ai_settings)
     if not pool.members:
@@ -2290,6 +2372,13 @@ def main(argv: list[str] | None = None) -> int:
         "notify-list": notify_list,
         "notify-remove-channel": notify_remove_channel,
         "notify-test": notify_test,
+        "mcp-enable": mcp_enable_command,
+        "mcp-disable": mcp_disable_command,
+        "mcp-sources": mcp_sources_command,
+        "mcp-token-create": mcp_token_create_command,
+        "mcp-token-list": mcp_token_list_command,
+        "mcp-token-revoke": mcp_token_revoke_command,
+        "mcp-audit": mcp_audit_command,
         "model-status": model_status_command,
         "autonomy-status": autonomy_status_command,
         "autonomy-arm": autonomy_arm_command,

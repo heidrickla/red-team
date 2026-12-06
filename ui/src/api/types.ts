@@ -585,6 +585,30 @@ export interface AutonomyTick {
   budget: number;
 }
 
+export interface McpToken {
+  id: string;
+  name: string;
+  scope: "read" | "control";
+  created_at: string;
+  expires_at: string;
+  revoked: boolean;
+  last_used: string;
+}
+
+export interface McpState {
+  enabled: boolean;
+  allowed_sources: string[];
+  tokens: McpToken[];
+}
+
+export interface McpAuditEntry {
+  at: string;
+  token: string;
+  tool: string;
+  ok: boolean;
+  remote: string;
+}
+
 export interface NotificationResult {
   channel: string;
   ok: boolean;

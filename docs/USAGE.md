@@ -254,6 +254,7 @@ The package installs the CLI as `redteam-ai`; `python -m redteam_ai_toolkit.cli`
 | Intercept rules | `intercept-add-rule`, `intercept-list`, `intercept-remove-rule`, `intercept-test` |
 | Autonomous mode | `autonomy-status`, `autonomy-arm`, `autonomy-run` |
 | Model pool | `model-status`, `autonomy-run --plan` |
+| MCP server | `mcp-enable`, `mcp-disable`, `mcp-sources`, `mcp-token-create`, `mcp-token-list`, `mcp-token-revoke`, `mcp-audit` |
 | Console | `serve-ui` |
 
 The hosted AI provider reads its API key at runtime from an environment variable named by `--api-key-env`; the key is never stored in the engagement.

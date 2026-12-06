@@ -2,6 +2,7 @@ import { type ComponentType, useState } from "react";
 
 import { useShell } from "@/shell/context";
 import { InterceptPanel } from "./InterceptPanel";
+import { McpPanel } from "./McpPanel";
 import { AdminPanel, AiPanel, AutonomyPanel, EnvironmentPanel, LogServerPanel, NotificationsPanel, type PanelProps } from "./panels";
 import { Card, Page } from "./parts";
 import "@/api/admin-scenario";
@@ -14,6 +15,7 @@ const PANELS: Array<{ id: string; label: string; Panel: ComponentType<PanelProps
   { id: "log", label: "Log server", Panel: LogServerPanel },
   { id: "notifications", label: "Notifications", Panel: NotificationsPanel },
   { id: "intercept", label: "Intercept rules", Panel: InterceptPanel },
+  { id: "mcp", label: "MCP access", Panel: McpPanel },
 ];
 
 export function SettingsScreen() {
