@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from redteam_ai_toolkit import noise
 from redteam_ai_toolkit import scope
 from redteam_ai_toolkit.adapters.base import Adapter, Field, FieldKind, PublishContext, counted, outcome
 from redteam_ai_toolkit.executors import Binary, Output, ProcessSpec
@@ -39,6 +40,7 @@ def _processes(job: dict[str, Any]) -> tuple[ProcessSpec, ...]:
     # -duc stops the update check and -no-stdin stops it reading targets from the console.
     args = ("-host", options["target"], *ports, "-scan-type", "c", "-rate", RATE, "-c", "10", "-retries", "1",
             "-timeout", TIMEOUT_MS, "-json", "-o", OUTPUT, "-silent", "-no-color", "-duc", "-no-stdin")
+    args = noise.tune("naabu", args)
     return (ProcessSpec(args, binary=NAABU, outputs=(Output(OUTPUT),), timeout=STEP_TIMEOUT),)
 
 

@@ -6,6 +6,7 @@ import re
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from redteam_ai_toolkit import noise
 from redteam_ai_toolkit import scope
 from redteam_ai_toolkit.adapters.base import (Adapter, Field, FieldKind, PublishContext, counted, origin_parts, outcome,
                                               severity_level)
@@ -108,6 +109,7 @@ def _httpx_processes(job: dict[str, Any]) -> tuple[ProcessSpec, ...]:
             "-status-code", "-title", "-tech-detect", "-content-length",
             "-timeout", "10", "-retries", "1", "-rate-limit", "10",
             "-u", origin, *(("-path", path) if path != "/" else ()))
+    args = noise.tune("httpx", args)
     return (ProcessSpec(args, binary=HTTPX, outputs=(Output("httpx.json", required=False),), timeout=60),)
 
 
@@ -166,6 +168,7 @@ def _nuclei_processes(job: dict[str, Any]) -> tuple[ProcessSpec, ...]:
     args = ("-jsonl", "-o", "nuclei.jsonl", "-silent", "-no-color", "-rate-limit", "20", "-c", "5", "-timeout", "10",
             "-retries", "1", "-disable-update-check", "-no-interactsh", "-no-stdin", "-severity", severities, *extra,
             *(item for path in templates for item in ("-t", path)), "-u", options["origin"].rstrip("/"))
+    args = noise.tune("nuclei", args)
     return (ProcessSpec(args, binary=NUCLEI, outputs=(Output("nuclei.jsonl", required=False),),
                         timeout=int(options.get("max_seconds", NUCLEI_SECONDS))),)
 
@@ -238,6 +241,7 @@ def _ffuf_processes(job: dict[str, Any]) -> tuple[ProcessSpec, ...]:
             "-rate", "50", "-t", "5", "-timeout", "10", "-maxtime", "300", "-maxtime-job", "300", "-s", "-noninteractive",
             "-mc", options.get("match_codes", FFUF_MATCH_CODES[0]),
             *(("-e", options["extensions"]) if options.get("extensions") else ()))
+    args = noise.tune("ffuf", args)
     return (ProcessSpec(args, binary=FFUF, outputs=(Output("ffuf.json"),), timeout=330),)
 
 

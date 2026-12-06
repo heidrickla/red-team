@@ -51,7 +51,7 @@ from redteam_ai_toolkit.inventory import (
 )
 from redteam_ai_toolkit.lab_safety import LabSafetyPlan
 from redteam_ai_toolkit.models import Engagement, EnvironmentProfile, Evidence, FindingStatus, Severity
-from redteam_ai_toolkit import case_judge, cases, mcp_server, retest
+from redteam_ai_toolkit import case_judge, cases, mcp_server, noise, retest
 from redteam_ai_toolkit.autonomy import AutonomousController
 from redteam_ai_toolkit.autonomy import status as autonomy_status
 from redteam_ai_toolkit.llm_pool import controller_for, shared_pool, workspace_reviewer
@@ -633,6 +633,7 @@ def build_parser() -> argparse.ArgumentParser:
     case_report.add_argument("--severity-reason", required=True)
     case_report.add_argument("--version", required=True, type=int, help="The case version you read.")
 
+    sub.add_parser("noise-status", help="Show the noise governor profile (NOISE_PROFILE) and its limits.")
     retest_proof = sub.add_parser("finding-proof", help="Name the exchanges and marker a retest replays (admin).")
     retest_proof.add_argument("workspace", type=Path)
     retest_proof.add_argument("finding_id")
@@ -2297,6 +2298,15 @@ def case_report_command(args: argparse.Namespace) -> None:
     print(f"{case.id} report saved at version {case.version}.")
 
 
+def noise_status_command(args: argparse.Namespace) -> None:
+    info = noise.status()
+    if not info["enabled"]:
+        print("The noise governor is off. Set NOISE_PROFILE to quiet, balanced or aggressive to pace requests and slow scanners.")
+        return
+    for key, value in info.items():
+        print(f"{key}: {value}")
+
+
 def finding_proof_command(args: argparse.Namespace) -> None:
     with engagement_transaction(args.workspace) as engagement:
         assert_admin(engagement.admin_authority, engagement.operator, "finding proof changes")
@@ -2533,6 +2543,7 @@ def main(argv: list[str] | None = None) -> int:
         "mcp-token-revoke": mcp_token_revoke_command,
         "mcp-audit": mcp_audit_command,
         "case-candidates": case_candidates_command,
+        "noise-status": noise_status_command,
         "finding-proof": finding_proof_command,
         "retest-run": retest_run_command,
         "retest-record": retest_record_command,

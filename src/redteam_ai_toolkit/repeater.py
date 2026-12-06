@@ -11,6 +11,7 @@ Runtime dependency is the standard library alone (``http.client``, ``ssl``, ``so
 from __future__ import annotations
 
 import http.client
+from contextlib import nullcontext
 import socket
 import ssl
 import time
@@ -19,7 +20,7 @@ from ipaddress import ip_address
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from redteam_ai_toolkit import scope
+from redteam_ai_toolkit import noise, scope
 from redteam_ai_toolkit.models import Engagement
 from redteam_ai_toolkit.scope import Target, TargetKind
 from redteam_ai_toolkit.traffic import Exchange, TrafficStore
@@ -37,6 +38,7 @@ class RepeaterRequest:
     timeout: float = DEFAULT_TIMEOUT
     insecure: bool = False
     http_version: str = "1.1"
+    no_cache: bool = False  # a governed plain GET may be answered from a short cache; set this to send it for real
 
 
 def _is_ip(host: str) -> bool:
@@ -117,32 +119,41 @@ def send(workspace: Path, engagement: Engagement, request: RepeaterRequest) -> d
         default_host = host if port in (80, 443) else f"{host}:{port}"
         headers.insert(0, ("Host", default_host))
 
-    if parts.scheme == "https":
-        context = ssl._create_unverified_context() if request.insecure else ssl.create_default_context()
-        connection: http.client.HTTPConnection = http.client.HTTPSConnection(
-            host, port, timeout=request.timeout, context=context
-        )
-    else:
-        connection = http.client.HTTPConnection(host, port, timeout=request.timeout)
+    governed = noise.governor()
+    cache_key = ""
+    if governed is not None and request.method.upper() == "GET" and not request.body and not request.no_cache:
+        cache_key = governed.cache_key("GET", request.url, headers)
+        cached = governed.cache_get(cache_key)
+        if cached is not None:
+            cached["cached"] = True
+            return cached
+    with governed.paced(host) if governed is not None else nullcontext():
+        if parts.scheme == "https":
+            context = ssl._create_unverified_context() if request.insecure else ssl.create_default_context()
+            connection: http.client.HTTPConnection = http.client.HTTPSConnection(
+                host, port, timeout=request.timeout, context=context
+            )
+        else:
+            connection = http.client.HTTPConnection(host, port, timeout=request.timeout)
 
-    started = time.monotonic()
-    try:
-        connection.putrequest(request.method, raw_target, skip_host=True, skip_accept_encoding=True)
-        for name, value in headers:
-            connection.putheader(name, value)
-        connection.endheaders(request.body.encode("utf-8") if request.body else None)
-        response = connection.getresponse()
-        raw_body = response.read(MAX_RESPONSE_BODY + 1)
-        response_body = raw_body[:MAX_RESPONSE_BODY].decode("utf-8", "replace")
-        over_cap = len(raw_body) > MAX_RESPONSE_BODY
-        response_headers = [(name, value) for name, value in response.getheaders()]
-        status = response.status
-        reason = response.reason
-    except (OSError, http.client.HTTPException) as exc:
-        connection.close()
-        raise ValueError(f"The request to {host} failed: {exc}") from exc
-    finally:
-        connection.close()
+        started = time.monotonic()
+        try:
+            connection.putrequest(request.method, raw_target, skip_host=True, skip_accept_encoding=True)
+            for name, value in headers:
+                connection.putheader(name, value)
+            connection.endheaders(request.body.encode("utf-8") if request.body else None)
+            response = connection.getresponse()
+            raw_body = response.read(MAX_RESPONSE_BODY + 1)
+            response_body = raw_body[:MAX_RESPONSE_BODY].decode("utf-8", "replace")
+            over_cap = len(raw_body) > MAX_RESPONSE_BODY
+            response_headers = [(name, value) for name, value in response.getheaders()]
+            status = response.status
+            reason = response.reason
+        except (OSError, http.client.HTTPException) as exc:
+            connection.close()
+            raise ValueError(f"The request to {host} failed: {exc}") from exc
+        finally:
+            connection.close()
     elapsed_ms = round((time.monotonic() - started) * 1000, 1)
 
     status_line = f"HTTP/{request.http_version} {status} {reason}"
@@ -157,8 +168,13 @@ def send(workspace: Path, engagement: Engagement, request: RepeaterRequest) -> d
     with TrafficStore(workspace) as store:
         xid = store.record(exchange)
 
-    return {
+    if governed is not None:
+        governed.observe(host, status, next((v for n, v in response_headers if n.casefold() == "retry-after"), ""))
+    result = {
         "exchange_id": xid, "status": status, "reason": reason, "elapsed_ms": elapsed_ms,
         "headers": response_headers, "body": response_body, "truncated": over_cap,
         "content_type": content_type,
     }
+    if governed is not None and cache_key:
+        governed.cache_put(cache_key, result)
+    return result

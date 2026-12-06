@@ -90,7 +90,7 @@ def _headers(head: str) -> list[tuple[str, str]]:
 def _request_from(exchange: dict[str, Any]) -> RepeaterRequest:
     return RepeaterRequest(method=str(exchange["method"]), url=str(exchange["url"]),
                            headers=_headers(str(exchange.get("request_head", ""))),
-                           body=str(exchange.get("request_body", "")), timeout=30.0)
+                           body=str(exchange.get("request_body", "")), timeout=30.0, no_cache=True)
 
 
 def _truncated(exchange: dict[str, Any]) -> bool:

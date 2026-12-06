@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from redteam_ai_toolkit import noise
 from redteam_ai_toolkit import scope
 from redteam_ai_toolkit.adapters.base import (Adapter, Field, FieldKind, PublishContext, Task, counted, import_adapter,
                                               outcome, parse_xml)
@@ -62,6 +63,7 @@ def _services_processes(job: dict[str, Any]) -> tuple[ProcessSpec, ...]:
     args = (*(("-6",) if ":" in target else ()), "-sT", "-sV", "--version-intensity", str(options["intensity"]),
             f"-T{options['timing']}", "-n", "--max-retries", "1", "--host-timeout", "15m", f"-PS{DISCOVERY_PORTS}",
             "-p", ",".join(map(str, options["ports"])), "-oX", "nmap.xml", target)
+    args = noise.tune("nmap", args)
     return (ProcessSpec(args, binary=NMAP, outputs=(Output("nmap.xml"),), timeout=3600),)
 
 

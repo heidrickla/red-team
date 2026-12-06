@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from redteam_ai_toolkit import noise
 from redteam_ai_toolkit.adapters.base import Adapter, Field, FieldKind, PublishContext, counted, outcome
 from redteam_ai_toolkit.executors import Binary, Output, ProcessSpec
 from redteam_ai_toolkit.scope import Target, TargetKind, normalize_domain
@@ -42,6 +43,7 @@ def _processes(job: dict[str, Any]) -> tuple[ProcessSpec, ...]:
     args = ("-d", options["domain"], "-silent", "-no-color", "-duc", "-json", "-cs", "-o", OUTPUT,
             "-timeout", "30", "-max-time", "5", "-rate-limit", "10",
             *(("-s", options["sources"]) if options.get("sources") else ()))
+    args = noise.tune("subfinder", args)
     return (ProcessSpec(args, binary=SUBFINDER, outputs=(Output(OUTPUT),), timeout=330),)
 
 
