@@ -9,6 +9,8 @@ import type {
   NodeBody,
   NodeCheckResult,
   AutonomyStatus,
+  CaseCandidate,
+  DefectCounts,
   AutonomyTick,
   InterceptDecision,
   McpAuditEntry,
@@ -384,4 +386,12 @@ export function getMcp(): Promise<{ mcp: McpState; audit: McpAuditEntry[] }> {
 
 export function changeMcp(body: Record<string, unknown>): Promise<{ mcp: McpState; token?: string; token_id?: string }> {
   return request("POST", "/api/mcp", body);
+}
+
+export function getCaseCandidates(findingId: string): Promise<{ finding_id: string; total: number; strong: number; candidates: CaseCandidate[] }> {
+  return request("GET", `/api/finding-candidates?id=${encodeURIComponent(findingId)}`);
+}
+
+export function changeFindingCase(body: Record<string, unknown>): Promise<{ engagement: Engagement; defects: DefectCounts }> {
+  return request("POST", "/api/finding-case", body);
 }

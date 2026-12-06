@@ -260,6 +260,12 @@ export function createMockServer(scenario = "") {
         },
       };
     }
+    if (method === "GET" && route === "/api/finding-candidates") {
+      return { finding_id: new URLSearchParams(path.split("?")[1] ?? "").get("id") ?? "", total: 0, strong: 0, candidates: [] };
+    }
+    if (method === "POST" && route === "/api/finding-case") {
+      throw new ApiError(400, "Fixture mode: no console server is running; this change is not saved.", path);
+    }
     if (route === "/api/mcp") {
       if (method === "POST") {
         if (data.action === "enable" || data.action === "disable") mcp.enabled = data.action === "enable";

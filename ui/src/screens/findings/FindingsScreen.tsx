@@ -12,12 +12,13 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { workflowCommand } from "@/api/client";
-import type { Evidence, Finding } from "@/api/types";
+import type { Evidence, Finding, FindingCase } from "@/api/types";
 import { cn } from "@/lib/utils";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/libs/origin/ui/table";
 import { Card, Empty, Pill, PrimaryButton, ScreenHeader, SeverityBadge } from "@/screens/report/shared";
 import { checkpointActions, gateReason, severityRank, useAction } from "@/screens/report/lib";
 import { type Label, type MappingLabels, mappingLabels, severityCounts } from "@/screens/findings/mappings";
+import { CasePanel } from "@/screens/findings/CasePanel";
 import { useShell } from "@/shell/context";
 
 const features = tableFeatures({
@@ -51,7 +52,7 @@ function MappingGroup({ title, ids, known }: { title: string; ids: string[]; kno
   );
 }
 
-function Detail({ finding, evidence, labels }: { finding: Finding; evidence: Evidence[]; labels: MappingLabels }) {
+function Detail({ finding, evidence, labels, cases, onChanged }: { finding: Finding; evidence: Evidence[]; labels: MappingLabels; cases: FindingCase[]; onChanged: () => void }) {
   return (
     <Card aria-label="Finding detail" className="min-w-0 self-start">
       <div className="flex flex-wrap items-center gap-2">
@@ -114,6 +115,7 @@ function Detail({ finding, evidence, labels }: { finding: Finding; evidence: Evi
         <MappingGroup title="OWASP" ids={finding.owasp_category_ids} known={labels.owasp} />
         <MappingGroup title="CIS Controls" ids={finding.cis_control_ids} known={labels.cis} />
       </div>
+      <CasePanel finding={finding} cases={cases} onChanged={onChanged} />
     </Card>
   );
 }
@@ -173,6 +175,9 @@ export function FindingsScreen() {
   const rows = table.getRowModel().rows;
   const selected = findings.find((item) => item.id === selectedId) ?? rows[0]?.original;
   const counts = severityCounts(findings);
+  const cased = new Set((data.engagement.finding_cases ?? []).flatMap((item) => item.member_ids));
+  const defects = findings.filter((item) => !cased.has(item.id)).length + (data.engagement.finding_cases ?? []).length;
+  const caseNote = (data.engagement.finding_cases ?? []).length ? ` ${defects} distinct ${defects === 1 ? "defect" : "defects"}.` : "";
   const checkpoint = checkpointActions(data, ["/review-findings", "/no-findings"]);
 
   return (
@@ -181,7 +186,7 @@ export function FindingsScreen() {
         title="Findings"
         subtitle={
           findings.length
-            ? `${findings.length} ${findings.length === 1 ? "finding" : "findings"}: ${counts.map(([level, count]) => `${count} ${level.toLowerCase()}`).join(", ")}.`
+            ? `${findings.length} ${findings.length === 1 ? "finding" : "findings"}: ${counts.map(([level, count]) => `${count} ${level.toLowerCase()}`).join(", ")}.${caseNote}`
             : "No findings drafted."
         }
         actions={checkpoint.map((action, index) => (
@@ -253,7 +258,13 @@ export function FindingsScreen() {
               </TableBody>
             </Table>
           </div>
-          <Detail finding={selected} evidence={data.engagement.evidence} labels={mappingLabels(data)} />
+          <Detail
+            finding={selected}
+            evidence={data.engagement.evidence}
+            labels={mappingLabels(data)}
+            cases={data.engagement.finding_cases ?? []}
+            onChanged={engagement.refresh}
+          />
         </div>
       )}
     </section>

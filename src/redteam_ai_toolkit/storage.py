@@ -31,6 +31,7 @@ from redteam_ai_toolkit.models import (
     RulesOfEngagement,
     Severity,
 )
+from redteam_ai_toolkit.cases import CaseBlock, FindingCase
 from redteam_ai_toolkit.intercept import InterceptRule, JudgeConfig
 from redteam_ai_toolkit.notifications import NotificationChannel
 from redteam_ai_toolkit.test_cases import test_case_from_json
@@ -320,12 +321,16 @@ def engagement_from_json(raw: dict[str, Any]) -> Engagement:
             attack_technique_ids=list(item.get("attack_technique_ids", [])),
             owasp_category_ids=list(item.get("owasp_category_ids", [])),
             cis_control_ids=list(item.get("cis_control_ids", [])),
+            vuln_class=str(item.get("vuln_class", "")),
+            asset_ids=[str(entry) for entry in item.get("asset_ids", [])],
         )
         for item in raw.get("findings", [])
     ]
     engagement.notification_channels = [
         NotificationChannel.from_json(item) for item in raw.get("notification_channels", [])
     ]
+    engagement.finding_cases = [FindingCase.from_json(item) for item in raw.get("finding_cases", [])]
+    engagement.case_blocks = [CaseBlock.from_json(item) for item in raw.get("case_blocks", [])]
     engagement.intercept_rules = [InterceptRule.from_json(item) for item in raw.get("intercept_rules", [])]
     engagement.intercept_judge = JudgeConfig.from_json(dict(raw.get("intercept_judge") or {}))
     return engagement

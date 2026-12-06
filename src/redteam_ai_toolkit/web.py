@@ -28,7 +28,7 @@ from redteam_ai_toolkit.ai import (
 from redteam_ai_toolkit.artifacts import EvidenceArtifact, next_artifact_id, sha256_file
 from redteam_ai_toolkit.approval_workflow import ApprovalWorkflow
 from redteam_ai_toolkit.attack_paths import AttackPathPlanner
-from redteam_ai_toolkit.audit import AuditEvent
+from redteam_ai_toolkit.audit import AuditEvent, utc_now
 from redteam_ai_toolkit.assistant import ScopeAwareAssistant
 from redteam_ai_toolkit.chat_fields import extract_chat_fields
 from redteam_ai_toolkit.workflow_actions import (
@@ -59,7 +59,7 @@ from redteam_ai_toolkit.inventory import DiscoveryConfidence, DiscoveryNote, End
 from redteam_ai_toolkit.knowledge_graph import KnowledgeGraphBuilder
 from redteam_ai_toolkit.lab_safety import LabSafetyPlan
 from redteam_ai_toolkit.identity_diff import compare as compare_exchanges
-from redteam_ai_toolkit import mcp_server
+from redteam_ai_toolkit import cases, mcp_server
 from redteam_ai_toolkit.autonomy import reset_budget
 from redteam_ai_toolkit.llm_pool import controller_for
 from redteam_ai_toolkit.autonomy import status as autonomy_status
@@ -1241,6 +1241,36 @@ def update_intercept_rules(workspace: Path, payload: dict[str, Any]) -> dict[str
     return {"engagement": engagement.to_json()}
 
 
+def finding_candidates(workspace: Path, query: dict[str, list[str]]) -> dict[str, Any]:
+    """GET /api/finding-candidates?id=: findings that might report the same defect. A hint, never a merge."""
+    finding_id = query.get("id", [""])[0]
+    if not finding_id:
+        raise ValueError("A finding id is required.")
+    return cases.candidates(load_engagement(workspace), finding_id)
+
+
+def finding_case_control(workspace: Path, payload: dict[str, Any]) -> dict[str, Any]:
+    """POST /api/finding-case: action merge, unmerge or report. Admin acts; none edits a member finding."""
+    action = str(payload.get("action", ""))
+    with engagement_transaction(workspace) as engagement:
+        assert_admin(engagement.admin_authority, engagement.operator, "finding case changes")
+        if action == "merge":
+            cases.merge(engagement, [str(item) for item in payload.get("finding_ids", [])], str(payload.get("title", "")),
+                        str(payload.get("reason", "")), actor=engagement.operator, at=utc_now())
+        elif action == "unmerge":
+            cases.unmerge(engagement, str(payload.get("case_id", "")), str(payload.get("finding_id", "")),
+                          str(payload.get("reason", "")), actor=engagement.operator)
+        elif action == "report":
+            cases.update_report(
+                engagement, str(payload.get("case_id", "")), report=str(payload.get("report", "")),
+                severity=str(payload.get("severity", "")), severity_reason=str(payload.get("severity_reason", "")),
+                expected_version=int(payload.get("version", 0)), actor=engagement.operator)
+        else:
+            raise ValueError("action must be merge, unmerge or report.")
+        result = engagement.to_json()
+    return {"engagement": result, "defects": cases.distinct_defects(engagement)}
+
+
 def mcp_control(workspace: Path, payload: dict[str, Any]) -> dict[str, Any]:
     """POST /api/mcp: action enable, disable, sources, create-token or revoke-token. Admin acts; reads use GET /api/mcp."""
     engagement = load_engagement(workspace)
@@ -1580,6 +1610,12 @@ def create_server(workspace: Path, host: str, port: int, static_dir: Path | None
             if parsed.path == "/api/autonomy":
                 self._send_json({"status": autonomy_status(workspace)})
                 return
+            if parsed.path == "/api/finding-candidates":
+                try:
+                    self._send_json(finding_candidates(workspace, parse_qs(parsed.query)))
+                except ValueError as exc:
+                    self._refuse(HTTPStatus.BAD_REQUEST, str(exc))
+                return
             if parsed.path == "/api/mcp":
                 self._send_json({"mcp": mcp_server.load_config(workspace).public(),
                                  "audit": mcp_server.audit_tail(workspace, 25)})
@@ -1758,6 +1794,9 @@ def create_server(workspace: Path, host: str, port: int, static_dir: Path | None
                     return
                 if parsed.path == "/api/mcp":
                     self._send_json(mcp_control(workspace, payload))
+                    return
+                if parsed.path == "/api/finding-case":
+                    self._send_json(finding_case_control(workspace, payload))
                     return
                 if parsed.path == "/api/intercept-rule":
                     self._send_json(update_intercept_rules(workspace, payload))

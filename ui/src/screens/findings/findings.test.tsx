@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { fixtures } from "@/api/fixtures";
 import { reviewScenario } from "@/api/review-scenario";
@@ -58,3 +58,29 @@ const titles: Record<string, string> = {
   "FND-0003": "Missing security headers",
   "FND-0004": "Certificate expires within 30 days",
 };
+
+describe("Finding cases", () => {
+  it("lists candidates and merges the ones picked with a reason", async () => {
+    const calls: Array<{ method: string; path: string; body: unknown }> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        calls.push({ method: init?.method ?? "GET", path: String(url), body: init?.body ? JSON.parse(String(init.body)) : undefined });
+        const body = String(url).includes("finding-candidates")
+          ? { finding_id: "FND-0001", total: 1, strong: 1, candidates: [{ finding_id: "FND-0002", title: "Same bug", severity: "High", vuln_class: "x", summary: "", score: 7, tier: "strong", hit_reasons: ["same vulnerability class", "asset overlap"], case_id: "" }] }
+          : { engagement: reviewScenario(fixtures.engagement).engagement, defects: { reports: 4, defects: 3, cases: 1 } };
+        return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+      }),
+    );
+    renderScreen(<FindingsScreen />, reviewScenario(fixtures.engagement));
+    const list = await screen.findByRole("list", { name: "Candidates" });
+    expect(within(list).getByText("strong")).toBeTruthy();
+    const merge = screen.getByRole("button", { name: "Merge selected" }) as HTMLButtonElement;
+    expect(merge.disabled).toBe(true);
+    fireEvent.click(within(list).getByRole("checkbox"));
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "same /search parameter" } });
+    fireEvent.click(merge);
+    await waitFor(() => expect(calls.some((call) => call.method === "POST")).toBe(true));
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({ action: "merge", finding_ids: ["FND-0001", "FND-0002"], reason: "same /search parameter" });
+  });
+});

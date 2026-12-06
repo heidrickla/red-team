@@ -51,7 +51,7 @@ from redteam_ai_toolkit.inventory import (
 )
 from redteam_ai_toolkit.lab_safety import LabSafetyPlan
 from redteam_ai_toolkit.models import Engagement, EnvironmentProfile, Evidence, FindingStatus, Severity
-from redteam_ai_toolkit import mcp_server
+from redteam_ai_toolkit import cases, mcp_server
 from redteam_ai_toolkit.autonomy import AutonomousController
 from redteam_ai_toolkit.autonomy import status as autonomy_status
 from redteam_ai_toolkit.llm_pool import controller_for, shared_pool
@@ -201,6 +201,8 @@ def build_parser() -> argparse.ArgumentParser:
     finding.add_argument("--title", required=True)
     finding.add_argument("--severity", choices=[item.value for item in Severity], required=True)
     finding.add_argument("--evidence-id", action="append", required=True)
+    finding.add_argument("--vuln-class", default="", help="A class such as sql-injection, used to suggest duplicates.")
+    finding.add_argument("--asset", action="append", default=[], help="A host the finding concerns.")
 
     finding_status = sub.add_parser("set-finding-status", help="Move a finding through the lifecycle.")
     finding_status.add_argument("workspace", type=Path)
@@ -603,6 +605,29 @@ def build_parser() -> argparse.ArgumentParser:
     notify_test = sub.add_parser("notify-test", help="Send a synthetic finding event to the channels.")
     notify_test.add_argument("workspace", type=Path)
     notify_test.add_argument("--severity", default="High", choices=[item.value for item in Severity])
+
+    case_cand = sub.add_parser("case-candidates", help="Suggest findings that may report the same defect.")
+    case_cand.add_argument("workspace", type=Path)
+    case_cand.add_argument("finding_id")
+    case_merge = sub.add_parser("case-merge", help="Group findings that share one root cause into a case (admin).")
+    case_merge.add_argument("workspace", type=Path)
+    case_merge.add_argument("--finding", action="append", required=True, dest="findings")
+    case_merge.add_argument("--title", default="")
+    case_merge.add_argument("--reason", required=True, help="The shared root cause: endpoint, parameter, missing check.")
+    case_split = sub.add_parser("case-unmerge", help="Remove a finding from a case and block re-merging (admin).")
+    case_split.add_argument("workspace", type=Path)
+    case_split.add_argument("case_id")
+    case_split.add_argument("finding_id")
+    case_split.add_argument("--reason", required=True)
+    case_list = sub.add_parser("case-list", help="List finding cases and the defect count.")
+    case_list.add_argument("workspace", type=Path)
+    case_report = sub.add_parser("case-report", help="Write a case's unified report from a file (admin).")
+    case_report.add_argument("workspace", type=Path)
+    case_report.add_argument("case_id")
+    case_report.add_argument("--file", required=True, type=Path)
+    case_report.add_argument("--severity", required=True, choices=[item.value for item in Severity])
+    case_report.add_argument("--severity-reason", required=True)
+    case_report.add_argument("--version", required=True, type=int, help="The case version you read.")
 
     auto_status = sub.add_parser("autonomy-status", help="Show the autonomous mode's budget and held runs.")
     auto_status.add_argument("workspace", type=Path)
@@ -1131,6 +1156,8 @@ def add_finding(args: argparse.Namespace) -> None:
         severity=Severity(args.severity),
         evidence_ids=args.evidence_id,
     )
+    finding.vuln_class = args.vuln_class.strip()
+    finding.asset_ids = [item.strip() for item in args.asset if item.strip()]
     engagement.findings.append(finding)
     notify_finding(engagement, finding)
     engagement.audit_log.append(
@@ -2178,6 +2205,53 @@ def mcp_audit_command(args: argparse.Namespace) -> None:
         print(f"{entry['at']}  {entry['token']}  {entry['tool']}  {'ok' if entry['ok'] else 'refused'}  {entry['remote']}")
 
 
+def case_candidates_command(args: argparse.Namespace) -> None:
+    found = cases.candidates(load_engagement(args.workspace), args.finding_id)
+    print(f"{found['total']} candidate(s), {found['strong']} strong. These are hints; check the root cause before merging.")
+    for item in found["candidates"]:
+        where = f" (in {item['case_id']})" if item["case_id"] else ""
+        print(f"{item['finding_id']}  {item['tier']} {item['score']}  {item['title']}{where}  [{', '.join(item['hit_reasons'])}]")
+
+
+@transaction
+def case_merge_command(args: argparse.Namespace) -> None:
+    engagement = load_engagement(args.workspace)
+    assert_admin(engagement.admin_authority, engagement.operator, "finding case changes")
+    case = cases.merge(engagement, args.findings, args.title, args.reason, actor=engagement.operator, at=utc_now())
+    save_engagement(args.workspace, engagement)
+    print(f"{case.id}: {len(case.member_ids)} findings, severity {case.severity}, version {case.version}"
+          + ("; the unified report still needs writing" if case.report_version == 0 else ""))
+
+
+@transaction
+def case_unmerge_command(args: argparse.Namespace) -> None:
+    engagement = load_engagement(args.workspace)
+    assert_admin(engagement.admin_authority, engagement.operator, "finding case changes")
+    left = cases.unmerge(engagement, args.case_id, args.finding_id, args.reason, actor=engagement.operator)
+    save_engagement(args.workspace, engagement)
+    print(f"Removed {args.finding_id}; " + (f"{args.case_id} keeps {len(left.member_ids)} findings." if left else f"{args.case_id} was dissolved."))
+
+
+def case_list_command(args: argparse.Namespace) -> None:
+    engagement = load_engagement(args.workspace)
+    counts = cases.distinct_defects(engagement)
+    print(f"{counts['reports']} report(s), {counts['defects']} distinct defect(s), {counts['cases']} case(s)")
+    for case in engagement.finding_cases:
+        note = "" if case.report_version else "  [report needed]"
+        print(f"{case.id}  v{case.version}  {case.severity}  {case.title}  ({', '.join(case.member_ids)}){note}")
+
+
+@transaction
+def case_report_command(args: argparse.Namespace) -> None:
+    engagement = load_engagement(args.workspace)
+    assert_admin(engagement.admin_authority, engagement.operator, "finding case changes")
+    case = cases.update_report(
+        engagement, args.case_id, report=args.file.read_text(encoding="utf-8"), severity=args.severity,
+        severity_reason=args.severity_reason, expected_version=args.version, actor=engagement.operator)
+    save_engagement(args.workspace, engagement)
+    print(f"{case.id} report saved at version {case.version}.")
+
+
 def model_status_command(args: argparse.Namespace) -> None:
     pool = shared_pool(str(args.workspace.resolve()), load_engagement(args.workspace).ai_settings)
     if not pool.members:
@@ -2379,6 +2453,11 @@ def main(argv: list[str] | None = None) -> int:
         "mcp-token-list": mcp_token_list_command,
         "mcp-token-revoke": mcp_token_revoke_command,
         "mcp-audit": mcp_audit_command,
+        "case-candidates": case_candidates_command,
+        "case-merge": case_merge_command,
+        "case-unmerge": case_unmerge_command,
+        "case-list": case_list_command,
+        "case-report": case_report_command,
         "model-status": model_status_command,
         "autonomy-status": autonomy_status_command,
         "autonomy-arm": autonomy_arm_command,

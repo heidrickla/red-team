@@ -285,6 +285,25 @@ def _finding(workspace: Path, args: dict[str, Any]) -> Any:
     raise ValueError(f"No finding {wanted}.")
 
 
+def _cases(workspace: Path, args: dict[str, Any]) -> Any:
+    from redteam_ai_toolkit import cases
+
+    engagement = load_engagement(workspace)
+    wanted = _text(args, "id")
+    if wanted:
+        case = cases.get_case(engagement, wanted)
+        return {**case.to_json(), "report": _clip(case.report, 20000)}
+    return {"counts": cases.distinct_defects(engagement),
+            "cases": [{key: value for key, value in case.to_json().items() if key != "report"}
+                      for case in engagement.finding_cases]}
+
+
+def _candidates(workspace: Path, args: dict[str, Any]) -> Any:
+    from redteam_ai_toolkit import cases
+
+    return cases.candidates(load_engagement(workspace), _text(args, "id", True))
+
+
 def _runs(workspace: Path, args: dict[str, Any]) -> Any:
     from redteam_ai_toolkit.live_tools import LiveTools
 
@@ -390,6 +409,10 @@ TOOLS: list[Tool] = [
     Tool("list_findings", "read", "Findings, optionally by status or severity.",
          _obj({"status": _STR, "severity": _STR, "limit": _INT}), _findings),
     Tool("get_finding", "read", "One finding in full.", _obj({"id": _STR}, ["id"]), _finding),
+    Tool("list_finding_cases", "read", "Finding cases (one per real defect) and the distinct-defect count, or one case with its report.",
+         _obj({"id": _STR}), _cases),
+    Tool("finding_candidates", "read", "Findings that may report the same defect as the one named. A hint, not a merge.",
+         _obj({"id": _STR}, ["id"]), _candidates),
     Tool("list_runs", "read", "Tool runs, newest first, optionally by status.", _obj({"status": _STR, "limit": _INT}), _runs),
     Tool("get_run", "read", "One tool run's state and result summary.", _obj({"id": _STR}, ["id"]), _run),
     Tool("traffic_search", "read", "Recorded exchanges by host, URL text or body text.",

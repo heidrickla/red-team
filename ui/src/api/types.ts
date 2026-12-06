@@ -298,6 +298,40 @@ export interface Finding {
   attack_technique_ids: string[];
   owasp_category_ids: string[];
   cis_control_ids: string[];
+  vuln_class?: string;
+  asset_ids?: string[];
+}
+
+export interface FindingCase {
+  id: string;
+  title: string;
+  reason: string;
+  member_ids: string[];
+  severity: string;
+  severity_reason: string;
+  report: string;
+  version: number;
+  report_version: number;
+  created_at: string;
+  needs_report: boolean;
+}
+
+export interface CaseCandidate {
+  finding_id: string;
+  title: string;
+  severity: string;
+  vuln_class: string;
+  summary: string;
+  score: number;
+  tier: "strong" | "weak";
+  hit_reasons: string[];
+  case_id: string;
+}
+
+export interface DefectCounts {
+  reports: number;
+  defects: number;
+  cases: number;
 }
 
 export interface AgentControls {
@@ -360,6 +394,7 @@ export interface Engagement {
   evidence: Evidence[];
   findings: Finding[];
   notification_channels: NotificationChannel[];
+  finding_cases?: FindingCase[];
   intercept_rules: InterceptRule[];
   intercept_judge: InterceptJudge;
   audit_log: AuditEvent[];

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
 from enum import Enum
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from redteam_ai_toolkit.admin import AdminAuthority
 from redteam_ai_toolkit.ai import AiSettings
@@ -10,6 +10,9 @@ from redteam_ai_toolkit.inventory import AttackSurface
 from redteam_ai_toolkit.lab_safety import LabSafetyPlan
 from redteam_ai_toolkit.guided_workflow import GuidedWorkflowState
 from redteam_ai_toolkit.intercept import InterceptRule, JudgeConfig
+
+if TYPE_CHECKING:  # cases imports this module, so its types are named only for the checker
+    from redteam_ai_toolkit.cases import CaseBlock, FindingCase
 from redteam_ai_toolkit.notifications import NotificationChannel
 
 
@@ -137,6 +140,8 @@ class Finding:
     attack_technique_ids: list[str] = field(default_factory=list)
     owasp_category_ids: list[str] = field(default_factory=list)
     cis_control_ids: list[str] = field(default_factory=list)
+    vuln_class: str = ""
+    asset_ids: list[str] = field(default_factory=list)
 
     def to_json(self) -> dict[str, Any]:
         data = asdict(self)
@@ -165,6 +170,8 @@ class Engagement:
     evidence: list[Evidence] = field(default_factory=list)
     findings: list[Finding] = field(default_factory=list)
     notification_channels: list[NotificationChannel] = field(default_factory=list)
+    finding_cases: list[FindingCase] = field(default_factory=list)
+    case_blocks: list[CaseBlock] = field(default_factory=list)
     intercept_rules: list[InterceptRule] = field(default_factory=list)
     intercept_judge: JudgeConfig = field(default_factory=JudgeConfig)
     audit_log: list[dict[str, Any]] = field(default_factory=list)
@@ -221,6 +228,8 @@ class Engagement:
             "evidence": [item.to_json() for item in self.evidence],
             "findings": [item.to_json() for item in self.findings],
             "notification_channels": [item.to_json() for item in self.notification_channels],
+            "finding_cases": [item.to_json() for item in self.finding_cases],
+            "case_blocks": [item.to_json() for item in self.case_blocks],
             "intercept_rules": [item.to_json() for item in self.intercept_rules],
             "intercept_judge": self.intercept_judge.to_json(),
             "audit_log": self.audit_log,
