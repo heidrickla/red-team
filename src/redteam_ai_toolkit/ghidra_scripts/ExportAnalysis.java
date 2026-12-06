@@ -11,7 +11,7 @@ import ghidra.program.model.data.StringDataInstance;
 import ghidra.program.model.listing.Data;
 import ghidra.program.model.listing.Function;
 import ghidra.program.model.listing.FunctionIterator;
-import ghidra.program.util.DefinedDataIterator;
+import ghidra.program.util.DefinedStringIterator;
 
 import java.io.BufferedWriter;
 import java.io.File;
@@ -118,7 +118,7 @@ public class ExportAnalysis extends GhidraScript {
 
         int stringCount = 0;
         try (BufferedWriter out = open(dir, "strings.jsonl")) {
-            for (Data data : DefinedDataIterator.definedStrings(currentProgram)) {
+            for (Data data : DefinedStringIterator.forProgram(currentProgram)) {
                 StringDataInstance instance = StringDataInstance.getStringDataInstance(data);
                 String value = instance.getStringValue();
                 if (value == null || value.isEmpty()) {
