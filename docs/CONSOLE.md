@@ -1,6 +1,6 @@
 # Console guide
 
-The console is the browser interface that `serve-ui` starts. It shows one engagement and drives the same managed runs as the command line. These screenshots come from a throwaway lab engagement made for this guide: scope `127.0.0.1`, `192.0.2.10` and `domain:app.example.test`, one registered node at `192.0.2.20` that is not reachable, one tcp-connect run against the console host, a second tcp-connect run waiting for approval, one nuclei import and one drafted finding. They were taken at 1440 by 900 with version 0.8.0, in the dark theme.
+The console is the browser interface that `serve-ui` starts. It shows one engagement and drives the same managed runs as the command line. The screenshots show a sample inventory review with a completed file checksum record, linked evidence and a drafted finding. They use the bundled console at 1440 by 900 in the dark theme.
 
 Every screen has the same frame. The sidebar lists the screens with a count beside each. The top bar shows the engagement, the working target, the five workflow steps (Scope, Tools, Evidence, Findings, Report), the engagement state with Freeze and Hold to stop, the button that switches between the dark and light themes, and the button that opens chat.
 
@@ -78,16 +78,6 @@ The tool catalog for reference: each tool's group, risk level, actions, summary,
 
 Agent autonomy (the autonomy mode, actions per run, the approval, tool execution and network action switches, and the agent allow and block lists), admin authority, the AI provider, the environment profile, the log server and the notification channels. Each panel saves on its own, and none of these controls bypass the scope checks or the admin's approval.
 
-## Retaking the screenshots
+## Screenshot setup
 
-`scripts/verify_console.py` builds the throwaway engagement described at the top of this guide, starts the console on it, and removes it all afterwards:
-
-```
-python scripts/verify_console.py build <dir>
-python scripts/verify_console.py serve <dir> --host-name analyst-laptop
-python scripts/verify_console.py teardown <dir>
-```
-
-Build uses documentation addresses only (`192.0.2.0/24`, `example.test`). Both tcp-connect runs, the completed one and the one awaiting approval, scan the same three ports on `127.0.0.1`: one listener the script keeps open and two ports it bound and closed, so no service of the machine taking the screenshots appears. Serve prints a launch URL on `127.0.0.1:8800` that redirects to the console's tokened `Open:` URL, so the token stays out of the terminal and agent output; only `<dir>/console.log` holds it. Open it in a browser at 1440 by 900, wait for each screen to finish loading, generate the report before taking the Report screen, and save each screen under its name in `docs/screenshots/`. Teardown stops the listener, the console and the launch redirect, removes the engagement, its keys and every file build made, and lists what it removed.
-
-The console host's name appears in the Tasks screen's host column, so take the screenshots on a machine whose name you are happy to publish, or give serve a `--host-name` to show instead.
+The captures use the bundled console assets and read-only responses based on the [UI fixtures](../ui/README.md#fixture-and-scenario-modes). The sample uses documentation addresses from `192.0.2.0/24` and `example.test`. The report preview comes from the fixture. The browser blocks writes and network traffic during capture.

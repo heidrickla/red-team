@@ -4,7 +4,9 @@ An authorization-first console for professional red team and penetration testing
 
 It is for authorized testing only. Use it on systems you own or have written permission to test, within the rules of engagement you were given. The toolkit has no malware, credential theft, stealth, persistence, destructive actions or unsupervised exploitation.
 
-![The console's Tasks screen: summary cards, then every task grouped by type with readiness per host](docs/screenshots/tasks.png)
+![Tasks dashboard showing the engagement objective, scope, run results, and tool readiness by host](docs/screenshots/tasks.png)
+
+The sample inventory review has a completed checksum record, two evidence records, and one drafted finding.
 
 ## Install
 
@@ -74,7 +76,7 @@ If preparing a run answers "Enable tool execution in Autonomy controls first.", 
 ## Documentation
 
 - [docs/USAGE.md](docs/USAGE.md): the full guide, from the quick start with an execution node to the tool catalog, run limits, sweeps, the command line and chat commands.
-- [docs/CONSOLE.md](docs/CONSOLE.md): every console screen with a screenshot.
+- [docs/CONSOLE.md](docs/CONSOLE.md): console guide with screenshots from the sample engagement.
 - [docs/development.md](docs/development.md): building, testing and contributing.
 - [contrib/sweep/example.toml](contrib/sweep/example.toml): an example sweep definition.
 
