@@ -67,6 +67,7 @@ from redteam_ai_toolkit.autonomy import status as autonomy_status
 from redteam_ai_toolkit.intercept import InterceptRule, JudgeConfig, check_rules, evaluate
 from redteam_ai_toolkit.notifications import NotificationChannel, dispatch, finding_event, notify_finding
 from redteam_ai_toolkit.oast import OastStore
+from redteam_ai_toolkit.oversight import oversight_snapshot
 from redteam_ai_toolkit.repeater import RepeaterRequest
 from redteam_ai_toolkit.repeater import send as repeater_send
 from redteam_ai_toolkit.traffic import TrafficStore
@@ -1635,6 +1636,12 @@ def create_server(workspace: Path, host: str, port: int, static_dir: Path | None
             if not parsed.path.startswith("/api/") and "." not in parsed.path.rsplit("/", 1)[-1]:
                 # A screen path (/scope, /runs/RUN-0001) is the page too, so deep links and reloads work.
                 self._send_index()
+                return
+            if parsed.path == "/api/oversight":
+                try:
+                    self._send_json(oversight_snapshot(workspace))
+                except (OSError, ValueError, TypeError, KeyError):
+                    self._refuse(HTTPStatus.SERVICE_UNAVAILABLE, "Recorded status is unavailable.")
                 return
             if parsed.path == "/api/engagement":
                 self._send_json(engagement_payload(workspace))

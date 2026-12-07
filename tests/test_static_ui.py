@@ -14,8 +14,9 @@ from pathlib import Path
 import pytest
 
 from redteam_ai_toolkit import web
+from redteam_ai_toolkit.approvals import ApprovalRequest, ApprovalStatus
 from redteam_ai_toolkit.models import Engagement
-from redteam_ai_toolkit.storage import save_engagement
+from redteam_ai_toolkit.storage import load_engagement, save_engagement
 
 ROOT = Path(__file__).resolve().parents[1]
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; "
@@ -82,7 +83,7 @@ def test_index_is_served_with_the_csp_and_no_store(tmp_path, dist):
 
 def test_screen_paths_serve_the_page_for_deep_links_and_reloads(tmp_path, dist):
     with console(tmp_path / "workspace", dist) as server:
-        for path in ("/scope", "/runs/RUN-0001", "/settings"):
+        for path in ("/scope", "/runs/RUN-0001", "/settings", "/goals", "/planner", "/worker"):
             status, headers, body = get(server, path)
             assert status == 200 and b"/assets/index-abc123.js" in body
             assert headers["content-security-policy"] == CSP
@@ -90,6 +91,54 @@ def test_screen_paths_serve_the_page_for_deep_links_and_reloads(tmp_path, dist):
         assert get(server, "/scope", token=False)[0] == 401
         assert get(server, "/api/no-such-route")[0] == 404
         assert get(server, "/favicon.ico")[0] == 404
+
+
+def test_oversight_reads_recorded_status_without_exposing_work_details(tmp_path, dist, monkeypatch):
+    workspace = tmp_path / "workspace"
+
+    def unexpected_planning(*args, **kwargs):
+        pytest.fail("The oversight request invoked the engagement planner.")
+
+    monkeypatch.setattr(web.AttackPathPlanner, "plan", unexpected_planning)
+    with console(workspace, dist) as server:
+        engagement = load_engagement(workspace)
+        engagement.guided_workflow.objective = "private-objective"
+        engagement.approval_requests.append(ApprovalRequest(
+            "private-approval", "private-node", "private-command", "private-operator", "caution", "",
+            status=ApprovalStatus.DENIED,
+        ))
+        engagement.audit_log.extend([
+            {"action": "private-event", "timestamp": "private-date", "details": {}},
+            {"action": "workflow-command", "timestamp": "2026-01-01T00:00:00+00:00",
+             "details": {"command": "/objective private-objective"}},
+            {"action": "autonomy-denied", "timestamp": "private-date", "actor": "private-operator",
+             "details": {"reason": "private-reason"}},
+            {"action": "workflow-command", "timestamp": "", "details": {"command": "/review-evidence"}},
+        ])
+        save_engagement(workspace, engagement)
+        run = workspace / "tool-runs" / "example" / "run.json"
+        run.parent.mkdir(parents=True)
+        run.write_text(json.dumps({
+            "status": "completed", "targets": ["private-target"],
+            "result": {"outcome": {"level": "green", "headline": "private-headline"}},
+        }), encoding="utf-8")
+        before = {p: p.read_bytes() for p in workspace.rglob("*") if p.is_file()}
+
+        assert get(server, "/api/oversight", token=False)[0] == 401
+        status, _, body = get(server, "/api/oversight")
+        assert status == 200
+        assert b"private-" not in body
+        assert json.loads(body) == {
+            "objective_recorded": True,
+            "approvals": ["denied"],
+            "runs": [{"status": "completed", "outcome": "green"}],
+            "audit_log": [
+                {"seq": 2, "action": "chat-workflow-objective", "timestamp": "2026-01-01T00:00:00+00:00", "details": {}},
+                {"seq": 3, "action": "autonomy-denied", "timestamp": "", "details": {}},
+                {"seq": 4, "action": "workflow-command", "timestamp": "", "details": {"command": "/review-evidence"}},
+            ],
+        }
+        assert {p: p.read_bytes() for p in workspace.rglob("*") if p.is_file()} == before
 
 
 def test_assets_are_served_with_long_cache_and_their_content_type(tmp_path, dist):

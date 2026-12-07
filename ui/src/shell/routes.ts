@@ -1,4 +1,7 @@
+export type OversightScreenId = "goals" | "planner" | "worker";
+
 export type ScreenId =
+  | OversightScreenId
   | "tasks"
   | "runs"
   | "run"
@@ -29,6 +32,9 @@ const PATHS: Record<string, ScreenId> = {
   "/traffic": "traffic",
   "/oast": "oast",
   "/report": "report",
+  "/goals": "goals",
+  "/planner": "planner",
+  "/worker": "worker",
   "/scope": "scope",
   "/nodes": "nodes",
   "/audit": "audit",
@@ -46,6 +52,9 @@ export const SCREEN_LABELS: Record<ScreenId, string> = {
   traffic: "Traffic",
   oast: "OAST",
   report: "Report",
+  goals: "Goals",
+  planner: "Planner",
+  worker: "Worker",
   scope: "Scope",
   nodes: "Nodes",
   audit: "Audit log",
@@ -55,6 +64,10 @@ export const SCREEN_LABELS: Record<ScreenId, string> = {
 
 export function pathFor(screen: Exclude<ScreenId, "run">): string {
   return Object.keys(PATHS).find((path) => PATHS[path] === screen) ?? "/";
+}
+
+export function isOversightScreen(screen: ScreenId | undefined): screen is OversightScreenId {
+  return screen === "goals" || screen === "planner" || screen === "worker";
 }
 
 /** The screen for a path, or undefined for a path the console does not have. */

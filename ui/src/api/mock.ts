@@ -1,10 +1,11 @@
 // Development stand-in for the console server, answering from the captured fixtures. It is
 // loaded only in `npm run dev` or a build with VITE_API_FIXTURES=1, never in the shipped build.
+import { CHECKPOINTS, goalAuditLabel, OUTCOMES, plannerAuditLabel, RUN_LIMIT, RUN_STATES, workerAuditLabel } from "@/screens/oversight/model";
 import { ApiError } from "./client";
 import { fixtures } from "./fixtures";
 import { applyScopeCommand, isScopeCommand } from "./mock-scope";
 import { completedRun, failedRun, growingRun } from "./runs-fixtures";
-import type { AuditEvent, ChatResponse, EngagementPayload, HealthEntry, InterceptJudge, McpState, InterceptRule, NotificationChannel, ToolRun } from "./types";
+import type { AuditEvent, ChatResponse, EngagementPayload, HealthEntry, InterceptJudge, McpState, InterceptRule, NotificationChannel, OversightAuditEvent, OversightPayload, ToolRun } from "./types";
 
 type Json = Record<string, unknown>;
 
@@ -47,6 +48,31 @@ function initialState(scenario: string): EngagementPayload {
   const runs = [growingRun(102), completedRun(), failedRun()];
   state.tool_runs = runs.map((run) => ({ ...run, requested_by: state.engagement.operator }));
   return state;
+}
+
+function oversightFixture({ engagement, tool_runs }: EngagementPayload): OversightPayload {
+  const audit = engagement.audit_log.flatMap((event, index) => {
+    const workflow = event.action === "workflow-command" || event.action === "chat-workflow";
+    const command = workflow && typeof event.details.command === "string" ? event.details.command : "";
+    const projected: OversightAuditEvent = {
+      seq: index + 1,
+      action: command.startsWith("/objective ") ? "chat-workflow-objective" : event.action,
+      timestamp: event.timestamp,
+      details: {},
+    };
+    if (Object.hasOwn(CHECKPOINTS, command)) projected.details.command = command;
+    if (event.action === "workflow-card-save" && event.details.kind === "scope") projected.details.kind = "scope";
+    return goalAuditLabel(projected) || plannerAuditLabel(projected) || workerAuditLabel(projected) ? [projected] : [];
+  });
+  return {
+    objective_recorded: Boolean(engagement.guided_workflow.objective.trim()),
+    approvals: engagement.approval_requests.map(({ status }) => status),
+    runs: tool_runs.slice(0, RUN_LIMIT).map(({ status, result }) => {
+      const level = result.outcome?.level;
+      return { status: Object.hasOwn(RUN_STATES, status) ? status : "unknown", outcome: level && Object.hasOwn(OUTCOMES, level) ? level : null };
+    }),
+    audit_log: audit.slice(-200),
+  };
 }
 
 function reply(summary: string, mode: string, warnings: string[] = []): ChatResponse {
@@ -113,6 +139,7 @@ export function createMockServer(scenario = "") {
 
   return async function handle(method: string, path: string, body: unknown): Promise<unknown> {
     const route = path.split("?")[0];
+    if (method === "GET" && route === "/api/oversight") return oversightFixture(state);
     const data = (body ?? {}) as Json;
     const controls = state.engagement.agent_controls;
     tick();

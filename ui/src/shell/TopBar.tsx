@@ -89,9 +89,36 @@ export interface TopBarProps extends Omit<EngagementIslandProps, "payload"> {
   onToggleChat: () => void;
 }
 
+function ThemeToggle() {
+  return (
+    <button
+      type="button"
+      data-theme-toggle
+      aria-label="Switch between dark and light"
+      title="Switch to light"
+      className="inline-flex size-8 shrink-0 items-center justify-center rounded-button bg-raised p-0 hover:bg-raised-hover"
+    >
+      <SunMoon aria-hidden="true" className="size-4" strokeWidth={1.75} />
+    </button>
+  );
+}
+
+const HEADER_CLASS = "sticky top-0 z-5 flex h-[60px] items-center gap-3 border-b border-border bg-page/85 px-6";
+
+export function OversightTopBar({ page }: { page: string }) {
+  return (
+    <header className={HEADER_CLASS}>
+      <nav aria-label="Breadcrumb" className="mr-auto text-muted-foreground">
+        Oversight / <b className="font-semibold text-foreground">{page}</b>
+      </nav>
+      <ThemeToggle />
+    </header>
+  );
+}
+
 export function TopBar({ payload, page, onSelectTarget, chatOpen, onToggleChat, ...island }: TopBarProps) {
   return (
-    <header className="sticky top-0 z-5 flex h-[60px] items-center gap-3 border-b border-border bg-page/85 px-6">
+    <header className={HEADER_CLASS}>
       <nav aria-label="Breadcrumb" className="min-w-0 truncate whitespace-nowrap text-muted-foreground">
         {payload?.engagement.name ?? "Red Team"} / <b className="font-semibold text-foreground">{page}</b>
       </nav>
@@ -104,16 +131,7 @@ export function TopBar({ payload, page, onSelectTarget, chatOpen, onToggleChat, 
       ) : (
         <span className="ml-auto" />
       )}
-      {/* airgap-theme's theme.js switches dark and light on any [data-theme-toggle] and remembers the choice. */}
-      <button
-        type="button"
-        data-theme-toggle
-        aria-label="Switch between dark and light"
-        title="Switch to light"
-        className="inline-flex size-8 shrink-0 items-center justify-center rounded-button bg-raised p-0 hover:bg-raised-hover"
-      >
-        <SunMoon aria-hidden="true" className="size-4" strokeWidth={1.75} />
-      </button>
+      <ThemeToggle />
       <button
         type="button"
         aria-label={chatOpen ? "Close Goblin chat" : "Open Goblin chat"}

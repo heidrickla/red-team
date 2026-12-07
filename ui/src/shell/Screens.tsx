@@ -14,10 +14,9 @@ import { ScopeScreen } from "@/screens/scope/ScopeScreen";
 import { SettingsScreen } from "@/screens/settings/SettingsScreen";
 import { TasksScreen } from "@/screens/tasks/TasksScreen";
 import type { ScreenProps } from "@/shell/Placeholder";
-import type { ScreenId } from "@/shell/routes";
+import type { OversightScreenId, ScreenId } from "@/shell/routes";
 
-/** The component for each screen. A screen task swaps its Placeholder for the real screen here. */
-export const SCREENS: Record<ScreenId, ComponentType<ScreenProps>> = {
+export const SCREENS: Record<Exclude<ScreenId, OversightScreenId>, ComponentType<ScreenProps>> = {
   tasks: TasksScreen,
   runs: RunsScreen,
   run: RunPage,

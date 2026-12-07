@@ -560,6 +560,21 @@ export interface EventsPayload {
   total: number;
 }
 
+/** Recorded engagement data returned by GET /api/oversight. */
+export interface OversightPayload {
+  objective_recorded: boolean;
+  approvals: string[];
+  runs: { status: string; outcome: string | null }[];
+  audit_log: OversightAuditEvent[];
+}
+
+export interface OversightAuditEvent {
+  seq: number;
+  action: string;
+  timestamp: string;
+  details: { command?: string; kind?: string };
+}
+
 export interface OllamaModel {
   name: string;
   parameter_size: string;

@@ -24,6 +24,7 @@ import type {
   OastPoll,
   OastToken,
   OllamaModelsPayload,
+  OversightPayload,
   RepeaterBody,
   RepeaterResult,
   ToolAction,
@@ -180,6 +181,10 @@ export async function request<T>(method: "GET" | "POST", path: string, body?: un
 
 export function getEngagement(): Promise<EngagementPayload> {
   return request<EngagementPayload>("GET", "/api/engagement");
+}
+
+export function getOversight(): Promise<OversightPayload> {
+  return request<OversightPayload>("GET", "/api/oversight");
 }
 
 export async function getToolRuns(): Promise<ToolRun[]> {
