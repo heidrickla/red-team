@@ -77,7 +77,8 @@ def _testssl_processes(job: dict[str, Any]) -> tuple[ProcessSpec, ...]:
             "--connect-timeout", "10", "--openssl-timeout", "10", "--nodns", "none",
             *(("--add-ca", options["ca_bundle"]) if options.get("ca_bundle") else ()),
             *(("--starttls", starttls) if starttls else ()), *checks, *endpoint)
-    return (ProcessSpec(args, binary=TESTSSL, outputs=(Output("testssl.json"),), timeout=900),)
+    return (ProcessSpec(args, binary=TESTSSL, outputs=(Output("testssl.json"),), timeout=900,
+                        ok_exit_codes=frozenset({0, 8})),)
 
 
 def _flatten(raw: Any) -> list[dict[str, Any]]:
@@ -128,8 +129,19 @@ def _rating(tool: str, address: str, protocols: list[str], evidence: list[dict[s
 
 def _testssl_parse(context: PublishContext) -> dict[str, Any]:
     raw = json.loads((context.run_dir / "testssl.json").read_text(encoding="utf-8"))
+    steps = context.result.get("steps", [])
+    exit_code = steps[0]["exit_code"] if steps else 0
+    if exit_code == 8:
+        scans = raw.get("scanResult") if isinstance(raw, dict) else None
+        scan = scans[0] if isinstance(scans, list) and scans else None
+        if not isinstance(scan, dict) or not all(scan.get(section) for section in
+                                                      ("protocols", "serverDefaults", "vulnerabilities")):
+            raise ValueError("testssl exited 8 without a usable TLS report.")
     parsed = parse_testssl(raw)
     summary = parsed["summary"]
+    if exit_code == 8:
+        summary["scanner_exit_code"] = exit_code
+        summary["scanner_warnings"].append("testssl exited 8 after writing a TLS report; review scanner coverage.")
     parsed["outcome"] = _rating("testssl", _address(context.job), summary["protocols_offered"], parsed["evidence"],
                                 summary["findings"])
     return parsed

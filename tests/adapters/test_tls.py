@@ -31,6 +31,7 @@ if "--version" in sys.argv or "--help" in sys.argv:
 Path("cwd.txt").write_text(os.getcwd(), encoding="utf-8")
 flag = "--jsonfile-pretty" if "--jsonfile-pretty" in sys.argv else "--json_out"
 shutil.copyfile(here / "fixture.json", sys.argv[sys.argv.index(flag) + 1])
+sys.exit(int((here / "exit-code.txt").read_text() if (here / "exit-code.txt").exists() else "0"))
 '''
 BANNERS = {"testssl.sh": "  testssl.sh       3.2.5 from https://testssl.sh/",
            "sslyze": "usage: sslyze [options]\nSSLyze version 6.3.1"}
@@ -124,6 +125,33 @@ def test_testssl_argv_run_and_parse(lab, fake_testssl):
     assert severities["cert_chain_of_trust"] == "CRITICAL" and severities["BREACH"] == "MEDIUM"
     assert severities["LUCKY13"] == "LOW" and "TLS1" not in severities and "heartbleed" not in severities
     assert not load_engagement(lab.workspace).findings
+
+
+def test_testssl_retains_complete_report_when_scanner_exits_eight(lab, fake_testssl):
+    (fake_testssl / "exit-code.txt").write_text("8", encoding="utf-8")
+    job = lab.prepare("testssl", target="192.0.2.10")
+
+    result = lab.start(job["id"], background=False)
+
+    assert result["status"] == "completed", result["error"]
+    summary = result["result"]["summary"]
+    assert summary["scanner_exit_code"] == 8
+    assert summary["findings"] == 10
+    assert any("review scanner coverage" in warning for warning in summary["scanner_warnings"])
+
+
+def test_testssl_rejects_incomplete_report_when_scanner_exits_eight(lab, fake_testssl):
+    (fake_testssl / "exit-code.txt").write_text("8", encoding="utf-8")
+    fixture = fake_testssl / "fixture.json"
+    raw = json.loads(fixture.read_text(encoding="utf-8"))
+    raw["scanResult"][0]["protocols"] = []
+    fixture.write_text(json.dumps(raw), encoding="utf-8")
+    job = lab.prepare("testssl", target="192.0.2.10")
+
+    result = lab.start(job["id"], background=False)
+
+    assert result["status"] == "failed"
+    assert "without a usable TLS report" in result["error"]
 
 
 def test_sslyze_argv_run_and_parse(lab, fake_sslyze):
