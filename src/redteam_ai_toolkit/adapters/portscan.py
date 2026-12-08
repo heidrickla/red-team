@@ -48,7 +48,7 @@ def _pairs(path, targets) -> tuple[list[tuple[str, int]], int]:
     """Distinct open (ip, port) pairs inside the run's targets, and how many reported pairs were outside them."""
     found: dict[tuple[str, int], None] = {}
     outside = 0
-    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+    for line in path.read_text(encoding="utf-8", errors="replace").split("\n"):
         try:
             record = json.loads(line)
             address = str(record.get("ip") or record.get("host") or "")

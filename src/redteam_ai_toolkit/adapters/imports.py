@@ -239,7 +239,7 @@ def _zeek_rows(path: Path) -> list[tuple[str, dict[str, Any]]]:
     """Each record line with its fields, from a TSV log (named by its #fields header) or a JSON log."""
     rows: list[tuple[str, dict[str, Any]]] = []
     fields: list[str] = []
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in path.read_text(encoding="utf-8").split("\n"):
         if line.startswith("#fields"):
             fields = line.split("\t")[1:]
         if not line or line.startswith("#"):
@@ -266,7 +266,7 @@ def import_zeek(context: PublishContext, path: Path) -> dict[str, int]:
 def import_suricata(context: PublishContext, path: Path) -> dict[str, int]:
     """Suricata EVE events, each anchored at its destination (else source) address."""
     added = 0
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in path.read_text(encoding="utf-8").split("\n"):
         if not line.strip():
             continue
         item = json.loads(line)
@@ -281,7 +281,7 @@ def import_suricata(context: PublishContext, path: Path) -> dict[str, int]:
 
 def _rate_suricata(context: PublishContext, path: Path, summary: dict[str, Any]) -> dict[str, str]:
     """amber for any alert event, which is worth reading; other EVE events are telemetry and not rated."""
-    events = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    events = [json.loads(line) for line in path.read_text(encoding="utf-8").split("\n") if line.strip()]
     alerts = sum(isinstance(item, dict) and item.get("event_type") == "alert" for item in events)
     if alerts:
         return outcome("amber", f"{counted(alerts, 'Suricata alert')} among {counted(len(events), 'event')} in the import.")

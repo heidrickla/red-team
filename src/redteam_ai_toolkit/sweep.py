@@ -720,7 +720,7 @@ class Sweep:
 def _nuclei_findings(path: Path, key: str) -> list[dict[str, str]]:
     if not path.is_file():
         return []
-    rows: Iterable[str] = path.read_text(encoding="utf-8").splitlines()
+    rows: Iterable[str] = path.read_text(encoding="utf-8").split("\n")
     found = []
     for line in rows:
         try:

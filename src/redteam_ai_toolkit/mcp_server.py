@@ -184,7 +184,8 @@ def audit_tail(workspace: Path, limit: int = 50) -> list[dict[str, Any]]:
     path = _dir(workspace) / "audit.jsonl"
     if not path.is_file():
         return []
-    lines = path.read_text(encoding="utf-8").splitlines()[-max(1, min(limit, 500)):]
+    with path.open(encoding="utf-8") as stream:
+        lines = stream.readlines()[-max(1, min(limit, 500)):]
     out = []
     for line in lines:
         try:

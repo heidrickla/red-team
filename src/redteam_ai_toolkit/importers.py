@@ -63,7 +63,7 @@ def import_nmap_xml(engagement: Engagement, path: Path) -> dict[str, int]:
 
 def import_nuclei_jsonl(engagement: Engagement, path: Path) -> dict[str, int]:
     notes_added = 0
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in path.read_text(encoding="utf-8").split("\n"):
         if not line.strip():
             continue
         item = json.loads(line)
@@ -203,7 +203,7 @@ def import_openvas_report(engagement: Engagement, path: Path) -> dict[str, int]:
 
 def import_zeek_log(engagement: Engagement, path: Path) -> dict[str, int]:
     notes_added = 0
-    lines = [line for line in path.read_text(encoding="utf-8").splitlines() if line and not line.startswith("#")]
+    lines = [line for line in path.read_text(encoding="utf-8").split("\n") if line and not line.startswith("#")]
     for line in lines[:50]:
         engagement.attack_surface.discovery_notes.append(
             DiscoveryNote(
@@ -221,7 +221,7 @@ def import_zeek_log(engagement: Engagement, path: Path) -> dict[str, int]:
 
 def import_suricata_eve(engagement: Engagement, path: Path) -> dict[str, int]:
     notes_added = 0
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in path.read_text(encoding="utf-8").split("\n"):
         if not line.strip():
             continue
         item = json.loads(line)

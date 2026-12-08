@@ -51,7 +51,7 @@ def _read(path: Any, domain: str) -> tuple[dict[str, set[str]], int]:
     """Hostnames under the domain mapped to their reporting sources; and how many lines were set aside."""
     found: dict[str, set[str]] = {}
     skipped = 0
-    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+    for line in path.read_text(encoding="utf-8", errors="replace").split("\n"):
         if not line.strip():
             continue
         try:
