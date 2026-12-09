@@ -2,13 +2,13 @@
 
 The console is the browser interface that `serve-ui` starts. It shows one engagement and drives the same managed runs as the command line. The screenshots show a sample inventory review with a completed file checksum record, linked evidence and a drafted finding. They use the bundled console at 1440 by 900 in the dark theme.
 
-Every screen has the same frame. The sidebar lists the screens with a count beside each. The top bar shows the engagement, the working target, the five workflow steps (Scope, Tools, Evidence, Findings, Report), the engagement state with Freeze and Hold to stop, the button that switches between the dark and light themes, and the button that opens chat.
+The sidebar lists the screens. On engagement pages, the top bar shows the working target, workflow steps, engagement controls, and chat. Oversight pages show the page name and the theme switch in the top bar.
 
 ## Tasks
 
 ![Tasks](screenshots/tasks.png)
 
-The home screen. The summary cards across the top give the objective and scope, tasks done, results by outcome color, evidence and findings, and how many hosts are ready. Below them every task is listed by group, with a column per host (the console host and each registered node) showing whether the tool is ready there, the task's state and its last result. Each row offers the next action: Run, Import, Review, Open, or How to install when no host has the tool. Opening a row shows the tool's typed form, and preparing it creates a run that waits for the admin. Prepared runs also appear as approval cards above the list, each with the command it will run; a built-in tool such as tcp-connect starts no external program, so its card lists the values it will use.
+The home screen summarizes the objective, scope, tasks, outcomes, evidence, findings, and host readiness. The task table shows tool readiness, state, and the last result for each host. Opening a task shows its typed form. Prepared runs appear as approval cards with the command for review or, for built-in tools, the input values. The engagement's approval policy determines whether a prepared run needs an admin decision.
 
 ## Runs
 
@@ -72,11 +72,33 @@ Every change and decision the console recorded, newest first, searchable and fil
 
 The tool catalog for reference: each tool's group, risk level, actions, summary, prerequisites, safety notes and evidence outputs. Nothing on this screen runs a tool.
 
+## Oversight
+
+Goals, Planner, and Worker are read-only views of the engagement's recorded state and recent audit activity.
+
+### Goals
+
+![Goals showing the engagement objective status and approval counts](screenshots/goals.png)
+
+Goals shows whether the engagement objective has been recorded. Its approval context includes pending and approved managed runs, recent approval events, and legacy approval records. The objective status applies to the whole engagement. Run states are shown on Worker.
+
+### Planner
+
+![Planner showing recorded reviews, checkpoints, and autonomy decisions](screenshots/planner.png)
+
+Planner shows recorded planning and reviews, confirmed workflow checkpoints, and autonomy decisions. Its audit references give the event and timestamp for recent entries.
+
+### Worker
+
+![Worker showing managed run states, outcomes, and audit references](screenshots/worker.png)
+
+Worker summarizes managed runs by state and recorded outcome. Its audit references track recent run events, and Runs opens the details for an individual run.
+
 ## Settings
 
 ![Settings](screenshots/settings.png)
 
-Agent autonomy (the autonomy mode, actions per run, the approval, tool execution and network action switches, and the agent allow and block lists), admin authority, the AI provider, the environment profile, the log server and the notification channels. Each panel saves on its own, and none of these controls bypass the scope checks or the admin's approval.
+Settings covers agent autonomy, admin authority, the AI provider, the environment profile, the log server, and notifications. Agent autonomy controls the mode, action budget, approval policy, execution and network permissions, and agent allow and block lists. Managed runs remain subject to engagement scope and those permissions. Each panel saves on its own.
 
 ## Screenshot setup
 
