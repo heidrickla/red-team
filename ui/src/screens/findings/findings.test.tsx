@@ -6,6 +6,7 @@ import { fixtures } from "@/api/fixtures";
 import { reviewScenario } from "@/api/review-scenario";
 import { FindingsScreen } from "@/screens/findings/FindingsScreen";
 import { renderScreen } from "@/screens/report/harness";
+import { readingScenario } from "@/screens/report/reading-fixture";
 
 afterEach(cleanup);
 
@@ -144,5 +145,83 @@ describe("Finding retests", () => {
     renderScreen(<FindingsScreen />, reviewScenario(fixtures.engagement));
     const button = (await screen.findByRole("button", { name: "Replay the proof request" })) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
+  });
+});
+
+describe("Remediation status from the report", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const detail = () => within(screen.getByRole("region", { name: "Finding detail" }));
+
+  it("opens the finding the URL names, says its status in words and puts focus on it", () => {
+    vi.stubGlobal("scrollTo", vi.fn());
+    renderScreen(<FindingsScreen />, readingScenario(fixtures.engagement), { url: "/findings#FND-0003", state: { fromReport: true } });
+    const heading = detail().getByRole("heading", { level: 2 });
+    expect(heading.textContent).toBe("Telnet service exposed on 192.0.2.31");
+    expect(document.activeElement).toBe(heading);
+    const status = within(screen.getByRole("region", { name: "Remediation status" }));
+    expect(status.getByText("Fixed, awaiting retest.")).toBeTruthy();
+    expect(status.getByText("A fix is reported; no retest has confirmed it.")).toBeTruthy();
+    expect(status.getByText("No retest recorded.")).toBeTruthy();
+  });
+
+  it("names the newest retest and its verdict", () => {
+    vi.stubGlobal("scrollTo", vi.fn());
+    renderScreen(<FindingsScreen />, readingScenario(fixtures.engagement), { url: "/findings#FND-0004" });
+    const status = within(screen.getByRole("region", { name: "Remediation status" }));
+    expect(status.getByText("Resolved.")).toBeTruthy();
+    expect(status.getByText("fixed")).toBeTruthy();
+    expect(status.getByText(/TLSv1.0 refused/)).toBeTruthy();
+  });
+
+  it("goes back to the report through history when the report opened the finding", () => {
+    vi.stubGlobal("scrollTo", vi.fn());
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => undefined);
+    const { go } = renderScreen(<FindingsScreen />, readingScenario(fixtures.engagement), { url: "/findings#FND-0003", state: { fromReport: true } });
+    fireEvent.click(screen.getByRole("link", { name: "Back to report" }));
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(go).not.toHaveBeenCalled();
+    back.mockRestore();
+  });
+
+  it("offers no way back to a report the reader did not come from", () => {
+    renderScreen(<FindingsScreen />, readingScenario(fixtures.engagement), { url: "/findings" });
+    expect(screen.queryByRole("link", { name: "Back to report" })).toBeNull();
+  });
+
+  it("keeps the chosen finding in the URL", () => {
+    renderScreen(<FindingsScreen />, readingScenario(fixtures.engagement), { url: "/findings", state: { fromReport: true } });
+    fireEvent.click(screen.getByRole("link", { name: "Session cookie lacks the SameSite attribute" }));
+    expect(window.location.hash).toBe("#FND-0007");
+    expect(window.history.state).toEqual({ fromReport: true });
+    expect(screen.getByRole("link", { name: /Session cookie lacks the SameSite attribute/ }).closest("tr")?.getAttribute("aria-current")).toBe("true");
+  });
+
+  it("filters by remediation status and keeps the filter and sort for the tab", () => {
+    const view = renderScreen(<FindingsScreen />, readingScenario(fixtures.engagement), { url: "/findings" }).view;
+    fireEvent.click(screen.getByRole("button", { name: "Resolved (2)" }));
+    expect(order()).toEqual(["FND-0004", "FND-0006"]);
+    fireEvent.click(within(screen.getByRole("columnheader", { name: /Title/ })).getByRole("button"));
+    expect(order()).toEqual(["FND-0006", "FND-0004"]);
+    view.unmount();
+    renderScreen(<FindingsScreen />, readingScenario(fixtures.engagement), { url: "/findings", session: "keep" });
+    expect(screen.getByRole("button", { name: "Resolved (2)" }).getAttribute("aria-pressed")).toBe("true");
+    expect(order()).toEqual(["FND-0006", "FND-0004"]);
+  });
+
+  it("never hides the finding a link names behind the remembered filter", () => {
+    vi.stubGlobal("scrollTo", vi.fn());
+    renderScreen(<FindingsScreen />, readingScenario(fixtures.engagement), {
+      url: "/findings#FND-0001",
+      session: { "redteam.findings.view": JSON.stringify({ sorting: [{ id: "severity", desc: true }], filter: "resolved" }) },
+    });
+    expect(screen.getByRole("button", { name: "All (8)" }).getAttribute("aria-pressed")).toBe("true");
+    expect(detail().getByRole("heading", { level: 2 }).textContent).toBe("SQL injection in the order search on shop.example.test");
+  });
+
+  it("labels each cell with its column for the phone layout", () => {
+    renderScreen(<FindingsScreen />, readingScenario(fixtures.engagement));
+    const cells = within(screen.getAllByTestId("finding-row")[0]).getAllByRole("cell");
+    expect(cells.map((cell) => cell.getAttribute("data-l"))).toEqual(["Severity", "ID", "Title", "Status", "Evidence", "Mappings"]);
   });
 });

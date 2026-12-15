@@ -60,7 +60,7 @@ export function TargetSelect({
   const { target_choices: choices, current_target: current } = payload.workflow;
   const options = current && !choices.includes(current) ? [current, ...choices] : choices;
   return (
-    <label className="relative inline-flex h-8 shrink-0 items-center gap-2 rounded-button border border-border pr-2 pl-2.5 text-[13px] whitespace-nowrap">
+    <label className="relative inline-flex h-8 shrink-0 items-center gap-2 rounded-button border border-border pr-2 pl-2.5 text-[13px] whitespace-nowrap has-[select:focus-visible]:outline-2 has-[select:focus-visible]:outline-offset-2 has-[select:focus-visible]:outline-primary">
       <span className="text-subtle">Target</span>
       <select
         aria-label="Working target"
@@ -103,7 +103,9 @@ function ThemeToggle() {
   );
 }
 
-const HEADER_CLASS = "sticky top-0 z-5 flex h-[60px] items-center gap-3 border-b border-border bg-page/85 px-6";
+// One row from the lg breakpoint, where it sticks to the top; on narrow screens it wraps and scrolls away.
+const HEADER_CLASS =
+  "z-5 flex min-h-[60px] flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-page/85 px-4 py-2 sm:px-6 lg:sticky lg:top-0 lg:h-[60px] lg:flex-nowrap lg:py-0";
 
 export function OversightTopBar({ page }: { page: string }) {
   return (

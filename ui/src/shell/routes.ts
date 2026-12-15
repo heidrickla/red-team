@@ -70,9 +70,9 @@ export function isOversightScreen(screen: ScreenId | undefined): screen is Overs
   return screen === "goals" || screen === "planner" || screen === "worker";
 }
 
-/** The screen for a path, or undefined for a path the console does not have. */
+/** The screen for a path, or undefined for a path the console does not have. A query or hash (the finding a link names) does not change the screen. */
 export function matchRoute(path: string): RouteMatch | undefined {
-  const clean = path.replace(/\/+$/, "") || "/";
+  const clean = path.replace(/[?#].*$/, "").replace(/\/+$/, "") || "/";
   const run = /^\/runs\/([^/]+)$/.exec(clean);
   if (run) {
     return { screen: "run", id: decodeURIComponent(run[1]) };

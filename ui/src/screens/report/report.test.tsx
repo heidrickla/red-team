@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fixtures } from "@/api/fixtures";
 import { reviewScenario } from "@/api/review-scenario";
 import { mockFetch, renderScreen } from "@/screens/report/harness";
+import { readingScenario } from "@/screens/report/reading-fixture";
 import { ReportScreen } from "@/screens/report/ReportScreen";
 
 afterEach(() => {
@@ -26,8 +27,8 @@ describe("Report", () => {
     expect(within(table).getByRole("cell", { name: "red (serious)" })).toBeTruthy();
     expect(within(preview).queryByText(/\|---/)).toBeNull();
     expect(within(preview).getByText("23/tcp open telnet").tagName).toBe("BLOCKQUOTE");
-    expect(within(screen.getByRole("region", { name: "Findings in the report" })).getAllByRole("listitem")).toHaveLength(4);
-    const boxes = within(screen.getByRole("region", { name: "Evidence in the report" })).getAllByRole("checkbox") as HTMLInputElement[];
+    expect(within(screen.getByRole("region", { name: "Remediation status" })).getAllByRole("link")).toHaveLength(4);
+    const boxes = within(screen.getByRole("region", { name: /Evidence in the report/ })).getAllByRole("checkbox") as HTMLInputElement[];
     expect(boxes.filter((box) => box.checked)).toHaveLength(2);
   });
 
@@ -89,7 +90,7 @@ describe("Report", () => {
   it("changes the evidence selection through the report-evidence card", async () => {
     const calls = mockFetch({ "/api/workflow-save": {} });
     renderScreen(<ReportScreen />, reviewScenario(fixtures.engagement));
-    const boxes = within(screen.getByRole("region", { name: "Evidence in the report" })).getAllByRole("checkbox");
+    const boxes = within(screen.getByRole("region", { name: /Evidence in the report/ })).getAllByRole("checkbox");
     fireEvent.click(boxes[0]);
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0].body).toEqual({ kind: "report-evidence", fields: { evidence_id: "EVD-0001", included: true } });
@@ -101,5 +102,62 @@ describe("Report", () => {
     renderScreen(<ReportScreen />, payload);
     expect((screen.getByRole("button", { name: "Generate" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "Download" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+});
+
+describe("Reading the report", () => {
+  it("lists every finding under its remediation status, in words, each linking to its status", () => {
+    renderScreen(<ReportScreen />, readingScenario(fixtures.engagement));
+    const status = screen.getByRole("region", { name: "Remediation status" });
+    expect(within(status).getByText("5 open, 1 fixed awaiting retest, 2 resolved.")).toBeTruthy();
+    expect(within(status).getAllByRole("heading").map((item) => item.textContent)).toEqual(["Remediation status", "Open (5)", "Fixed, awaiting retest (1)", "Resolved (2)"]);
+    const fixed = within(screen.getByRole("region", { name: "Fixed, awaiting retest (1)" }));
+    expect(fixed.getByRole("link", { name: /FND-0003 Telnet service exposed/ }).getAttribute("href")).toBe("/findings#FND-0003");
+    expect(fixed.getByText("Fixed")).toBeTruthy();
+  });
+
+  it("turns each finding heading in the preview into a link and lists the sections", () => {
+    renderScreen(<ReportScreen />, readingScenario(fixtures.engagement));
+    const preview = screen.getByRole("region", { name: "Report preview" });
+    const heading = within(preview).getByRole("heading", { name: "FND-0004 TLS 1.0 accepted on api.example.test" });
+    expect(within(heading).getByRole("link").getAttribute("href")).toBe("/findings#FND-0004");
+    const sections = within(within(preview).getByRole("navigation", { name: "Report sections" })).getAllByRole("link");
+    expect(sections.map((link) => link.textContent)).toContain("Findings");
+    expect(sections[0].getAttribute("href")).toBe("#report-executive-summary");
+    expect(preview.querySelector("#report-executive-summary")).not.toBeNull();
+  });
+
+  it("labels every Markdown table cell with its column, for the phone layout", () => {
+    renderScreen(<ReportScreen />, readingScenario(fixtures.engagement));
+    const table = within(screen.getByRole("region", { name: "Report preview" })).getByRole("table");
+    const cells = within(table).getAllByRole("cell").slice(0, 6);
+    expect(cells.map((cell) => cell.getAttribute("data-l"))).toEqual(["Group", "Task", "Host", "State", "Color", "Headline"]);
+    expect(table.classList.contains("reflow")).toBe(true);
+  });
+
+  it("opens a finding from the preview, remembering the place and marking the history entry", () => {
+    const { go } = renderScreen(<ReportScreen />, readingScenario(fixtures.engagement), { url: "/report" });
+    fireEvent.click(within(screen.getByRole("heading", { name: /^FND-0004/ })).getByRole("link"));
+    expect(go).toHaveBeenCalledWith("/findings#FND-0004");
+    expect(JSON.parse(window.sessionStorage.getItem("redteam.report.place") ?? "{}")).toEqual({ scrollY: 0, key: "preview:FND-0004" });
+    expect(window.history.state).toEqual({ fromReport: true });
+  });
+
+  it("lets a modified click open the finding the browser's way", () => {
+    const { go } = renderScreen(<ReportScreen />, readingScenario(fixtures.engagement));
+    fireEvent.click(within(screen.getByRole("heading", { name: /^FND-0004/ })).getByRole("link"), { ctrlKey: true });
+    expect(go).not.toHaveBeenCalled();
+  });
+
+  it("comes back to the remembered line with focus on the link the reader followed, once", () => {
+    const scroll = vi.fn();
+    vi.stubGlobal("scrollTo", scroll);
+    renderScreen(<ReportScreen />, readingScenario(fixtures.engagement), {
+      url: "/report",
+      session: { "redteam.report.place": JSON.stringify({ scrollY: 1208, key: "status:FND-0002" }) },
+    });
+    expect(scroll).toHaveBeenCalledWith({ top: 1208, behavior: "instant" });
+    expect(document.activeElement?.textContent).toBe("FND-0002 Admin panel accepts a password without a second factor");
+    expect(window.sessionStorage.getItem("redteam.report.place")).toBeNull();
   });
 });

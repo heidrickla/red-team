@@ -1,19 +1,95 @@
 import { Download } from "lucide-react";
-import { useState } from "react";
+import { type MouseEvent, useEffect, useRef, useState } from "react";
 
 import { saveWorkflowCard, sendChat, workflowCommand } from "@/api/client";
+import type { Finding } from "@/api/types";
+import { REMEDIATION_GROUPS, remediationGroup, remediationSummary } from "@/screens/findings/status";
 import { MarkdownPreview } from "@/screens/report/markdown";
-import { Card, Empty, GhostButton, Pill, PrimaryButton, ScreenHeader, SeverityBadge } from "@/screens/report/shared";
+import { Card, Empty, FieldLabel, GhostButton, Pill, PrimaryButton, ScreenHeader, SeverityBadge, StatusPill } from "@/screens/report/shared";
 import { checkpointActions, formatTime, gateReason, severityRank, useAction } from "@/screens/report/lib";
 import { currentReport, downloadReport } from "@/screens/report/download";
+import { findingHref, openFindingFromReport, plainClick, takeReportPlace } from "@/screens/report/reading";
 import { useShell } from "@/shell/context";
 
+/** Every finding under its remediation group, most severe first, each linking to its status in Findings. */
+function RemediationStatus({ findings, onOpen }: { findings: Finding[]; onOpen: (id: string, key: string) => void }) {
+  return (
+    <Card aria-labelledby="remediation-title">
+      <h2 id="remediation-title" className="card-title mb-2">
+        <i aria-hidden="true" />
+        Remediation status
+      </h2>
+      <p className="text-[13px] text-muted-foreground">{findings.length ? `${remediationSummary(findings)}.` : "No findings drafted."}</p>
+      {REMEDIATION_GROUPS.map((group) => {
+        const members = findings.filter((item) => remediationGroup(item.status) === group.id);
+        if (!members.length) {
+          return null;
+        }
+        return (
+          <section key={group.id} aria-labelledby={`remediation-${group.id}`} className="mt-3">
+            <FieldLabel as="h3" className="mb-1.5">
+              <span id={`remediation-${group.id}`}>
+                {group.label} ({members.length})
+              </span>
+            </FieldLabel>
+            <ul className="divide-y divide-border/60">
+              {members.map((finding) => {
+                const key = `status:${finding.id}`;
+                return (
+                  <li key={finding.id} className="py-2">
+                    <a
+                      href={findingHref(finding.id)}
+                      data-return-key={key}
+                      className="block rounded-sm text-[13.5px] leading-snug text-foreground underline-offset-4 hover:text-primary hover:underline"
+                      onClick={(event: MouseEvent<HTMLAnchorElement>) => {
+                        if (plainClick(event)) {
+                          event.preventDefault();
+                          onOpen(finding.id, key);
+                        }
+                      }}
+                    >
+                      <span className="font-mono text-[12px] text-subtle">{finding.id}</span> {finding.title}
+                    </a>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                      <SeverityBadge severity={finding.severity} />
+                      <StatusPill status={finding.status} />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })}
+    </Card>
+  );
+}
+
 export function ReportScreen() {
-  const { engagement } = useShell();
+  const { engagement, go } = useShell();
   const { data, apply } = engagement;
   const { busy, run } = useAction();
   // The text a Generate just returned, shown until the polled payload carries the same report.
   const [generated, setGenerated] = useState("");
+  const restored = useRef(false);
+  const loaded = Boolean(data);
+
+  // Back from a finding: the line the reader left and the link they followed, once the report is drawn.
+  useEffect(() => {
+    if (!loaded || restored.current) {
+      return;
+    }
+    restored.current = true;
+    const place = takeReportPlace();
+    if (!place) {
+      return;
+    }
+    window.scrollTo({ top: place.scrollY, behavior: "instant" });
+    const link = Array.from(document.querySelectorAll<HTMLElement>("[data-return-key]")).find((item) => item.dataset.returnKey === place.key);
+    link?.focus({ preventScroll: true });
+  }, [loaded]);
+
+  const openFinding = (id: string, key: string) => openFindingFromReport(go, id, key);
 
   if (!data) {
     return <ScreenHeader title="Report" subtitle="Loading." />;
@@ -71,77 +147,70 @@ export function ReportScreen() {
           </>
         }
       />
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <Card aria-label="Report preview" className="min-w-0 self-start">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px] xl:grid-rows-[auto_1fr]">
+        <div className="min-w-0 space-y-4 xl:col-start-2 xl:row-start-1">
+          <Card aria-labelledby="review-title">
+            <h2 id="review-title" className="card-title mb-2">
+              <i aria-hidden="true" />
+              Review
+            </h2>
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2 text-[13px]">
+              <FieldLabel>Report</FieldLabel>
+              <dd>
+                <Pill tone={stale ? "warn" : "ok"}>{stale ? "No current report" : "Report current"}</Pill>
+              </dd>
+              <FieldLabel>Review</FieldLabel>
+              <dd>
+                <Pill tone={reviewed ? "ok" : "neutral"}>{reviewed ? "Reviewed" : "Not reviewed"}</Pill>
+              </dd>
+              <FieldLabel>Findings</FieldLabel>
+              <dd>{findings.length ? `${findings.length} in the report` : "None drafted"}</dd>
+            </dl>
+            {blocked ? <p className="mt-3 text-[12.5px] text-muted-foreground">{blocked}</p> : null}
+          </Card>
+          <RemediationStatus findings={findings} onOpen={openFinding} />
+        </div>
+
+        <Card aria-label="Report preview" className="min-w-0 self-start xl:col-start-1 xl:row-span-2 xl:row-start-1">
           {preview ? (
-            <MarkdownPreview source={preview} />
+            <MarkdownPreview source={preview} onOpenFinding={openFinding} />
           ) : (
-            <Empty>The preview appears here after Generate. It uses the findings and the evidence selected on the right.</Empty>
+            <Empty>The preview appears here after Generate. It uses the findings and the evidence selected below.</Empty>
           )}
         </Card>
 
-        <div className="space-y-4 self-start">
-          <Card aria-label="Findings in the report">
-            <h2 className="card-title">
-            <i aria-hidden="true" />Findings ({findings.length})</h2>
-            <p className="mt-0.5 text-[12px] text-muted-foreground">Every drafted finding goes in, with its evidence and mappings.</p>
-            {findings.length ? (
-              <ul className="mt-2 space-y-1.5">
-                {findings.map((finding) => (
-                  <li key={finding.id} className="flex items-center gap-2 text-[13px]">
-                    <SeverityBadge severity={finding.severity} />
-                    <span className="truncate">{finding.title}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-2 text-[13px] text-muted-foreground">None drafted.</p>
-            )}
-          </Card>
-
-          <Card aria-label="Evidence in the report">
-            <h2 className="card-title">
+        <Card aria-labelledby="evidence-title" className="min-w-0 self-start xl:col-start-2 xl:row-start-2">
+          <h2 id="evidence-title" className="card-title mb-2">
             <i aria-hidden="true" />
-              Evidence ({included.size} of {evidence.length})
-            </h2>
-            <p className="mt-0.5 text-[12px] text-muted-foreground">Only the records ticked here are listed in the report.</p>
-            {evidence.length ? (
-              <ul className="mt-2 space-y-1.5">
-                {evidence.map((item) => (
-                  <li key={item.id}>
-                    <label className="flex cursor-pointer items-start gap-2 text-[13px]">
-                      <input
-                        type="checkbox"
-                        className="mt-0.5 size-4 accent-white"
-                        checked={included.has(item.id)}
-                        disabled={Boolean(busy) || Boolean(blocked)}
-                        onChange={(event) => toggle(item.id, event.target.checked)}
-                      />
-                      <span className="min-w-0">
-                        <span className="block truncate">{item.title}</span>
-                        <span className="text-[12px] text-subtle">
-                          {item.id} · {item.source} · {formatTime(item.created_at)}
-                        </span>
+            Evidence in the report ({included.size} of {evidence.length})
+          </h2>
+          <p className="text-[12.5px] text-muted-foreground">Only the records ticked here are listed in the report. Every drafted finding goes in, with its evidence and mappings.</p>
+          {evidence.length ? (
+            <ul className="mt-2 space-y-2">
+              {evidence.map((item) => (
+                <li key={item.id}>
+                  <label className="flex cursor-pointer items-start gap-2.5 text-[13.5px]">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 size-4 shrink-0 accent-white"
+                      checked={included.has(item.id)}
+                      disabled={Boolean(busy) || Boolean(blocked)}
+                      onChange={(event) => toggle(item.id, event.target.checked)}
+                    />
+                    <span className="min-w-0">
+                      <span className="block leading-snug">{item.title}</span>
+                      <span className="block font-mono text-[11.5px] text-subtle">
+                        {item.id} · {item.source} · {formatTime(item.created_at)}
                       </span>
-                    </label>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-2 text-[13px] text-muted-foreground">No evidence recorded.</p>
-            )}
-          </Card>
-
-          <Card aria-label="Review state">
-            <h2 className="card-title">
-            <i aria-hidden="true" />Review</h2>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <Pill tone={stale ? "warn" : "ok"}>{stale ? "No current report" : "Report current"}</Pill>
-              <Pill tone={reviewed ? "ok" : "neutral"}>{reviewed ? "Reviewed" : "Not reviewed"}</Pill>
-            </div>
-            {blocked ? <p className="mt-2 text-[12px] text-muted-foreground">{blocked}</p> : null}
-          </Card>
-        </div>
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-[13px] text-muted-foreground">No evidence recorded.</p>
+          )}
+        </Card>
       </div>
     </section>
   );

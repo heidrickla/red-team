@@ -6,6 +6,7 @@ import { fixtures } from "@/api/fixtures";
 import type { EngagementPayload, ToolRun } from "@/api/types";
 import { EngagementIsland } from "@/shell/EngagementIsland";
 import { HOLD_MS, HoldToStop } from "@/shell/HoldToStop";
+import { matchRoute } from "@/shell/routes";
 import { Sidebar } from "@/shell/Sidebar";
 
 function clone<T>(value: T): T {
@@ -140,5 +141,30 @@ describe("Sidebar", () => {
     render(<Sidebar payload={fixtures.engagement} current="tasks" go={go} />);
     fireEvent.click(screen.getByRole("link", { name: /Audit log/ }), { button: 0 });
     expect(go).toHaveBeenCalledWith("/audit");
+  });
+
+  it("folds the screens behind a Menu button that says whether it is open, and closes on navigation", () => {
+    const go = vi.fn();
+    render(<Sidebar payload={fixtures.engagement} current="tasks" go={go} />);
+    const menu = screen.getByRole("button", { name: "Menu" });
+    const nav = screen.getByRole("navigation", { name: "Screens", hidden: true });
+    expect(menu.getAttribute("aria-controls")).toBe(nav.id);
+    expect(menu.getAttribute("aria-expanded")).toBe("false");
+    expect(nav.classList.contains("hidden")).toBe(true);
+    fireEvent.click(menu);
+    expect(menu.getAttribute("aria-expanded")).toBe("true");
+    expect(nav.classList.contains("hidden")).toBe(false);
+    fireEvent.click(screen.getByRole("link", { name: /Findings/ }), { button: 0 });
+    expect(go).toHaveBeenCalledWith("/findings");
+    expect(menu.getAttribute("aria-expanded")).toBe("false");
+  });
+});
+
+describe("routes", () => {
+  it("keeps the screen when a hash names a finding or a query is present", () => {
+    expect(matchRoute("/findings#FND-0004")).toEqual({ screen: "findings" });
+    expect(matchRoute("/report?scenario=active")).toEqual({ screen: "report" });
+    expect(matchRoute("/runs/abc#x")).toEqual({ screen: "run", id: "abc" });
+    expect(matchRoute("/nowhere#FND-0001")).toBeUndefined();
   });
 });

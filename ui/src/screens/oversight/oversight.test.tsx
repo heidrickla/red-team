@@ -63,7 +63,12 @@ describe("read-only oversight", () => {
     expect(screen.getByText(/Showing 10 of 12 matching events/)).toBeTruthy();
     expect(within(screen.getByRole("table")).getAllByText("Run completed")).toHaveLength(10);
     expect(within(screen.getByRole("table")).getByText("31")).toBeTruthy();
-    expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual(["Switch between dark and light"]);
+    const skip = screen.getByRole("link", { name: "Skip to content" });
+    fireEvent.click(skip);
+    expect(document.activeElement?.id).toBe("main");
+    expect(document.activeElement?.tagName).toBe("MAIN");
+    // Read only: the only buttons are the narrow-screen Menu toggle and the theme switch.
+    expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual(["Menu", "Switch between dark and light"]);
     expect(view.container.textContent).not.toContain(excluded);
     expect(calls).toEqual([{ method: "GET", path: "/api/oversight", body: undefined }]);
   });

@@ -49,10 +49,32 @@ function ShellFrame({
   children: ReactNode;
 }) {
   return (
-    <div className="relative z-[1] grid min-h-screen grid-cols-[224px_minmax(0,1fr)] text-foreground">
+    <div className="relative z-[1] grid min-h-screen grid-cols-1 text-foreground lg:grid-cols-[224px_minmax(0,1fr)]">
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-button bg-primary px-3 py-2 font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+        onClick={(event) => {
+          // Focus moves without touching the URL hash, which names the open finding.
+          event.preventDefault();
+          const main = document.getElementById("main");
+          main?.focus({ preventScroll: true });
+          main?.scrollIntoView?.({ block: "start" });
+        }}
+      >
+        Skip to content
+      </a>
       <Sidebar payload={payload} current={route?.screen} go={go} />
       <div className="min-w-0">{children}</div>
     </div>
+  );
+}
+
+/** The page's content region; the skip link focuses it. */
+function Main({ children }: { children: ReactNode }) {
+  return (
+    <main id="main" tabIndex={-1} className="scroll-mt-16 p-4 outline-none sm:p-6">
+      {children}
+    </main>
   );
 }
 
@@ -81,7 +103,7 @@ function OversightShell({ screen, go }: { screen: OversightScreenId; go: Navigat
           The latest records are unavailable. Showing the last loaded snapshot.
         </p>
       ) : null}
-      <main className="p-6"><OversightScreen screen={screen} data={data} failed={failed} /></main>
+      <Main><OversightScreen screen={screen} data={data} failed={failed} /></Main>
     </ShellFrame>
   );
 }
@@ -157,7 +179,7 @@ function ConsoleShell({ path, route, go }: { path: string; route?: RouteMatch; g
               {message(error)}
             </p>
           ) : null}
-          <main className="p-6">{Screen && route ? <Screen route={route} /> : <NotFound path={path} />}</main>
+          <Main>{Screen && route ? <Screen route={route} /> : <NotFound path={path} />}</Main>
       </ShellFrame>
       <Notifications items={items} onDismiss={dismiss} />
       <ChatDrawer open={chatOpen} onOpenChange={setChat} onReply={refresh} />

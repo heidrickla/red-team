@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
+import { remediationGroup, statusMeaning } from "@/screens/findings/status";
 
 export function SeverityBadge({ severity }: { severity: string }) {
   const tone =
@@ -15,14 +16,37 @@ export function SeverityBadge({ severity }: { severity: string }) {
   );
 }
 
-export function Pill({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "ok" | "warn" | "serious" }) {
+export type Tone = "neutral" | "info" | "ok" | "warn" | "serious";
+
+export function Pill({ children, tone = "neutral", title }: { children: ReactNode; tone?: Tone; title?: string }) {
   const classes = {
     neutral: "border-border bg-raised text-muted-foreground",
+    info: "border-primary/40 bg-primary/10 text-primary",
     ok: "border-ok/40 bg-ok/10 text-ok",
     warn: "border-warn/40 bg-warn/10 text-warn",
     serious: "border-serious/40 bg-serious/10 text-serious",
   }[tone];
-  return <span className={cn("inline-flex shrink-0 items-center rounded-full border px-2 py-px text-[12px] whitespace-nowrap", classes)}>{children}</span>;
+  return (
+    <span title={title} className={cn("inline-flex shrink-0 items-center rounded-full border px-2 py-px text-[12px] whitespace-nowrap", classes)}>
+      {children}
+    </span>
+  );
+}
+
+const GROUP_TONE = { open: "warn", fixed: "info", resolved: "ok" } as const;
+
+/** A finding's recorded status as its own word; the tone repeats its remediation group, which the screen also names in text. */
+export function StatusPill({ status }: { status: string }) {
+  return (
+    <Pill tone={GROUP_TONE[remediationGroup(status)]} title={statusMeaning(status)}>
+      {status || "No status"}
+    </Pill>
+  );
+}
+
+/** The small label above a value, in the theme's key-value style (mono, upper case, spaced). */
+export function FieldLabel({ children, as: Tag = "dt", className }: { children: ReactNode; as?: "dt" | "h3" | "h4" | "span" | "p"; className?: string }) {
+  return <Tag className={cn("font-mono text-[11px] font-semibold tracking-[.12em] text-subtle uppercase", className)}>{children}</Tag>;
 }
 
 export function ScreenHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {

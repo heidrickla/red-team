@@ -24,6 +24,8 @@ In `npm run dev` the fixtures answer whenever no console server is behind the pa
 | `?scenario=active` | An active engagement with a running nuclei run, a completed run and a failed run |
 | `?scenario=admin` | The admin scenario, answered at the fetch level by `src/api/admin-scenario.ts` |
 
+`src/screens/report/reading-fixture.ts` is a finished, made-up engagement for the report-reading path (eight findings across the remediation statuses, retests and a generated report, on `example.test` and `192.0.2.0/24`); the Report and Findings tests use it, and nothing in the console loads it.
+
 `scripts/catalog_fixtures.py` rewrites `tools`, `task_groups` and `working_target` in `src/api/fixtures/engagement.json` and all of `src/fields/fixtures/catalog-fields.json` from the real adapter catalog. Run it from the repository root with `PYTHONPATH=src`; `--check` exits 1 when either file is out of date.
 
 ## Layout

@@ -7,14 +7,31 @@ import { setSessionToken } from "@/api/client";
 import type { EngagementPayload } from "@/api/types";
 import { ShellContext, type ShellContextValue } from "@/shell/context";
 
-export function renderScreen(ui: ReactElement, payload: EngagementPayload) {
+export interface TabSetup {
+  /** The page URL; a hash names a finding. */
+  url?: string;
+  /** The history entry's state ({ fromReport: true } when the report opened it). */
+  state?: unknown;
+  /** Session storage to start from (anything else the tab remembered is cleared), or "keep" to leave it as it is. */
+  session?: Record<string, string> | "keep";
+}
+
+/** Renders a screen inside a stand-in Shell, by default in a clean tab at "/". */
+export function renderScreen(ui: ReactElement, payload: EngagementPayload, { url = "/", state = null, session = {} }: TabSetup = {}) {
+  if (session !== "keep") {
+    window.sessionStorage.clear();
+    for (const [key, value] of Object.entries(session)) {
+      window.sessionStorage.setItem(key, value);
+    }
+  }
+  window.history.replaceState(state, "", url);
   const apply = vi.fn();
   const refresh = vi.fn();
   const notify = vi.fn();
   const go = vi.fn();
   const value: ShellContextValue = { engagement: { data: payload, error: undefined, refresh, apply }, go, notify };
-  render(<ShellContext.Provider value={value}>{ui}</ShellContext.Provider>);
-  return { apply, refresh, notify, go };
+  const view = render(<ShellContext.Provider value={value}>{ui}</ShellContext.Provider>);
+  return { apply, refresh, notify, go, view };
 }
 
 export interface Call {

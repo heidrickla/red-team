@@ -17,6 +17,12 @@
 
 /* Where the theme's plain-page rules meet Tailwind layout: utilities place and space everything here. */
 @layer airgap-console {
+  /* Keyboard focus as Airgap SOC draws it: a 2 px accent ring clear of the element. Pointer focus draws none. */
+  :focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: 2px;
+  }
+
   /* The theme's 12-column .grid; in this app .grid is Tailwind's display utility. */
   .grid {
     grid-template-columns: none;
@@ -95,10 +101,10 @@
   --color-border: var(--line);
   --color-input: var(--line2);
   --color-ring: var(--cyan);
-  /* Status text a fifth of the way toward --text, which holds 4.5:1 on light panels too. */
-  --color-ok: color-mix(in srgb, var(--ok) 80%, var(--text));
-  --color-warn: color-mix(in srgb, var(--warn) 80%, var(--text));
-  --color-serious: color-mix(in srgb, var(--bad) 80%, var(--text));
+  /* Status text about a third of the way toward --text: measured at 4.5:1 or more on its own tinted pill in both palettes. */
+  --color-ok: color-mix(in srgb, var(--ok) 68%, var(--text));
+  --color-warn: color-mix(in srgb, var(--warn) 68%, var(--text));
+  --color-serious: color-mix(in srgb, var(--bad) 68%, var(--text));
   --color-chart-1: var(--cyan);
   --color-chart-2: var(--ok);
   --color-chart-3: var(--warn);
@@ -454,5 +460,75 @@
 
   [role="button"]:not(:disabled) {
     cursor: pointer;
+  }
+}
+
+/*
+  Tables that reflow below 640 px: each row becomes a block and each cell carries its column name (data-l),
+  so nothing scrolls sideways at phone width. The header row stays in the accessibility tree, visually hidden.
+  .reflow is the report's Markdown tables; .reflow-findings is the Findings table (data-col names the column).
+  Unlayered, so it outranks the cells' padding utilities at that width.
+*/
+@media (max-width: 639px) {
+  table:is(.reflow, .reflow-findings) thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  table:is(.reflow, .reflow-findings) :is(tbody, tr, td) {
+    display: block;
+  }
+  table:is(.reflow, .reflow-findings) td {
+    border: 0;
+    padding: 0;
+    white-space: normal;
+  }
+  table:is(.reflow, .reflow-findings) td[data-l]::before {
+    content: attr(data-l) ": ";
+    margin-right: 0.35em;
+    font: 600 11px var(--mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  table.reflow tr {
+    display: grid;
+    gap: 4px;
+    padding: 10px 2px;
+  }
+  table.reflow-findings tr {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px 10px;
+    padding: 12px 14px;
+  }
+  table.reflow-findings td[data-col="title"] {
+    grid-column: 1 / -1;
+    order: -1;
+    font-size: 14.5px;
+  }
+  table.reflow-findings td:is([data-col="title"], [data-col="severity"], [data-col="status"], [data-col="id"])::before {
+    content: none;
+  }
+  table.reflow-findings td[data-col="evidence"] {
+    grid-column: 1 / 3;
+  }
+}
+
+/* Reduced motion: no animation, transition or smooth scroll. In the base layer, ahead of the theme's own rule. */
+@layer base {
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }

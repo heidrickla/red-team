@@ -8,6 +8,7 @@ import {
   Flag,
   ListChecks,
   type LucideIcon,
+  Menu,
   PlayCircle,
   Radio,
   ScrollText,
@@ -16,8 +17,9 @@ import {
   Target,
   Goal,
   FileBarChart,
+  X,
 } from "lucide-react";
-import type { MouseEvent } from "react";
+import { type MouseEvent, useState } from "react";
 
 import type { EngagementPayload } from "@/api/types";
 import { cn } from "@/lib/utils";
@@ -80,6 +82,8 @@ export function Sidebar({ payload, current, go }: SidebarProps) {
   const active = current === "run" ? "runs" : current;
   const admin = payload?.engagement.admin_authority.admin_name || payload?.engagement.operator || "";
   const operatorIsAdmin = payload ? admin === payload.engagement.operator : false;
+  // Below the lg breakpoint the screens list folds behind a Menu button, so content starts at the top.
+  const [open, setOpen] = useState(false);
 
   const link = (item: NavItem) => {
     const href = pathFor(item.screen);
@@ -94,6 +98,7 @@ export function Sidebar({ payload, current, go }: SidebarProps) {
             return;
           }
           event.preventDefault();
+          setOpen(false);
           go(href);
         }}
         aria-current={active === item.screen ? "page" : undefined}
@@ -117,22 +122,32 @@ export function Sidebar({ payload, current, go }: SidebarProps) {
   };
 
   return (
-    <aside className="sticky top-0 flex h-screen flex-col border-r border-border bg-card px-3 py-4" aria-label="Console">
-      <div className="flex items-center gap-2.5 px-2 pb-3">
+    <aside className="flex flex-col border-b border-border bg-card px-3 py-3 lg:sticky lg:top-0 lg:h-screen lg:border-r lg:border-b-0 lg:py-4" aria-label="Console">
+      <div className="flex items-center gap-2.5 px-2 lg:pb-3">
         <div className="grid size-7 place-items-center rounded-button bg-primary font-mono text-[13px] font-bold text-primary-foreground shadow-[0_0_14px_rgba(var(--cyan-rgb),calc(.45*var(--glow)))]">R</div>
         <div className="min-w-0">
           <b className="block font-mono text-[13px] font-semibold tracking-[.18em] uppercase">Red Team</b>
           <span className="block truncate text-[12px] text-muted-foreground">{readOnly ? "Oversight" : payload?.engagement.name ?? "Loading"}</span>
         </div>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls="console-screens"
+          onClick={() => setOpen(!open)}
+          className="ml-auto inline-flex h-8 shrink-0 items-center gap-1.5 rounded-button px-2.5 lg:hidden"
+        >
+          {open ? <X aria-hidden="true" className="size-4" /> : <Menu aria-hidden="true" className="size-4" />}
+          Menu
+        </button>
       </div>
-      <nav aria-label="Screens" className="min-h-0 overflow-y-auto">
+      <nav id="console-screens" aria-label="Screens" className={cn("min-h-0 overflow-y-auto pt-2 lg:block lg:pt-0", !open && "hidden")}>
         {WORK.map(link)}
         <div className="px-2 pt-4 pb-1 font-mono text-[11px] tracking-[.2em] text-subtle uppercase">Oversight</div>
         {OVERSIGHT.map(link)}
         <div className="px-2 pt-4 pb-1 font-mono text-[11px] tracking-[.2em] text-subtle uppercase">Engagement</div>
         {ENGAGEMENT.map(link)}
       </nav>
-      {!readOnly ? <div className="mt-auto flex items-center gap-2.5 border-t border-border px-2 pt-3 text-[12px] text-muted-foreground">
+      {!readOnly ? <div className={cn("mt-auto items-center gap-2.5 border-t border-border px-2 pt-3 text-[12px] text-muted-foreground lg:flex", open ? "mt-3 flex" : "hidden")}>
         <div className="grid size-7 place-items-center rounded-full bg-raised text-[12px] font-semibold text-foreground">
           {(admin.charAt(0) || "?").toUpperCase()}
         </div>

@@ -52,7 +52,7 @@ export function EngagementIsland({ payload, onFreeze, onResume, onStop, busy = f
       role="status"
       aria-label="Engagement state"
       data-state={state}
-      className="ml-auto flex h-[38px] items-center gap-2.5 rounded-full bg-raised pr-[5px] pl-3.5 text-[13px] whitespace-nowrap shadow-[0_0_0_1px_var(--line2)]"
+      className="ml-auto flex h-[38px] items-center gap-2.5 rounded-full bg-raised pr-[5px] pl-3.5 text-[13px] whitespace-nowrap shadow-[0_0_0_1px_var(--line2)] max-sm:h-auto max-sm:max-w-full max-sm:flex-wrap max-sm:rounded-card max-sm:py-1.5 max-sm:whitespace-normal"
     >
       <span
         aria-hidden="true"
