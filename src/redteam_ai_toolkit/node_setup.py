@@ -489,17 +489,21 @@ def start_setup(workspace: Path, payload: dict[str, Any], password: str) -> dict
             job.step, job.detail = step, detail
 
     def work() -> None:
+        result: dict[str, Any] | None = None
+        error = "The console hit an error of its own; the terminal it runs in shows it."
         try:
             result = set_up(workspace, {**payload, "name": name}, password, report)
-        except Exception as exc:  # the page has to learn of every ending
-            node = None if node_id else registered_node(workspace, payload["address"], payload["port"])
+        except (ValueError, OSError) as exc:
+            error = str(exc) or type(exc).__name__
+        finally:
+            # Whatever ended it, the page learns of it and the engagement can start another setup.
+            node = None if result or node_id else registered_node(workspace, payload["address"], payload["port"])
             with _jobs_guard:
-                job.state, job.error = "failed", str(exc) or type(exc).__name__
-                job.node_id = node.id if node else node_id
-            return
-        with _jobs_guard:
-            job.state, job.node_id, job.ready = "done", result["node"]["id"], result["result"]["ok"]
-            job.failed, job.warnings, job.next_step = result["failed"], result["result"]["warnings"], result["next_step"]
+                if result:
+                    job.state, job.node_id, job.ready = "done", result["node"]["id"], result["result"]["ok"]
+                    job.failed, job.warnings, job.next_step = result["failed"], result["result"]["warnings"], result["next_step"]
+                else:
+                    job.state, job.error, job.node_id = "failed", error, node.id if node else node_id
 
     threading.Thread(target=work, name="node-setup", daemon=True).start()
     return asdict(job)

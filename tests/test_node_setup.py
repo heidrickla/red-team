@@ -348,6 +348,23 @@ def test_a_background_setup_reports_its_end_and_never_the_password(lab):
     assert PASSWORD not in json.dumps(status)
 
 
+@pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning")
+@pytest.mark.parametrize("failure, said", [(node_setup.SetupError("Say this."), "Say this."),
+                                           (RuntimeError("a bug"), "an error of its own")])
+def test_every_ending_of_a_background_setup_lets_the_next_one_start(lab, monkeypatch, failure, said):
+    workspace, _ = lab
+
+    def fails(*args):
+        raise failure
+    monkeypatch.setattr(node_setup, "set_up", fails)
+    for _ in range(2):
+        node_setup.start_setup(workspace, payload(), PASSWORD)
+        for thread in [item for item in node_setup.threading.enumerate() if item.name == "node-setup"]:
+            thread.join(timeout=60)
+        status = node_setup.setup_status(workspace)
+        assert status["state"] == "failed" and said in status["error"]
+
+
 def test_the_console_sets_a_node_up_updates_it_and_removes_it(lab):
     workspace, _ = lab
     with console(workspace) as server:
