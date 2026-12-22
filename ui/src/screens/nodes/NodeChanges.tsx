@@ -65,10 +65,10 @@ export function SetupCard({
           ))}
         </ul>
       ) : null}
-      {job.state === "done" && job.ready ? <p className="mt-3 text-[13px]">{job.next_step}</p> : null}
+      {job.ready && job.next_step ? <p className="mt-3 text-[13px]">{job.next_step}</p> : null}
       {running ? null : (
         <div className="mt-4 flex gap-3 border-t border-border pt-3">
-          {job.ready ? (
+          {job.ready && job.next_step ? (
             <Button type="button" size="sm" onClick={onSettings}>
               Open Settings
             </Button>

@@ -158,6 +158,7 @@ def test_a_machine_becomes_a_ready_node_and_the_password_stays_nowhere(lab):
         assert not path.is_file() or PASSWORD.encode() not in path.read_bytes(), path
     engagement = load_engagement(workspace)
     assert [event["action"] for event in engagement.audit_log] == ["add-node", "provision-node", "check-node"]
+    assert "Allow tool execution" in result["next_step"]
     controls = engagement.agent_controls
     assert not controls.allow_tool_execution and not controls.allow_network_actions
     assert engagement.rules_of_engagement.allowed_assets == []
@@ -231,7 +232,11 @@ def test_an_install_that_stops_keeps_the_node_and_an_update_finishes_it(lab):
     with pytest.raises(ValueError, match="already node-01"):
         set_up(workspace)
     machine.provision("true")
-    assert node_setup.set_up(workspace, {"id": node.id}, PASSWORD, lambda *_: None)["result"]["ok"]
+    engagement = load_engagement(workspace)
+    engagement.agent_controls.allow_tool_execution = engagement.agent_controls.allow_network_actions = True
+    save_engagement(workspace, engagement)
+    updated = node_setup.set_up(workspace, {"id": node.id}, PASSWORD, lambda *_: None)
+    assert updated["result"]["ok"] and updated["next_step"] == ""
     assert Path(node.identity_file).read_bytes() == key and len(machine.keys().splitlines()) == 1
 
 

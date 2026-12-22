@@ -425,7 +425,9 @@ def install_tools(workspace: Path, node_id: str, password: str, report: Report) 
     log = Path(workspace).resolve() / "execution-nodes" / node_id / "setup.log"
     failed = _install(target, folder, password, log, lambda line: report(2, line))
     report(3, "")
-    return {**check_node(workspace, node_id), "failed": failed}
+    controls = load_engagement(workspace).agent_controls
+    return {**check_node(workspace, node_id), "failed": failed,
+            "next_step": "" if controls.allow_tool_execution and controls.allow_network_actions else NEXT_STEP}
 
 
 def set_up(workspace: Path, payload: dict[str, Any], password: str, report: Report) -> dict[str, Any]:
@@ -453,7 +455,7 @@ class SetupJob:
     ready: bool = False
     warnings: list[str] = field(default_factory=list)
     steps: tuple[str, ...] = STEPS
-    next_step: str = NEXT_STEP
+    next_step: str = ""
 
 
 _jobs: dict[str, SetupJob] = {}
@@ -497,7 +499,7 @@ def start_setup(workspace: Path, payload: dict[str, Any], password: str) -> dict
             return
         with _jobs_guard:
             job.state, job.node_id, job.ready = "done", result["node"]["id"], result["result"]["ok"]
-            job.failed, job.warnings = result["failed"], result["result"]["warnings"]
+            job.failed, job.warnings, job.next_step = result["failed"], result["result"]["warnings"], result["next_step"]
 
     threading.Thread(target=work, name="node-setup", daemon=True).start()
     return asdict(job)

@@ -1919,9 +1919,11 @@ def _run_setup(workspace: Path, payload: dict[str, Any], password_file: Path | N
     for line in [f"Not installed: {item}" for item in result["failed"]] + check["warnings"]:
         print(f"- {line}")
     if not check["ok"]:
-        print(f"Try again with: redteam-ai update-node {workspace} {node['id']}")
+        print(f"Try again with: redteam-ai update-node {workspace} {node['id']}\n"
+              "If the same tools still differ after that, update this console.")
         return 1
-    print(node_setup.NEXT_STEP)
+    if result["next_step"]:
+        print(result["next_step"])
     return 0
 
 
