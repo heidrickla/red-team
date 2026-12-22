@@ -20,10 +20,10 @@ import urllib.request
 from dataclasses import dataclass, field
 from email.message import EmailMessage
 from ipaddress import ip_address
-from socket import gaierror, getaddrinfo
 from urllib.parse import urlsplit
 
 from redteam_ai_toolkit.outbound import open_url
+from redteam_ai_toolkit.pinned import ResolvedHost
 
 _SEVERITY_RANK = {"info": 0, "low": 1, "medium": 2, "high": 3, "critical": 4}
 _SEND_TIMEOUT = 15.0
@@ -33,17 +33,18 @@ def severity_rank(severity: str) -> int:
     return _SEVERITY_RANK.get(str(severity).strip().casefold(), 0)
 
 
-def _host_is_sensitive(host: str) -> bool:
+def _public_host(host: str, port: int) -> ResolvedHost:
+    """Resolve ``host`` for posting; refuse it if any address is private, loopback, link-local or metadata."""
+    refusal = PermissionError(f"Refusing to post to a private or loopback host: {host}")
     try:
-        infos = getaddrinfo(host, None)
-    except gaierror:
-        return True  # a name that will not resolve is treated as unsafe to post to
-    for info in infos:
-        addr = ip_address(info[4][0])
+        resolved = ResolvedHost(host, port)
+    except OSError as exc:  # a name that will not resolve is treated as unsafe to post to
+        raise refusal from exc
+    for addr in resolved.addresses:
         if addr.is_loopback or addr.is_link_local or addr.is_private or addr.is_multicast \
                 or addr.is_unspecified or addr == ip_address("169.254.169.254"):
-            return True
-    return False
+            raise refusal
+    return resolved
 
 
 @dataclass
@@ -115,15 +116,16 @@ def _send_webhook(channel: NotificationChannel, event: dict) -> None:
     parts = urlsplit(channel.url)
     if parts.scheme not in ("http", "https") or not parts.hostname:
         raise ValueError("The webhook URL must be absolute http(s).")
-    if not channel.allow_local and _host_is_sensitive(parts.hostname):
-        raise PermissionError(f"Refusing to post to a private or loopback host: {parts.hostname}")
+    resolved = None
+    if not channel.allow_local:
+        resolved = _public_host(parts.hostname, parts.port or (443 if parts.scheme == "https" else 80))
     payload = json.dumps({"event": event}).encode("utf-8")
     request = urllib.request.Request(channel.url, data=payload, method="POST",
                                      headers={"Content-Type": "application/json"})
     token = _env(channel.token_env)
     if token:
         request.add_header("Authorization", f"Bearer {token}")
-    with open_url(request, timeout=_SEND_TIMEOUT) as response:
+    with open_url(request, timeout=_SEND_TIMEOUT, resolved=resolved) as response:
         if response.status >= 400:
             raise ValueError(f"The webhook returned {response.status}.")
 

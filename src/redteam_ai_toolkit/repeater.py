@@ -6,22 +6,22 @@ host it checks the target against the typed scope (:func:`redteam_ai_toolkit.sco
 verbatim, so odd paths (``/a/../b``, ``%2e%2e``) reach the server unchanged, and the response is
 recorded into the traffic store for searching and identity diffing.
 
-Runtime dependency is the standard library alone (``http.client``, ``ssl``, ``socket``).
+Runtime dependency is the standard library alone (``http.client``, ``ssl``).
 """
 from __future__ import annotations
 
 import http.client
 from contextlib import nullcontext
-import socket
 import ssl
 import time
 from dataclasses import dataclass, field
-from ipaddress import ip_address
+from ipaddress import IPv4Address, IPv6Address, ip_address
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from redteam_ai_toolkit import noise, scope
 from redteam_ai_toolkit.models import Engagement
+from redteam_ai_toolkit.pinned import PinnedHTTPConnection, PinnedHTTPSConnection, ResolvedHost
 from redteam_ai_toolkit.scope import Target, TargetKind
 from redteam_ai_toolkit.traffic import Exchange, TrafficStore
 
@@ -54,31 +54,31 @@ def _target_for(host: str) -> Target:
     return scope.make_target(kind, host)
 
 
-def _sensitive(address: str) -> bool:
-    addr = ip_address(address)
+def _sensitive(addr: IPv4Address | IPv6Address) -> bool:
     return bool(
         addr.is_loopback or addr.is_link_local or addr.is_multicast
         or addr.is_unspecified or addr == ip_address("169.254.169.254")
     )
 
 
-def _dial_guard(host: str, port: int, allowed: list[str]) -> None:
-    """Refuse to dial a loopback, link-local or metadata address unless scope lists it explicitly.
+def _dial_guard(host: str, port: int, allowed: list[str]) -> ResolvedHost:
+    """Resolve ``host`` for dialing; refuse a loopback, link-local or metadata address unless scope lists it explicitly.
 
     Scope is literal and never resolved, so a scoped domain could still point at a sensitive IP. This
-    resolves the host and refuses if any candidate address is sensitive and not itself in scope, so a
-    rebind cannot steer the Repeater onto the metadata service or localhost.
+    resolves the host once and refuses if any candidate address is sensitive and not itself in scope. The
+    caller dials the returned answer, so a rebind cannot steer the Repeater onto the metadata service or
+    localhost.
     """
     try:
-        infos = socket.getaddrinfo(host, port, proto=socket.IPPROTO_TCP)
+        resolved = ResolvedHost(host, port)
     except OSError as exc:
         raise ValueError(f"Could not resolve {host}: {exc}") from exc
-    for info in infos:
-        address = info[4][0]
-        if _sensitive(address) and not scope.in_scope(Target(TargetKind.IP, str(ip_address(address))), allowed):
+    for address in resolved.addresses:
+        if _sensitive(address) and not scope.in_scope(Target(TargetKind.IP, str(address)), allowed):
             raise PermissionError(
                 f"{host} resolves to {address}, which is not in the authorized scope."
             )
+    return resolved
 
 
 def _headers_text(request_line: str, headers: list[tuple[str, str]]) -> str:
@@ -108,7 +108,7 @@ def send(workspace: Path, engagement: Engagement, request: RepeaterRequest) -> d
     allowed = engagement.rules_of_engagement.allowed_assets
 
     scope.check(_target_for(host), allowed, controls.blocklist)
-    _dial_guard(host, port, allowed)
+    resolved = _dial_guard(host, port, allowed)
 
     raw_target = parts.path or "/"
     if parts.query:
@@ -130,11 +130,11 @@ def send(workspace: Path, engagement: Engagement, request: RepeaterRequest) -> d
     with governed.paced(host) if governed is not None else nullcontext():
         if parts.scheme == "https":
             context = ssl._create_unverified_context() if request.insecure else ssl.create_default_context()
-            connection: http.client.HTTPConnection = http.client.HTTPSConnection(
-                host, port, timeout=request.timeout, context=context
+            connection: http.client.HTTPConnection = PinnedHTTPSConnection(
+                host, port, timeout=request.timeout, context=context, resolved=resolved
             )
         else:
-            connection = http.client.HTTPConnection(host, port, timeout=request.timeout)
+            connection = PinnedHTTPConnection(host, port, timeout=request.timeout, resolved=resolved)
 
         started = time.monotonic()
         try:

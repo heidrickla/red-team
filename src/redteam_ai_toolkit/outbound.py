@@ -8,15 +8,25 @@ from __future__ import annotations
 
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
+from redteam_ai_toolkit.pinned import PinnedHandler, ResolvedHost
+
 
 class _NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         raise ValueError(f"{req.host} redirected the request. Enter the server's direct URL.")
 
 
-def open_url(request: Request, *, timeout: float, use_proxies: bool = True):
-    """Open ``request``; ``use_proxies=False`` ignores the environment's proxy variables."""
+def open_url(request: Request, *, timeout: float, use_proxies: bool = True,
+             resolved: ResolvedHost | None = None):
+    """Open ``request``; ``use_proxies=False`` ignores the environment's proxy variables.
+
+    ``resolved`` is the answer a guard checked: the call goes straight to it, since a proxy would resolve again.
+    """
     if request.type not in ("http", "https"):
         raise ValueError("Only http and https URLs can be opened.")
-    handlers = [_NoRedirect()] if use_proxies else [_NoRedirect(), ProxyHandler({})]
+    handlers = [_NoRedirect()]
+    if resolved or not use_proxies:
+        handlers.append(ProxyHandler({}))
+    if resolved:
+        handlers.append(PinnedHandler(resolved))
     return build_opener(*handlers).open(request, timeout=timeout)

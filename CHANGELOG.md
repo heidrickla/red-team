@@ -24,6 +24,7 @@ Capabilities ported from artex, each bound by the engagement's authorization.
 Security fixes.
 
 - Webhook notifications and the Ollama chat and health calls no longer follow a redirect. A followed one sent the webhook's bearer token to the new host and skipped the private-host check. These calls and the hosted provider now share one function, `outbound.open_url`, which opens only http and https URLs and refuses redirects.
+- The Repeater and webhook notifications connect to the address their guard checked. They looked the name up a second time to connect, so a host that changed its DNS answer in between could move the request onto loopback or the metadata service. The Host header, SNI and certificate check still use the hostname. A webhook without `--allow-local` now connects directly and ignores the `http_proxy` and `https_proxy` variables, since a proxy would look the name up again.
 - sslyze 7.0.1 (cryptography 51.0.1), filelock 4.7.0 in the prowler lock, pytest 9.2.0 and parse5 8.1.1 replace versions with published advisories. A node provisioned before this change shows drift for prowler and sslyze until `packaging/node/provision.sh` runs again.
 
 ## 0.8.0
