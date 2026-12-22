@@ -359,6 +359,9 @@ def test_the_console_sets_a_node_up_updates_it_and_removes_it(lab):
 
         where = {"address": ADDRESS, "port": 22, "username": "tester"}
         assert post("/api/node-setup", payload(password=PASSWORD), token="wrong")[0] == 401
+        for wrong in ({"address": ""}, {"address": "node.example.test"}, {"port": "ssh"}, {"username": "root"}):
+            assert post("/api/node-setup", payload(password=PASSWORD, **wrong))[0] == 400, wrong
+        assert node_setup.setup_status(workspace) is None
         status, shown = post("/api/node-host-key", where)
         assert status == 200 and shown["key"] == HOST_KEY and shown["name"] == "node-01"
         assert post("/api/node-setup", payload(password=PASSWORD))[0] == 200

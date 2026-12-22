@@ -362,7 +362,7 @@ def _install(target: executors.SshTarget, folder: str, password: str, log: Path,
     if code == 0 or failed:
         return failed
     if code == BUSY:
-        raise SetupError("Another setup is still running on that machine. Wait for it to end, then press Update on the node.")
+        raise SetupError("Another setup is still running on that machine. Wait for it to end, then update the node.")
     if code in (255, -9):
         raise SetupError("The connection to the machine broke while the tools were installing. Update the node to carry on; "
                          "what is already installed is kept.")
@@ -471,6 +471,9 @@ def start_setup(workspace: Path, payload: dict[str, Any], password: str) -> dict
     key = str(Path(workspace).resolve())
     node_id = str(payload.get("id") or "")
     assert_node_change(workspace)
+    if not node_id:
+        payload = {**payload, **dict(zip(("address", "port", "username"), _connection(
+            str(payload.get("address", "")), payload.get("port", 22), str(payload.get("username", "")).strip()), strict=True))}
     name = (find_node(load_engagement(workspace), node_id).name if node_id
             else str(payload.get("name") or default_name(workspace)))
     job = SetupJob("update" if node_id else "add", name, utc_now(), node_id=node_id)
@@ -487,7 +490,7 @@ def start_setup(workspace: Path, payload: dict[str, Any], password: str) -> dict
         try:
             result = set_up(workspace, {**payload, "name": name}, password, report)
         except Exception as exc:  # the page has to learn of every ending
-            node = None if node_id else registered_node(workspace, str(payload["address"]), payload.get("port", 22))
+            node = None if node_id else registered_node(workspace, payload["address"], payload["port"])
             with _jobs_guard:
                 job.state, job.error = "failed", str(exc) or type(exc).__name__
                 job.node_id = node.id if node else node_id
