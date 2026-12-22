@@ -62,8 +62,13 @@ if "@@" in script:
             print(settings["probe"].get(marker.split(" ", 1)[1] if " " in marker else "", ""))
     sys.exit(0)
 script = script.replace("/etc/os-release", str(machine / "os-release")).replace("/run/lock/", f"{machine}/")
+if "provision.sh" in script and settings["cut"]:
+    sys.exit(print("Installing nmap 7.94 (1 of 2)") or 255)
 env = {"HOME": str(machine), "PATH": f"{machine}/bin:/usr/bin:/bin", "MACHINE": str(machine)}
-sys.exit(subprocess.run(["/bin/sh", "-c", script], env=env).returncode)
+code = subprocess.run(["/bin/sh", "-c", script], env=env).returncode
+if "provision.sh" in script and settings["bad_close"]:
+    sys.exit(print("close - IO is still pending on closed socket.", file=sys.stderr) or 1)
+sys.exit(code)
 '''
 
 # sudo that reads one line of standard input, as `sudo -S` does, and runs what follows its options.
@@ -91,7 +96,7 @@ class Machine:
                              'pwd > "$MACHINE/ran_in" && cat > "$MACHINE/leftover_stdin" && exec sh "$MACHINE/provision"\n')
         self.provision("echo 'Installing nmap 7.94 (1 of 2)' >&2")
         self.settings = {"methods": "publickey,password", "host_key": HOST_KEY, "password": PASSWORD, "keys_work": True,
-                         "down": False, "probe": probe}
+                         "down": False, "cut": False, "bad_close": False, "probe": probe}
         self.set()
 
     def program(self, name: str, body: str) -> None:
@@ -247,6 +252,15 @@ def test_tools_that_did_not_install_are_named_and_the_node_is_not_ready(lab):
     machine.set(probe=probe)
     result, _ = set_up(workspace)
     assert result["failed"] == ["nuclei: download failed"] and result["node"]["status"] == "mismatch"
+
+
+def test_the_machine_says_how_the_install_ended_whatever_its_ssh_client_says(lab):
+    workspace, machine = lab
+    machine.set(bad_close=True)
+    assert set_up(workspace)[0]["result"]["ok"], "OpenSSH for Windows can fail after the session has finished"
+    machine.set(bad_close=False, cut=True)
+    with pytest.raises(node_setup.SetupError, match="connection to the machine broke"):
+        node_setup.set_up(workspace, {"id": "EXN-0001"}, PASSWORD, lambda *_: None)
 
 
 def test_a_second_setup_on_the_machine_is_refused(lab):

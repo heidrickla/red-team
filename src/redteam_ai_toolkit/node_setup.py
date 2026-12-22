@@ -40,6 +40,7 @@ SIGN_IN_TIMEOUT = 60
 COPY_TIMEOUT = 300
 # Exit codes of the scripts below, clear of the ones ssh, sudo and provision.sh use.
 NOT_UBUNTU, NO_SPACE, NO_SUDO, BUSY = 70, 71, 72, 75
+ENDED = "Provisioner exit"
 CHANGES = (
     "adds this console's own SSH key to the user's authorized_keys, so later sign-ins need no password",
     f"downloads and installs Docker, Python, Java and the pinned tools under {DEFAULT_ROOT}, about 22 GB in all",
@@ -330,10 +331,12 @@ def _copy(target: executors.SshTarget) -> str:
 def _install(target: executors.SshTarget, folder: str, password: str, log: Path, say: Callable[[str], None]) -> list[str]:
     """Run provision.sh under one sudo; returns the tools that did not install."""
     # sudo takes the password line, and the script gets no standard input, so an unread line reaches nothing.
+    # The machine states the exit code itself: OpenSSH for Windows can fail while it closes a finished session.
     script = (f"trap 'rm -rf -- {folder}' EXIT; cd {folder} || exit 1; "
               "sudo -k -S -p '' -- sh -c 'exec </dev/null; exec flock -n -o -E "
-              f"{BUSY} /run/lock/redteam-node-setup.lock bash provision.sh' 2>&1")
+              f"{BUSY} /run/lock/redteam-node-setup.lock bash provision.sh' 2>&1; echo \"{ENDED} $?\"")
     lines: list[str] = []
+    code: int | None = None
     log.parent.mkdir(parents=True, exist_ok=True)
     process = subprocess.Popen(target.ssh_argv(script), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                stderr=subprocess.STDOUT, env=executors.client_env(), shell=False)
@@ -341,17 +344,22 @@ def _install(target: executors.SshTarget, folder: str, password: str, log: Path,
     expiry = threading.Timer(INSTALL_TIMEOUT, process.kill)
     expiry.start()
     try:
-        with suppress(BrokenPipeError):
+        # A client that already ended raises EINVAL on Windows and EPIPE elsewhere; its output says why.
+        with suppress(OSError):
             process.stdin.write(password.encode("utf-8") + b"\n")
             process.stdin.close()
         with log.open("w", encoding="utf-8", buffering=1) as saved:
             for raw in process.stdout:
                 line = raw.decode("utf-8", "replace").rstrip()
                 saved.write(line + "\n")
+                if ended := re.fullmatch(rf"{ENDED} (\d+)", line):
+                    code = int(ended[1])
+                    break
                 lines = [*lines[-49:], line] if line else lines
                 if line.startswith("Installing "):
                     say(line)
-        code = process.wait()
+        with suppress(subprocess.TimeoutExpired):
+            process.wait(timeout=10)
     finally:
         expiry.cancel()
         if process.poll() is None:
@@ -363,7 +371,7 @@ def _install(target: executors.SshTarget, folder: str, password: str, log: Path,
         return failed
     if code == BUSY:
         raise SetupError("Another setup is still running on that machine. Wait for it to end, then update the node.")
-    if code in (255, -9):
+    if code is None:
         raise SetupError("The connection to the machine broke while the tools were installing. Update the node to carry on; "
                          "what is already installed is kept.")
     raise SetupError(f"The installer stopped: {lines[-1][:300] if lines else f'exit {code}'}. Fix that and update the node; "
