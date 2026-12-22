@@ -1,6 +1,6 @@
 """testssl and sslyze run adapters.
 
-Fixtures are real output of testssl.sh 3.2.5 and sslyze 6.3.1 run against the self-signed lab target, trimmed:
+Fixtures are real output of testssl.sh 3.2.5 and sslyze 7.0.1 run against self-signed servers, trimmed:
 testssl drops the PEM row and most per-cipher rows; sslyze keeps two accepted suites per version and no PEM.
 """
 import json
@@ -34,7 +34,7 @@ shutil.copyfile(here / "fixture.json", sys.argv[sys.argv.index(flag) + 1])
 sys.exit(int((here / "exit-code.txt").read_text() if (here / "exit-code.txt").exists() else "0"))
 '''
 BANNERS = {"testssl.sh": "  testssl.sh       3.2.5 from https://testssl.sh/",
-           "sslyze": "usage: sslyze [options]\nSSLyze version 6.3.1"}
+           "sslyze": "usage: sslyze [options]\nSSLyze version 7.0.1"}
 FIXTURE_FILES = {"testssl.sh": FIXTURES / "testssl" / "testssl.json", "sslyze": FIXTURES / "sslyze" / "sslyze.json"}
 
 
@@ -159,8 +159,8 @@ def test_sslyze_argv_run_and_parse(lab, fake_sslyze):
     (argv,) = job["argv"]
     assert argv[argv.index("--json_out") + 1] == "sslyze.json" and "--quiet" in argv
     assert argv[-1] == "192.0.2.10:8443" and "--targets_in" not in argv
-    # With Mozilla checking disabled sslyze schedules nothing unless each scan command is named.
-    assert {"--certinfo", "--tlsv1", "--tlsv1_3", "--heartbleed", "--robot", "--compression"} <= set(argv)
+    # sslyze 7 refuses the old --mozilla_config name. With the TLS configuration check disabled it schedules nothing unless each scan command is named.
+    assert {"--tls_config=disable", "--certinfo", "--tlsv1", "--tlsv1_3", "--heartbleed", "--robot", "--compression"} <= set(argv)
     result = lab.start(job["id"], background=False)
     assert result["status"] == "completed", result["error"]
     parsed = result["result"]
@@ -197,7 +197,7 @@ def test_ipv6_target_is_bracketed():
     job = {"options": {"target": "2001:db8::1", "port": 443}}
     args = adapters.adapter("sslyze", "run").processes(job)[0].args
     assert args[-1] == "[2001:db8::1]:443"
-    assert json.loads((FIXTURE_FILES["sslyze"]).read_text(encoding="utf-8"))["sslyze_version"] == "6.3.1"
+    assert json.loads((FIXTURE_FILES["sslyze"]).read_text(encoding="utf-8"))["sslyze_version"] == "7.0.1"
 
 
 def test_testssl_server_name_is_sni_to_the_target_ip_and_never_a_target(lab, fake_testssl):

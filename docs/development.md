@@ -21,7 +21,7 @@ Python 3.11 or newer runs the package; CI uses Python 3.12 and Node 22.
 
 ```bash
 python -m venv .venv
-.venv/bin/pip install -e ".[dev]" "ruff==0.15.21" "pytest==8.3.4"
+.venv/bin/pip install -e ".[dev]" "ruff==0.15.21" "pytest==9.2.0"
 cd ui && npm ci
 ```
 

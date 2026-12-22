@@ -166,7 +166,7 @@ An execution node is an Ubuntu 24.04 amd64 machine that the console drives over 
 | `github-release` | ffuf, gitleaks, grype, httpx, kube-bench, naabu, nuclei, subfinder, syft, testssl, trivy | The download's pinned SHA-256 |
 | `script` | aws-cli | The pinned SHA-256 of the AWS CLI v2 bundle, then its own install script |
 | `apt` | nmap, findutils | The Ubuntu archive's signatures |
-| `pip` | bloodhound, prowler, scoutsuite, sslyze | Hash locks: each tool installs into a fresh virtual environment from `<tool>.lock.txt` with `--require-hashes`; prowler, scoutsuite and sslyze first install their build tools from `<tool>.build.lock.txt` |
+| `pip` | bloodhound, prowler, scoutsuite, sslyze | Hash locks: each tool installs into a fresh virtual environment from `<tool>.lock.txt` with `--require-hashes`; prowler and scoutsuite first install their build tools from `<tool>.build.lock.txt` |
 | `docker` | owasp-zap | The pinned image digest |
 
 Nothing is downloaded without a pinned SHA-256, and tool data downloads carry one too.

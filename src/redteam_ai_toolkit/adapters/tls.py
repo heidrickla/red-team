@@ -35,7 +35,7 @@ TOOLS = (
 
 TESTSSL = Binary("testssl.sh", ("--version",), r"(?s)testssl\.sh.*3\.2\.5")
 # sslyze has no --version flag; its help text opens with the version.
-SSLYZE = Binary("sslyze", ("--help",), r"SSLyze version 6\.3\.1")
+SSLYZE = Binary("sslyze", ("--help",), r"SSLyze version 7\.0\.1")
 STARTTLS = ("smtp", "imap", "pop3", "ftp", "ldap")
 SSLYZE_COMMANDS = ("--certinfo", "--sslv2", "--sslv3", "--tlsv1", "--tlsv1_1", "--tlsv1_2", "--tlsv1_3", "--compression",
                    "--reneg", "--openssl_ccs", "--fallback", "--heartbleed", "--robot")
@@ -150,7 +150,7 @@ def _testssl_parse(context: PublishContext) -> dict[str, Any]:
 def _sslyze_processes(job: dict[str, Any]) -> tuple[ProcessSpec, ...]:
     # Mozilla compliance checking is off, since a failing check exits non-zero and would discard the scan. With it
     # off sslyze queues no scan command by itself, so each one the parser reads is named.
-    args = ("--json_out", "sslyze.json", "--quiet", "--mozilla_config=disable", *SSLYZE_COMMANDS, _address(job))
+    args = ("--json_out", "sslyze.json", "--quiet", "--tls_config=disable", *SSLYZE_COMMANDS, _address(job))
     return (ProcessSpec(args, binary=SSLYZE, outputs=(Output("sslyze.json"),), timeout=600),)
 
 
@@ -182,7 +182,7 @@ def parse_sslyze(raw: dict[str, Any]) -> dict[str, Any]:
             for certificate in deployment.get("received_certificate_chain", []):
                 chain.append({"subject": _name(certificate.get("subject")), "issuer": _name(certificate.get("issuer")),
                               "not_after": str(certificate.get("not_valid_after", ""))})
-            # sslyze 6 folds the hostname check into path validation; its validation_error says which check failed.
+            # sslyze folds the hostname check into path validation; its validation_error says which check failed.
             failed = [item for item in deployment.get("path_validation_results", [])
                       if isinstance(item, dict) and item.get("was_validation_successful") is False]
             if failed:
