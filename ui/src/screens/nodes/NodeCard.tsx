@@ -17,7 +17,7 @@ const STATUS: Record<NodeStatus, { label: string; tone: string }> = {
 export function StatusBadge({ status }: { status: NodeStatus }) {
   const view = STATUS[status] ?? STATUS.planned;
   return (
-    <span data-status={status} className={cn("inline-flex h-5 items-center rounded-full border px-2 text-[11px] font-medium tracking-wide", view.tone)}>
+    <span data-status={status} className={cn("inline-flex h-5 shrink-0 items-center rounded-full border px-2 text-[11px] font-medium tracking-wide", view.tone)}>
       {view.label}
     </span>
   );
@@ -53,35 +53,33 @@ export function NodeCard({
   return (
     <Card className="flex flex-col gap-3">
       <article aria-label={node.name} className="flex flex-col gap-3">
-        <header className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="flex items-center gap-2 text-[15px] font-semibold">
-              <span className="truncate">{node.name}</span>
-              <StatusBadge status={node.status} />
-            </h2>
-            <p className="mt-0.5 font-mono text-[12px] wrap-anywhere text-muted-foreground">
-              {node.id} · {node.username}@{node.address}:{node.port} · {node.os_label}
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-wrap justify-end gap-2">
-            <Button type="button" size="sm" variant="secondary" disabled={checking} onClick={onCheck} aria-label={`Check ${node.name} now`}>
-              <RefreshCw className={cn("size-3.5", checking && "animate-spin")} aria-hidden="true" />
-              {checking ? "Checking" : "Check now"}
-            </Button>
-            <Button type="button" size="sm" variant="outline" onClick={onEdit} aria-label={`Edit ${node.name}`}>
-              <Pencil className="size-3.5" aria-hidden="true" />
-              Edit
-            </Button>
-            <Button type="button" size="sm" variant={node.status === "mismatch" ? "default" : "outline"} onClick={onUpdate} aria-label={`Update ${node.name}`}>
-              <Download className="size-3.5" aria-hidden="true" />
-              Update
-            </Button>
-            <Button type="button" size="sm" variant="outline" onClick={onRemove} aria-label={`Remove ${node.name}`}>
-              <Trash2 className="size-3.5" aria-hidden="true" />
-              Remove
-            </Button>
-          </div>
+        <header className="min-w-0">
+          <h2 className="flex items-center gap-2 text-[15px] font-semibold">
+            <span className="truncate">{node.name}</span>
+            <StatusBadge status={node.status} />
+          </h2>
+          <p className="mt-0.5 font-mono text-[12px] wrap-anywhere text-muted-foreground">
+            {node.id} · {node.username}@{node.address}:{node.port} · {node.os_label}
+          </p>
         </header>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" size="sm" variant="secondary" disabled={checking} onClick={onCheck} aria-label={`Check ${node.name} now`}>
+            <RefreshCw className={cn("size-3.5", checking && "animate-spin")} aria-hidden="true" />
+            {checking ? "Checking" : "Check now"}
+          </Button>
+          <Button type="button" size="sm" variant="outline" onClick={onEdit} aria-label={`Edit ${node.name}`}>
+            <Pencil className="size-3.5" aria-hidden="true" />
+            Edit
+          </Button>
+          <Button type="button" size="sm" variant={node.status === "mismatch" ? "default" : "outline"} onClick={onUpdate} aria-label={`Update ${node.name}`}>
+            <Download className="size-3.5" aria-hidden="true" />
+            Update
+          </Button>
+          <Button type="button" size="sm" variant="outline" onClick={onRemove} aria-label={`Remove ${node.name}`}>
+            <Trash2 className="size-3.5" aria-hidden="true" />
+            Remove
+          </Button>
+        </div>
         <HealthBars history={history} />
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-[12px] md:grid-cols-4">
           <div>
@@ -105,7 +103,7 @@ export function NodeCard({
           </div>
         </dl>
         {missing ? (
-          <p className="text-[12px] text-subtle">Missing: {node.missing_tools.join(", ")}. Update installs the versions this console expects.</p>
+          <p className="text-[12px] text-subtle">Missing: {node.missing_tools.join(", ")}. Update installs the versions this console expects. If they are still missing after that, update this console.</p>
         ) : null}
       </article>
     </Card>

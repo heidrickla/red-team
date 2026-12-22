@@ -78,6 +78,21 @@ image = ""
 digest = ""
 
 [[tool]]
+name = "ghidra"
+binary = "analyzeHeadless"
+version = "12.2"
+install = "github-release"
+path = "/opt/redteam/tools/ghidra/12.2/ghidra_12.2_PUBLIC/support/analyzeHeadless"
+link = "/opt/redteam/bin/analyzeHeadless"
+sha256 = "a59a302c3bf61767fc142bcb594db226529787a15623e72197a4305c789b9970"
+link_sha256 = "946ccb239a856b8da746451ce8b4a022b9da43af7043d4d7ca979bb2550f0acc"
+source_sha256 = "2c2cd776db3c1f6a097ba418922378ac3649cadd5e844a6f5f088ae628a7be67"
+signature = "Headless Analyzer Usage"
+version_args = ["-help"]
+image = ""
+digest = ""
+
+[[tool]]
 name = "gitleaks"
 binary = "gitleaks"
 version = "8.30.1"
@@ -178,6 +193,21 @@ sha256 = "c49588140f357cbdddd5436dec11201953a4c5390faeec90777f9ee2cfd70251"
 link_sha256 = "c49588140f357cbdddd5436dec11201953a4c5390faeec90777f9ee2cfd70251"
 source_sha256 = "ea63d4ae232808cd7c6bc00d0142428e231fab59dae01042246097d195835ab6"
 signature = "Nuclei Engine Version: v?3\\.11\\.1"
+version_args = ["-version"]
+image = ""
+digest = ""
+
+[[tool]]
+name = "openjdk-25-jdk-headless"
+binary = "java"
+version = "25.0.5.1+2-1~24.04.1"
+install = "apt"
+path = "/usr/lib/jvm/java-25-openjdk-amd64/bin/java"
+link = "/opt/redteam/bin/java"
+sha256 = "1fe1b94f614f2d2c217438efa67116dd3b12844c7b4e7306606585338a80a32e"
+link_sha256 = "1fe1b94f614f2d2c217438efa67116dd3b12844c7b4e7306606585338a80a32e"
+source_sha256 = ""
+signature = "openjdk version \"25\\.0\\.5"
 version_args = ["-version"]
 image = ""
 digest = ""

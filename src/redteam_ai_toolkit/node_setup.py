@@ -32,7 +32,8 @@ from redteam_ai_toolkit.node_admin import assert_node_change, begin_update, chec
 from redteam_ai_toolkit.storage import load_engagement
 
 STEPS = ("Sign in and check the machine", "Copy the setup files", "Install the tools", "Check the node")
-MIN_FREE_GB = 20
+# A finished node holds about 22 GB: the tools, the ZAP image and the trivy and grype databases.
+MIN_FREE_GB = 25
 # The provisioner downloads several gigabytes; a slow line still ends within this.
 INSTALL_TIMEOUT = 3 * 3600
 SIGN_IN_TIMEOUT = 60
@@ -41,7 +42,7 @@ COPY_TIMEOUT = 300
 NOT_UBUNTU, NO_SPACE, NO_SUDO, BUSY = 70, 71, 72, 75
 CHANGES = (
     "adds this console's own SSH key to the user's authorized_keys, so later sign-ins need no password",
-    f"installs Docker, Python and the pinned tools, and keeps them under {DEFAULT_ROOT}",
+    f"downloads and installs Docker, Python, Java and the pinned tools under {DEFAULT_ROOT}, about 22 GB in all",
     "adds the user to the docker group, which on that machine is as powerful as root",
 )
 NEXT_STEP = ("Tools stay off until you turn on Allow tool execution, and Allow network actions for tools that send "

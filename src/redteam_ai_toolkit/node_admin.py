@@ -220,6 +220,7 @@ def left_on_machine(workspace: Path, node: ExecutionNode) -> list[dict[str, str]
                      "clear": f"sed -i '/ {comment}$/d' ~/.ssh/authorized_keys"})
     images = " ".join(tool["image"] for tool in load_manifest(MANIFEST)["tool"] if tool.get("image"))
     left += [
+        {"what": "The vulnerability databases of trivy and grype, several gigabytes", "clear": "rm -rf ~/.cache/trivy ~/.cache/grype"},
         {"what": "The downloaded container images", "clear": f"sudo docker image rm {images}"},
         {"what": f"{node.username}'s membership of the docker group", "clear": f"sudo gpasswd -d {node.username} docker"},
         {"what": "Ubuntu packages you may use for other things",

@@ -35,6 +35,19 @@ def test_node_health_tools_come_from_the_pinned_tool_files() -> None:
     assert not hasattr(NodeHealthChecker, "default_tool_checks")
 
 
+def test_the_shipped_manifest_was_written_from_the_shipped_pins() -> None:
+    """A pin the manifest does not know leaves every newly provisioned node a mismatch."""
+    node_tools = load_node_tools()
+    pins = {pin.name: pin for pin in node_tools.load_pins(execution_nodes.NODE_FILES / "tools", "/opt/redteam")}
+    tools = {tool["name"]: tool for tool in execution_nodes.load_manifest(execution_nodes.MANIFEST)["tool"]}
+    assert set(tools) == {*pins, "docker"}
+    for name, pin in pins.items():
+        assert (tools[name]["version"], tools[name]["install"], tools[name]["signature"], tools[name]["version_args"]) == (
+            pin.version, pin.install, pin.signature, list(pin.version_args)), name
+        if pin.install in ("github-release", "script"):
+            assert tools[name]["source_sha256"] == pin.sha256, name
+
+
 def test_node_health_checker_updates_node_capabilities(node_workspace) -> None:
     workspace, fake = node_workspace
     node = load_engagement(workspace).execution_nodes[0]
