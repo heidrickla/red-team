@@ -8,7 +8,9 @@ from enum import Enum
 from typing import Protocol
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
-from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener, urlopen
+from urllib.request import Request
+
+from redteam_ai_toolkit.outbound import open_url
 
 
 @dataclass(frozen=True)
@@ -139,7 +141,7 @@ class OllamaAiProvider:
             headers={"content-type": "application/json"},
             method="POST",
         )
-        with urlopen(request, timeout=self.timeout_seconds) as response:
+        with open_url(request, timeout=self.timeout_seconds) as response:
             raw = json.loads(response.read().decode("utf-8"))
         message = raw.get("message", {})
         content = message.get("content", "")
@@ -186,8 +188,7 @@ class HostedAiProvider:
 
     def complete(self, messages: list[AiMessage]) -> str:
         request = self.build_request(messages)
-        # A redirect would carry the bearer token to another URL, so none is followed.
-        with build_opener(_HostedNoRedirect()).open(request, timeout=self.timeout_seconds) as response:
+        with open_url(request, timeout=self.timeout_seconds) as response:
             raw = json.loads(response.read().decode("utf-8"))
         choices = raw.get("choices", [])
         if not choices:
@@ -232,16 +233,6 @@ def validate_hosted_url(base_url: str) -> str:
     return base_url
 
 
-class _HostedNoRedirect(HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        raise ValueError("The hosted provider redirected the request. Enter the provider's direct base URL.")
-
-
-class _OllamaNoRedirect(HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        raise ValueError("Ollama redirected the request. Enter the server's direct base URL.")
-
-
 def discover_ollama_models(base_url: str, timeout_seconds: float = 5) -> dict[str, object]:
     """List the specified server's advertised models, without saving or invoking one."""
     base_url = validate_ollama_url(base_url.strip())
@@ -253,11 +244,10 @@ def discover_ollama_models(base_url: str, timeout_seconds: float = 5) -> dict[st
     if any(character.isspace() for character in base_url):
         raise ValueError("The Ollama server URL cannot contain whitespace.")
     request = Request(f"{base_url}/api/tags", headers={"Accept": "application/json"}, method="GET")
-    # Query only the entered server; no redirects, ambient proxies, or credentials.
-    opener = build_opener(ProxyHandler({}), _OllamaNoRedirect())
     limit = 1024 * 1024
     try:
-        with opener.open(request, timeout=timeout_seconds) as response:
+        # Query only the entered server, never an ambient proxy.
+        with open_url(request, timeout=timeout_seconds, use_proxies=False) as response:
             body = response.read(limit + 1)
     except HTTPError as exc:
         raise ValueError(f"Ollama returned HTTP {exc.code}. Check the server URL and access configuration.") from exc
@@ -295,7 +285,7 @@ def discover_ollama_models(base_url: str, timeout_seconds: float = 5) -> dict[st
 
 def check_ollama_health(instance: OllamaInstance, timeout_seconds: int = 5) -> dict[str, object]:
     request = Request(f"{instance.base_url.rstrip('/')}/api/tags", method="GET")
-    with urlopen(request, timeout=timeout_seconds) as response:
+    with open_url(request, timeout=timeout_seconds) as response:
         raw = json.loads(response.read().decode("utf-8"))
     models = [item.get("name", "") for item in raw.get("models", [])]
     return {"ok": True, "models": models}

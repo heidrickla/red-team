@@ -99,19 +99,18 @@ def test_invalid_urls_are_rejected_before_network_access(url, monkeypatch):
     def unexpected(*args, **kwargs):
         pytest.fail("Invalid URL must not create a network request")
 
-    monkeypatch.setattr("redteam_ai_toolkit.ai.build_opener", unexpected)
+    monkeypatch.setattr("redteam_ai_toolkit.ai.open_url", unexpected)
     with pytest.raises(ValueError):
         discover_ollama_models(url)
 
 
 @pytest.mark.parametrize("failure", [URLError("refused"), TimeoutError("timeout")])
 def test_connection_errors_and_socket_timeouts_are_explained(failure, monkeypatch):
-    class FailedOpener:
-        def open(self, request, timeout):
-            assert timeout == 5
-            raise failure
+    def refuse(request, *, timeout, use_proxies):
+        assert timeout == 5 and use_proxies is False
+        raise failure
 
-    monkeypatch.setattr("redteam_ai_toolkit.ai.build_opener", lambda *args: FailedOpener())
+    monkeypatch.setattr("redteam_ai_toolkit.ai.open_url", refuse)
     with pytest.raises(ValueError, match="HTTP/HTTPS scheme"):
         discover_ollama_models("http://127.0.0.1:11434")
 

@@ -23,6 +23,8 @@ from ipaddress import ip_address
 from socket import gaierror, getaddrinfo
 from urllib.parse import urlsplit
 
+from redteam_ai_toolkit.outbound import open_url
+
 _SEVERITY_RANK = {"info": 0, "low": 1, "medium": 2, "high": 3, "critical": 4}
 _SEND_TIMEOUT = 15.0
 
@@ -121,8 +123,7 @@ def _send_webhook(channel: NotificationChannel, event: dict) -> None:
     token = _env(channel.token_env)
     if token:
         request.add_header("Authorization", f"Bearer {token}")
-    context = ssl.create_default_context() if parts.scheme == "https" else None
-    with urllib.request.urlopen(request, timeout=_SEND_TIMEOUT, context=context) as response:
+    with open_url(request, timeout=_SEND_TIMEOUT) as response:
         if response.status >= 400:
             raise ValueError(f"The webhook returned {response.status}.")
 

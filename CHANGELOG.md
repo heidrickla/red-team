@@ -21,6 +21,11 @@ Capabilities ported from artex, each bound by the engagement's authorization.
 - Operating modes: an engagement is blue (the default, defensive work with every guardrail) or red (tests a blue team's defences). Red stands down the seeded default blocklist and forbidden-action entries and turns the command policy's block terms into cautions; it keeps scope, the tool and network switches, approvals, Stop, intercept deny rules and every entry an operator added. `set-mode`, `/api/operating-mode`, a selector in Settings, and an audit row for each change. Changing the mode needs the admin.
 - Active Directory reconnaissance: three read-only tools (`ad-dns-srv`: five SRV queries to an in-scope DNS server; `ad-ldap-rootdse`: one anonymous base search with no bind; `ad-smb-posture`: nmap with a fixed script list for SMB signing, SMB dialects and the rootDSE) and the `ad-recon` command that chains them. The chain asks `LiveTools.prepare` about every address a DNS answer names, so an address outside the scope is recorded as skipped and never contacted. No credential is sent. The Active Directory runbook lists the steps.
 
+Security fixes.
+
+- Webhook notifications and the Ollama chat and health calls no longer follow a redirect. A followed one sent the webhook's bearer token to the new host and skipped the private-host check. These calls and the hosted provider now share one function, `outbound.open_url`, which opens only http and https URLs and refuses redirects.
+- sslyze 7.0.1 (cryptography 51.0.1), filelock 4.7.0 in the prowler lock, pytest 9.2.0 and parse5 8.1.1 replace versions with published advisories. A node provisioned before this change shows drift for prowler and sslyze until `packaging/node/provision.sh` runs again.
+
 ## 0.8.0
 
 - The console wears airgap-theme 1.3.1, vendored in `ui/src/airgap-theme` and checked by `theme-sync`: its tokens, cards, tables, buttons, inputs, tabs, filter chips and the animated background with the scan sweep. Status colors are green for good, amber for attention and red for bad.
