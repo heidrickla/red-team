@@ -1,7 +1,7 @@
 """Noise governor: pace the requests Red-Team itself sends, and slow the scanners it launches.
 
 ``NOISE_PROFILE`` is ``quiet``, ``balanced`` or ``aggressive``, and ``aggressive`` is the default when it is
-unset or empty (Lewis, 2026-12-06). ``off`` turns the governor off for a process. With a profile:
+unset or empty. ``off`` turns the governor off for a process. With a profile:
 
 * **Pacing.** Each target host gets a token bucket (requests per second and burst), an in-flight limit and a
   random jitter before each send. A 429 or 503 backs the host off, exponentially and capped, and honours a

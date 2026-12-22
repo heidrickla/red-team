@@ -6,7 +6,7 @@ Node setup.
 
 - Add node on the Nodes page, and `redteam-ai setup`, turn a clean Ubuntu 24.04 machine into a ready execution node: they show its host key fingerprint, use its password once without keeping it, make an SSH key, run the provisioner, register the node and check it. Update and `update-node` bring a node to the tool versions this console expects. Remove and `remove-node` forget a node and list what stays on the machine with the command that clears each. A node entered by hand is still possible.
 - The wheel holds the provisioner and its pins as well as the node manifest.
-- The node manifest lists Ghidra and the Java 25 JDK, which the provisioner installs. Without them `check-node` reported a mismatch on every node provisioned since Ghidra was added. A node without them needs Update.
+- The node manifest lists Ghidra and the Java 25 JDK, so `check-node` accepts a node that the provisioner has just set up. A node set up before Ghidra was added shows a mismatch, and its tools do not run, until you press Update on its card or run `update-node`.
 - A node ID is never given out twice in an engagement, so a removed node's runs keep their own.
 
 Capabilities ported from artex, each bound by the engagement's authorization.
