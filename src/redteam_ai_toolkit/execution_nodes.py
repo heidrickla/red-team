@@ -16,14 +16,15 @@ from redteam_ai_toolkit.audit import utc_now
 from redteam_ai_toolkit.models import Engagement
 
 
-def _expected_manifest() -> Path:
-    """The pins the console expects: the copy installed with the package, else the checkout's packaging/node."""
-    installed = Path(__file__).resolve().parent / "node" / "node_manifest.toml"
-    return installed if installed.is_file() else Path(__file__).resolve().parents[2] / "packaging" / "node" / "node_manifest.toml"
+def _node_files() -> Path:
+    """The provisioner, its pins and the manifest: the copy installed with the package, else the checkout's packaging/node."""
+    installed = Path(__file__).resolve().parent / "node"
+    return installed if (installed / "node_manifest.toml").is_file() else Path(__file__).resolve().parents[2] / "packaging" / "node"
 
 
+NODE_FILES = _node_files()
 # The provisioner writes the node's copy, and a node is ready only when it matches this one.
-MANIFEST = _expected_manifest()
+MANIFEST = NODE_FILES / "node_manifest.toml"
 DEFAULT_ROOT = "/opt/redteam"
 PROBE_TIMEOUT = 300
 HEALTH_HISTORY = 30
@@ -106,23 +107,31 @@ class NodeHealthResult:
 
 
 def next_node_id(engagement: Engagement) -> str:
-    return f"EXN-{len(engagement.execution_nodes) + 1:04d}"
+    """One more than any ID ever given out, so a run recorded on a removed node never points at a later one."""
+    used = [node.id for node in engagement.execution_nodes]
+    used += [str(event.get("details", {}).get("node_id", "")) for event in engagement.audit_log if event.get("action") == "add-node"]
+    return f"EXN-{max((int(match[1]) for item in used if (match := re.fullmatch(r'EXN-([0-9]+)', item))), default=0) + 1:04d}"
 
 
 def is_ssh_node(node: ExecutionNode) -> bool:
     return node.runner_type.value in executors.SSH_RUNNERS
 
 
-def pin_host_key(workspace: Path, node: ExecutionNode, key: str) -> Path:
-    """Write the node's one trusted host key under the engagement and point the node at it."""
+def host_key_line(address: str, port: int, key: str) -> str:
+    """The known_hosts line that pins one host key to one address and port."""
     key = " ".join(key.split()[:2])
     if not _host_key_valid(key):
         raise ValueError("Give the node's public host key as '<type> <base64>', for example from ssh-keyscan.")
-    address = executors.ip_literal(node.address)
-    pattern = address if node.port == 22 else f"[{address}]:{node.port}"
+    address = executors.ip_literal(address)
+    return f"{address if port == 22 else f'[{address}]:{port}'} {key}\n"
+
+
+def pin_host_key(workspace: Path, node: ExecutionNode, key: str) -> Path:
+    """Write the node's one trusted host key under the engagement and point the node at it."""
+    line = host_key_line(node.address, node.port, key)
     path = Path(workspace).resolve() / "execution-nodes" / node.id / "known_hosts"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(f"{pattern} {key}\n", encoding="utf-8")
+    path.write_text(line, encoding="utf-8")
     node.known_hosts_file = str(path)
     return path
 

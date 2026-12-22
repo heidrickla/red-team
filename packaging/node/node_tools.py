@@ -495,7 +495,8 @@ class Installer:
                 result.entries.append(self.docker_entry())
             except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as exc:
                 result.failures.append(f"docker: {exc}")
-        for pin in pins:
+        for number, pin in enumerate(pins, 1):
+            print(f"Installing {pin.name} {pin.version} ({number} of {len(pins)})", file=sys.stderr, flush=True)
             try:
                 result.entries.append(self.tool(pin))
                 for item in pin.downloads:

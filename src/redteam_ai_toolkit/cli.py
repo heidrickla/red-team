@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import argparse
+import getpass
 import json
 import shlex
+import sys
 from functools import wraps
 from pathlib import Path
 from typing import Any, Callable
@@ -51,7 +53,7 @@ from redteam_ai_toolkit.inventory import (
 )
 from redteam_ai_toolkit.lab_safety import LabSafetyPlan
 from redteam_ai_toolkit.models import Engagement, EnvironmentProfile, Evidence, FindingStatus, OperatingMode, Severity
-from redteam_ai_toolkit import case_judge, cases, ghidra, mcp_server, noise, retest
+from redteam_ai_toolkit import case_judge, cases, ghidra, mcp_server, node_admin, node_setup, noise, retest
 from redteam_ai_toolkit.autonomy import AutonomousController
 from redteam_ai_toolkit.autonomy import status as autonomy_status
 from redteam_ai_toolkit.llm_pool import controller_for, shared_pool, workspace_reviewer
@@ -69,6 +71,7 @@ from redteam_ai_toolkit.reporting import draft_finding
 from redteam_ai_toolkit.runbooks import RunbookCategory, RunbookRegistry
 from redteam_ai_toolkit.scenarios import ScenarioCategory, ScenarioRegistry, seed_scenario
 from redteam_ai_toolkit.admin import assert_admin
+from redteam_ai_toolkit.node_admin import find_node, record_node_check
 from redteam_ai_toolkit.storage import engagement_transaction, load_engagement, save_engagement, workspace_lock
 from redteam_ai_toolkit.test_cases import TestCaseGenerator, TestCaseStatus
 from redteam_ai_toolkit.tools import ToolCategory, ToolPlanner, ToolRegistry
@@ -395,6 +398,24 @@ def build_parser() -> argparse.ArgumentParser:
     check_node = sub.add_parser("check-node", help="Check a node against the pinned node manifest; READY only on a match.")
     check_node.add_argument("workspace", type=Path)
     check_node.add_argument("node_id")
+
+    setup = sub.add_parser("setup", help="Set up an Ubuntu 24.04 machine as an execution node, asking what it needs.")
+    setup.add_argument("workspace", type=Path)
+    setup.add_argument("--address", default="", help="The machine's IP address.")
+    setup.add_argument("--user", default="", help="A user on it that may use sudo; the tools run as this user.")
+    setup.add_argument("--port", type=int, help="Its SSH port; default 22.")
+    setup.add_argument("--name", default="", help="The node's name; default node-01 and up.")
+    setup.add_argument("--fingerprint", default="", help="The machine's host key fingerprint (SHA256:...), instead of a yes.")
+    setup.add_argument("--password-file", type=Path, help="A file holding the user's password, instead of typing it.")
+
+    update_node = sub.add_parser("update-node", help="Install this version's tools on a node again and check it.")
+    update_node.add_argument("workspace", type=Path)
+    update_node.add_argument("node_id")
+    update_node.add_argument("--password-file", type=Path, help="A file holding the user's password, instead of typing it.")
+
+    remove_node = sub.add_parser("remove-node", help="Forget a node and say what stays on its machine.")
+    remove_node.add_argument("workspace", type=Path)
+    remove_node.add_argument("node_id")
 
     prepare = sub.add_parser("prepare", help="Prepare a managed tool run for review; nothing executes until it is started.")
     prepare.add_argument("workspace", type=Path)
@@ -1821,12 +1842,8 @@ def map_finding_cis(args: argparse.Namespace) -> None:
 
 @managed
 def check_node(args: argparse.Namespace) -> None:
-    from redteam_ai_toolkit.web import record_node_check
-
     engagement = load_engagement(args.workspace)
-    node = next((item for item in engagement.execution_nodes if item.id == args.node_id), None)
-    if node is None:
-        raise ValueError(f"No execution node {args.node_id}; list-nodes shows the registered ones.")
+    node = find_node(engagement, args.node_id)
     # The probe runs without the workspace lock, which would otherwise hold off the console for its duration.
     result = NodeHealthChecker().check(node)
     record_node_check(args.workspace, node, result, "check-node")
@@ -1844,6 +1861,89 @@ def check_node(args: argparse.Namespace) -> None:
     print("Warnings:")
     for warning in result.warnings or ["None"]:
         print(f"- {warning}")
+
+
+def _read_password(path: Path | None, user: str, address: str) -> str:
+    if path is not None:
+        if path.stat().st_size > 4096:
+            raise ValueError(f"{path} is too large to hold a password.")
+        return path.read_text(encoding="utf-8").rstrip("\r\n")
+    if not sys.stdin.isatty():
+        raise ValueError("Without a terminal, give the password's file with --password-file.")
+    return getpass.getpass(f"Password of {user} on {address} (used now, not kept): ")
+
+
+def _ask(given: str, question: str, option: str) -> str:
+    if given:
+        return given
+    if not sys.stdin.isatty():
+        raise ValueError(f"Without a terminal, give {option}.")
+    return input(question).strip()
+
+
+def _run_setup(workspace: Path, payload: dict[str, Any], password: str) -> int:
+    shown: list[tuple[int, str]] = []
+
+    def report(step: int, detail: str) -> None:
+        if not shown or shown[-1][0] != step:
+            print(f"[{step + 1}/{len(node_setup.STEPS)}] {node_setup.STEPS[step]}", flush=True)
+        if detail:
+            print(f"      {detail}", flush=True)
+        shown.append((step, detail))
+
+    result = node_setup.set_up(workspace, payload, password, report)
+    node, check = result["node"], result["result"]
+    print(f"{node['name']} ({node['id']}) is {'ready' if check['ok'] else 'not ready'}: "
+          f"{len(check['available_tools'])} tools match, {len(check['missing_tools'])} do not.")
+    for line in [f"Not installed: {item}" for item in result["failed"]] + check["warnings"]:
+        print(f"- {line}")
+    if not check["ok"]:
+        print(f"Try again with: redteam-ai update-node {workspace} {node['id']}")
+        return 1
+    print(node_setup.NEXT_STEP)
+    return 0
+
+
+@managed
+def setup_node(args: argparse.Namespace) -> int:
+    load_engagement(args.workspace)
+    address = ip_literal(_ask(args.address, "IP address of the Ubuntu 24.04 machine: ", "--address"))
+    user = _ask(args.user, "User on it that may use sudo (the tools run as this user): ", "--user")
+    port = args.port or int(_ask("" if sys.stdin.isatty() else "22", "SSH port [22]: ", "--port") or 22)
+    if node := node_setup.registered_node(args.workspace, address, port):
+        print(f"{address} port {port} is already {node.name} ({node.id}); updating it.")
+        return _run_setup(args.workspace, {"id": node.id}, _read_password(args.password_file, node.username, address))
+    host_key = node_setup.read_host_key(args.workspace, address, port, user)
+    if args.fingerprint:
+        if args.fingerprint != host_key.fingerprint:
+            raise ValueError(f"The machine at {address} shows {host_key.fingerprint}, not the fingerprint you gave. Nothing was changed.")
+    else:
+        print(f"\nThe machine at {address} shows this host key fingerprint:\n  {host_key.fingerprint}")
+        print(f"Compare it on the machine itself:\n  {node_setup.compare_command(host_key)}")
+        print("\nSetting it up:")
+        for change in node_setup.CHANGES:
+            print(f"- {change}")
+        if _ask("", "\nIs that its fingerprint, and may setup make these changes? [y/N]: ", "--fingerprint").lower() not in {"y", "yes"}:
+            print("Nothing was changed.")
+            return 1
+    payload = {"name": args.name, "address": address, "port": port, "username": user, "host_key": host_key.key}
+    return _run_setup(args.workspace, payload, _read_password(args.password_file, user, address))
+
+
+@managed
+def update_node(args: argparse.Namespace) -> int:
+    node = find_node(load_engagement(args.workspace), args.node_id)
+    return _run_setup(args.workspace, {"id": node.id}, _read_password(args.password_file, node.username, node.address))
+
+
+@managed
+def remove_node(args: argparse.Namespace) -> None:
+    removed = node_admin.remove_node(args.workspace, args.node_id)
+    node = removed["node"]
+    print(f"Removed {node['name']} ({node['id']}) from this engagement. The machine {node['address']} was not contacted.")
+    print(f"These stay on it. To clear one, sign in there as {node['username']} and run its command:")
+    for item in removed["left"]:
+        print(f"- {item['what']}:\n    {item['clear']}")
 
 
 def _print_plan(job: dict[str, Any], workspace: Path) -> None:
@@ -2587,6 +2687,9 @@ def main(argv: list[str] | None = None) -> int:
         "add-node": add_node,
         "list-nodes": list_nodes,
         "check-node": check_node,
+        "setup": setup_node,
+        "update-node": update_node,
+        "remove-node": remove_node,
         "prepare": prepare_run,
         "start": start_run,
         "stop": stop_run,

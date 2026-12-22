@@ -50,7 +50,7 @@ def test_chat_add_kali_and_plan_exec_are_retired(tmp_path: Path) -> None:
     engagement = load_engagement(tmp_path)
 
     # A node without a pinned host key could never run; nodes are added with one.
-    assert add_response.mode == "retired" and "add-node" in add_response.summary
+    assert add_response.mode == "retired" and "redteam-ai setup" in add_response.summary
     assert plan_response.mode == "retired" and "/prepare-tool" in plan_response.summary
     assert engagement.execution_nodes == []
 

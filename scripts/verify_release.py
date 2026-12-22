@@ -1,4 +1,4 @@
-"""Verify release integrity: the wheel in each bundle carries the current Python sources, the built UI and the node manifest."""
+"""Verify release integrity: the wheel in each bundle carries the current Python sources, the built UI and the node files."""
 
 from __future__ import annotations
 
@@ -11,12 +11,12 @@ from pathlib import Path
 from build_release import PROJECT_ROOT, RELEASE_DIR, project_metadata
 
 PACKAGE = "redteam_ai_toolkit"
-# The console reads the node manifest from the installed package (execution_nodes.MANIFEST).
-MANIFEST_IN_WHEEL = f"{PACKAGE}/node/node_manifest.toml"
+# The console provisions and checks nodes from the installed package (execution_nodes.NODE_FILES).
+NODE_IN_WHEEL = f"{PACKAGE}/node"
 
 
 def expected_files(root: Path = PROJECT_ROOT) -> dict[str, bytes]:
-    """Every file the wheel must hold byte for byte: Python sources, static/dist and the node manifest."""
+    """Every file the wheel must hold byte for byte: Python sources, static/dist and the node files."""
     source_root = root / "src"
     package = source_root / PACKAGE
     expected = {path.relative_to(source_root).as_posix(): path.read_bytes() for path in package.rglob("*.py")}
@@ -25,7 +25,9 @@ def expected_files(root: Path = PROJECT_ROOT) -> dict[str, bytes]:
         raise ValueError(f"The console UI is not built: {dist / 'index.html'} is missing.")
     expected.update({path.relative_to(source_root).as_posix(): path.read_bytes()
                      for path in dist.rglob("*") if path.is_file()})
-    expected[MANIFEST_IN_WHEEL] = (root / "packaging" / "node" / "node_manifest.toml").read_bytes()
+    node = root / "packaging" / "node"
+    expected.update({f"{NODE_IN_WHEEL}/{path.relative_to(node).as_posix()}": path.read_bytes()
+                     for path in node.rglob("*") if path.is_file() and "__pycache__" not in path.parts})
     return expected
 
 
@@ -44,7 +46,7 @@ def verify_wheel(path: Path) -> None:
     """Check one built wheel on its own, before it is bundled."""
     with zipfile.ZipFile(path) as wheel:
         check_wheel(wheel, expected_files(), str(path))
-    print(f"{path.name}: verified Python sources, static/dist and the node manifest")
+    print(f"{path.name}: verified Python sources, static/dist and the node files")
 
 
 def verify_release() -> None:
@@ -61,7 +63,7 @@ def verify_release() -> None:
             with zipfile.ZipFile(io.BytesIO(archive.read(wheels[0]))) as wheel:
                 check_wheel(wheel, expected, str(bundle))
         digest = hashlib.sha256(bundle.read_bytes()).hexdigest()
-        print(f"{bundle.name}: verified Python sources, static/dist and the node manifest; SHA256 {digest}")
+        print(f"{bundle.name}: verified Python sources, static/dist and the node files; SHA256 {digest}")
 
 
 if __name__ == "__main__":

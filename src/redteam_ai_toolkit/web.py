@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import ipaddress
 import json
 import re
 import secrets
@@ -45,16 +46,8 @@ from redteam_ai_toolkit.workflow_actions import (
     set_operating_mode,
 )
 from redteam_ai_toolkit.crypto import CryptoRegistry, CryptoReviewPlanner
-from redteam_ai_toolkit import executors
-from redteam_ai_toolkit.execution_nodes import (
-    HEALTH_HISTORY,
-    ExecutionNode,
-    NodeHealthChecker,
-    NodeStatus,
-    RunnerType,
-    next_node_id,
-    pin_host_key,
-)
+from redteam_ai_toolkit import node_setup
+from redteam_ai_toolkit.node_admin import actions_gate, check_node, remove_node, save_node
 from redteam_ai_toolkit.exploration import ExploratoryPlanner
 from redteam_ai_toolkit.inventory import DiscoveryConfidence, DiscoveryNote, Endpoint, Persona, Service
 from redteam_ai_toolkit.knowledge_graph import KnowledgeGraphBuilder
@@ -124,8 +117,8 @@ RETIRED_CHAT_ANSWER = ("was retired in 0.7.0: prepare a managed run with /prepar
 RETIRED_CHAT_COMMANDS = dict.fromkeys(("/plan-exec", "/run-command", "/request-approval", "/request-approval-import",
                                        "/execute-approved", "/execute-approved-import"), RETIRED_CHAT_ANSWER)
 # A node registered without a pinned host key and key file could never run anything.
-RETIRED_CHAT_COMMANDS["/add-kali"] = ("was retired in 0.7.0: add the node with its host key and key file on the Nodes "
-                                      "page or with the CLI add-node, then /check-node <node-id>.")
+RETIRED_CHAT_COMMANDS["/add-kali"] = ("was retired in 0.7.0: add the node on the Nodes "
+                                      "page or with redteam-ai setup.")
 
 
 def handle_chat_message(workspace: Path, message: str) -> ChatResponse:
@@ -1129,7 +1122,7 @@ def _split_headers(raw: Any) -> list[tuple[str, str]]:
 def repeater_send_request(workspace: Path, payload: dict[str, Any]) -> dict[str, Any]:
     """POST /api/repeater-send: one hand-built request, started by the admin, scope-checked, recorded."""
     engagement = load_engagement(workspace)
-    _actions_gate(engagement)
+    actions_gate(engagement)
     assert_admin(engagement.admin_authority, engagement.operator, "repeater send")
     request = RepeaterRequest(
         method=str(payload.get("method", "GET")).upper(), url=str(payload.get("url", "")).strip(),
@@ -1344,10 +1337,6 @@ def autonomy_control(workspace: Path, payload: dict[str, Any]) -> dict[str, Any]
 
 EVENT_LIMIT = 200
 STOP_WAIT_SECONDS = 5.0
-NODE_FIELDS = {"name", "address", "username", "port", "identity_file", "known_hosts_file", "host_key",
-               "working_directory", "data_root", "os_label", "notes"}
-# Changing any of these means the node must pass its health check again before it runs anything.
-NODE_CONNECTION = ("address", "port", "username", "identity_file", "known_hosts_file", "working_directory", "data_root")
 
 
 def events_after(workspace: Path, after: int | None) -> dict[str, Any]:
@@ -1362,124 +1351,13 @@ def events_after(workspace: Path, after: int | None) -> dict[str, Any]:
             "next": min(after, len(log)) + len(chunk), "total": len(log)}
 
 
-def _actions_gate(engagement: Engagement) -> None:
-    """The chat path's gate for action commands: nothing acts while the engagement is stopped or frozen."""
-    if engagement.agent_controls.stopped:
-        raise PermissionError("Agent actions are stopped for this engagement.")
-    if engagement.agent_controls.frozen:
-        raise PermissionError("Agent actions are frozen. Resume to continue.")
-
-
-def _assert_node_admin(engagement: Engagement, operation: str) -> None:
-    if engagement.admin_authority.require_admin_for_execution:
-        assert_admin(engagement.admin_authority, engagement.operator, operation)
-
-
 def decide_approval(workspace: Path, run_id: str, decision: str) -> dict[str, Any]:
     """Approve (start or queue) or deny a prepared run, as the chat's /approve and /deny do."""
     if decision not in {"approve", "deny"}:
         raise ValueError("decision must be approve or deny.")
-    _actions_gate(load_engagement(workspace))
+    actions_gate(load_engagement(workspace))
     workflow = ApprovalWorkflow(workspace)
     return workflow.approve(run_id) if decision == "approve" else workflow.deny(run_id)
-
-
-def _node_value(payload: dict[str, Any], key: str, current: Any) -> Any:
-    value = payload.get(key)
-    return current if value is None or value == "" else value
-
-
-@locked_workspace
-def save_node(workspace: Path, payload: dict[str, Any]) -> dict[str, Any]:
-    """Add an SSH execution node, or edit one when `id` is given; a changed connection needs a new health check."""
-    engagement = load_engagement(workspace)
-    _actions_gate(engagement)
-    _assert_node_admin(engagement, "execution node changes")
-    unknown = set(payload) - NODE_FIELDS - {"id"}
-    if unknown:
-        raise ValueError(f"Unknown node fields: {', '.join(sorted(unknown))}.")
-    node_id = str(payload.get("id") or "").strip()
-    if node_id:
-        node = next((item for item in engagement.execution_nodes if item.id == node_id), None)
-        if node is None:
-            raise ValueError(f"No execution node {node_id}.")
-    else:
-        node = ExecutionNode(id=next_node_id(engagement), name="", runner_type=RunnerType.SSH, os_label="Ubuntu 24.04")
-    before = {key: getattr(node, key) for key in NODE_CONNECTION}
-    name = str(_node_value(payload, "name", node.name)).strip()
-    if not name or len(name) > 120:
-        raise ValueError("The node needs a name of at most 120 characters.")
-    username = str(_node_value(payload, "username", node.username)).strip()
-    if not executors.USER_RE.fullmatch(username):
-        raise ValueError("The node user must be a POSIX account name.")
-    port = int(_node_value(payload, "port", node.port))
-    if not 1 <= port <= 65535:
-        raise ValueError("The node SSH port must be between 1 and 65535.")
-    identity = Path(executors.config_path(str(_node_value(payload, "identity_file", node.identity_file)),
-                                          "The node SSH key file")).expanduser().resolve()
-    if not identity.is_file():
-        raise ValueError(f"The SSH key file {identity} does not exist on the console host.")
-    root = executors.node_root(str(_node_value(payload, "working_directory", node.working_directory)))
-    data_root = executors.node_root(str(_node_value(payload, "data_root", node.data_root if node_id else f"{root}/data")))
-    address = executors.ip_literal(str(_node_value(payload, "address", node.address)))
-    host_key, known_hosts = str(payload.get("host_key") or "").strip(), str(payload.get("known_hosts_file") or "").strip()
-    if host_key and known_hosts:
-        raise ValueError("Give the node's host key or a known_hosts file, not both.")
-    if not (host_key or known_hosts) and (not node_id or (address, port) != (node.address, node.port)):
-        raise ValueError("Give the node's host key (or a known_hosts file) for its address and port.")
-    if known_hosts:
-        known_hosts_path = Path(executors.config_path(known_hosts, "The known_hosts file")).expanduser().resolve()
-        if not known_hosts_path.is_file():
-            raise ValueError(f"The known_hosts file {known_hosts_path} does not exist on the console host.")
-        node.known_hosts_file = str(known_hosts_path)
-    node.name, node.username, node.port, node.address = name, username, port, address
-    node.identity_file, node.working_directory, node.data_root = str(identity), root, data_root
-    node.os_label = str(_node_value(payload, "os_label", node.os_label)).strip()[:80]
-    node.notes = str(payload.get("notes", node.notes)).strip()[:2000]
-    if host_key:
-        pin_host_key(workspace, node, host_key)
-    if {key: getattr(node, key) for key in NODE_CONNECTION} != before or host_key:
-        node.status = NodeStatus.PLANNED
-        node.available_tools, node.missing_tools, node.binaries, node.images, node.run_user = {}, [], {}, [], ""
-    if not node_id:
-        engagement.execution_nodes.append(node)
-    engagement.audit_log.append(AuditEvent.create(
-        "edit-node" if node_id else "add-node", engagement.operator, node_id=node.id, name=node.name,
-        address=node.address, port=node.port,
-    ).to_json())
-    save_engagement(workspace, engagement)
-    return node.to_json()
-
-
-def check_node(workspace: Path, node_id: str, *, audit_action: str = "check-node") -> dict[str, Any]:
-    """Run a node's health check without holding the workspace lock, then record it on the node as it is now."""
-    engagement = load_engagement(workspace)
-    _actions_gate(engagement)
-    _assert_node_admin(engagement, "execution node checks")
-    node = next((item for item in engagement.execution_nodes if item.id == node_id), None)
-    if node is None:
-        raise ValueError(f"No execution node {node_id}.")
-    result = NodeHealthChecker().check(node)
-    return {"node": record_node_check(workspace, node, result, audit_action), "result": result.to_json()}
-
-
-@locked_workspace
-def record_node_check(workspace: Path, node: ExecutionNode, result: Any, audit_action: str) -> dict[str, Any]:
-    """Record a health check made without the lock on the node as it is now; a node changed meanwhile is refused."""
-    engagement = load_engagement(workspace)
-    current = next((item for item in engagement.execution_nodes if item.id == node.id), None)
-    if current is None or any(getattr(current, key) != getattr(node, key) for key in NODE_CONNECTION):
-        raise ValueError(f"Node {node.id} changed during its health check; check it again.")
-    for key in ("status", "available_tools", "missing_tools", "last_health_check", "binaries", "images",
-                "run_user", "allowed_tools"):
-        setattr(current, key, getattr(node, key))
-    current.health_history = [*current.health_history, node.health_history[-1]][-HEALTH_HISTORY:]
-    engagement.audit_log.append(AuditEvent.create(
-        audit_action, engagement.operator, node_id=current.id, ok=result.ok,
-        available_tools=sorted(result.available_tools), missing_tools=result.missing_tools,
-    ).to_json())
-    save_engagement(workspace, engagement)
-    return current.to_json()
 
 
 def _run_ids(payload: dict[str, Any]) -> list[str]:
@@ -1649,6 +1527,10 @@ def create_server(workspace: Path, host: str, port: int, static_dir: Path | None
             if parsed.path == "/api/tool-runs":
                 self._send_json({"runs": LiveTools(workspace).list()})
                 return
+            if parsed.path == "/api/node-setup":
+                self._send_json({"job": node_setup.setup_status(workspace), "changes": node_setup.CHANGES,
+                                 "default_name": node_setup.default_name(workspace)})
+                return
             if parsed.path == "/api/autonomy":
                 self._send_json({"status": autonomy_status(workspace)})
                 return
@@ -1778,6 +1660,21 @@ def create_server(workspace: Path, host: str, port: int, static_dir: Path | None
                     return
                 if parsed.path == "/api/nodes":
                     self._send_json({"node": save_node(workspace, payload)})
+                    return
+                if parsed.path == "/api/node-host-key":
+                    self._send_json(node_setup.host_key_json(node_setup.read_host_key(
+                        workspace, str(payload.get("address", "")), payload.get("port", 22), str(payload.get("username", "")))))
+                    return
+                if parsed.path == "/api/node-setup":
+                    password = str(payload.pop("password", ""))
+                    # The console speaks plain HTTP, so a password is taken only from a browser on its own host.
+                    if password and not ipaddress.ip_address(self.client_address[0]).is_loopback:
+                        raise PermissionError("Set the node up from a browser on the console host, or there with "
+                                              "redteam-ai setup; a password is not taken over the network.")
+                    self._send_json({"job": node_setup.start_setup(workspace, payload, password)})
+                    return
+                if parsed.path == "/api/node-remove":
+                    self._send_json(remove_node(workspace, str(payload.get("id", ""))))
                     return
                 if parsed.path == "/api/node-check":
                     self._send_json(check_node(workspace, str(payload.get("id", ""))))

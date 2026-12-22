@@ -187,12 +187,12 @@ def test_the_old_inline_page_is_gone():
     assert not any(hasattr(web, name) for name in ("INDEX_HTML", "APP_CSS", "APP_JS"))
 
 
-def test_pyproject_ships_static_dist_and_the_node_manifest():
+def test_pyproject_ships_static_dist_and_the_node_files():
     import tomllib
 
     setuptools = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["tool"]["setuptools"]
     assert setuptools["package-data"]["redteam_ai_toolkit"] == ["static/dist/**/*", "ghidra_scripts/*.java"]
-    assert setuptools["package-data"]["redteam_ai_toolkit.node"] == ["node_manifest.toml"]
+    assert setuptools["package-data"]["redteam_ai_toolkit.node"] == ["node_manifest.toml", "provision.sh", "tools/*"]
     assert setuptools["package-dir"]["redteam_ai_toolkit.node"] == "packaging/node"
     # Every source package is listed, or its modules would silently miss the wheel.
     packages = {".".join(path.parent.relative_to(ROOT / "src").parts)
@@ -200,21 +200,22 @@ def test_pyproject_ships_static_dist_and_the_node_manifest():
     assert packages <= set(setuptools["packages"])
 
 
-def test_verify_release_requires_index_and_manifest_in_the_wheel(tmp_path):
+def test_verify_release_requires_index_and_node_files_in_the_wheel(tmp_path):
     sys.path.insert(0, str(ROOT / "scripts"))
     try:
         verify = importlib.import_module("verify_release")
     finally:
         sys.path.remove(str(ROOT / "scripts"))
     expected = {"redteam_ai_toolkit/static/dist/index.html": b"<html>",
-                verify.MANIFEST_IN_WHEEL: b"format = 1\n", "redteam_ai_toolkit/web.py": b"code"}
+                "redteam_ai_toolkit/node/node_manifest.toml": b"format = 1\n",
+                "redteam_ai_toolkit/node/provision.sh": b"#!/bin/sh\n", "redteam_ai_toolkit/web.py": b"code"}
     complete = tmp_path / "complete.whl"
     with zipfile.ZipFile(complete, "w") as wheel:
         for name, data in expected.items():
             wheel.writestr(name, data)
     with zipfile.ZipFile(complete) as wheel:
         verify.check_wheel(wheel, expected, "complete")
-    for missing in ("redteam_ai_toolkit/static/dist/index.html", verify.MANIFEST_IN_WHEEL):
+    for missing in ("redteam_ai_toolkit/static/dist/index.html", "redteam_ai_toolkit/node/provision.sh"):
         partial = tmp_path / "partial.whl"
         with zipfile.ZipFile(partial, "w") as wheel:
             for name, data in expected.items():
@@ -227,6 +228,7 @@ def test_verify_release_requires_index_and_manifest_in_the_wheel(tmp_path):
     (root / "src" / "redteam_ai_toolkit" / "web.py").write_bytes(b"code")
     (root / "packaging" / "node").mkdir(parents=True)
     (root / "packaging" / "node" / "node_manifest.toml").write_bytes(b"format = 1\n")
+    (root / "packaging" / "node" / "provision.sh").write_bytes(b"#!/bin/sh\n")
     with pytest.raises(ValueError, match="not built"):
         verify.expected_files(root)
     (root / "src" / "redteam_ai_toolkit" / "static" / "dist").mkdir(parents=True)
