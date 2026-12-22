@@ -487,6 +487,8 @@ export interface EngagementPayload {
   attack_paths: Array<Record<string, unknown>>;
   coverage: Coverage;
   tool_runs: ToolRun[];
+  /** The setup this console started last; absent from older servers. */
+  node_setup?: NodeSetup | null;
   workflow: WorkflowSnapshot;
   report_preview: string;
 }
@@ -531,6 +533,44 @@ export interface NodeCheckResult {
     hostname: string;
     identity: string;
   };
+}
+
+/** What POST /api/node-host-key answers (web.py): the key to compare and what a setup would do. */
+export interface NodeHostKey {
+  key: string;
+  fingerprint: string;
+  /** The command that prints the same fingerprint on the machine itself. */
+  compare: string;
+  changes: string[];
+  name: string;
+}
+
+/** The body POST /api/node-setup takes: `id` to update a node, else the machine and the host key a person accepted. */
+export type NodeSetupBody =
+  | { id: string; password: string }
+  | { name: string; address: string; port: number; username: string; host_key: string; password: string };
+
+/** A setup running in the console (node_setup.py `SetupJob`). */
+export interface NodeSetup {
+  kind: "add" | "update";
+  name: string;
+  started_at: string;
+  state: "running" | "done" | "failed";
+  step: number;
+  steps: string[];
+  detail: string;
+  error: string;
+  /** Tools the provisioner could not install. */
+  failed: string[];
+  node_id: string;
+  ready: boolean;
+  warnings: string[];
+  next_step: string;
+}
+
+export interface NodeRemoved {
+  node: ExecutionNode;
+  left: Array<{ what: string; clear: string }>;
 }
 
 /** The body POST /api/nodes takes (web.py `NODE_FIELDS` and `id` to edit). */

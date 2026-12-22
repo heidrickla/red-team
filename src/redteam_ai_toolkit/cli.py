@@ -1863,6 +1863,20 @@ def check_node(args: argparse.Namespace) -> None:
         print(f"- {warning}")
 
 
+def guided(function: Callable[[argparse.Namespace], int | None]) -> Callable[[argparse.Namespace], int]:
+    """The commands that ask a person questions answer a refusal in plain words on stderr and exit 1."""
+    @wraps(function)
+    def wrapped(args: argparse.Namespace) -> int:
+        try:
+            return function(args) or 0
+        except KeyboardInterrupt:
+            print("\nStopped. Run the same command again to carry on.", file=sys.stderr)
+        except (ValueError, PermissionError, OSError) as exc:
+            print(f"Stopped: {exc}", file=sys.stderr)
+        return 1
+    return wrapped
+
+
 def _read_password(path: Path | None, user: str, address: str) -> str:
     if path is not None:
         if path.stat().st_size > 4096:
@@ -1881,7 +1895,7 @@ def _ask(given: str, question: str, option: str) -> str:
     return input(question).strip()
 
 
-def _run_setup(workspace: Path, payload: dict[str, Any], password: str) -> int:
+def _run_setup(workspace: Path, payload: dict[str, Any], password_file: Path | None, user: str, address: str) -> int:
     shown: list[tuple[int, str]] = []
 
     def report(step: int, detail: str) -> None:
@@ -1891,7 +1905,14 @@ def _run_setup(workspace: Path, payload: dict[str, Any], password: str) -> int:
             print(f"      {detail}", flush=True)
         shown.append((step, detail))
 
-    result = node_setup.set_up(workspace, payload, password, report)
+    for attempt in range(1, 4):
+        try:
+            result = node_setup.set_up(workspace, payload, _read_password(password_file, user, address), report)
+            break
+        except node_setup.PasswordRefused as exc:
+            if password_file or attempt == 3:
+                raise
+            print(exc)
     node, check = result["node"], result["result"]
     print(f"{node['name']} ({node['id']}) is {'ready' if check['ok'] else 'not ready'}: "
           f"{len(check['available_tools'])} tools match, {len(check['missing_tools'])} do not.")
@@ -1904,15 +1925,17 @@ def _run_setup(workspace: Path, payload: dict[str, Any], password: str) -> int:
     return 0
 
 
-@managed
+@guided
 def setup_node(args: argparse.Namespace) -> int:
-    load_engagement(args.workspace)
+    if not (args.workspace / "engagement.json").is_file():
+        raise ValueError(f"There is no engagement at {args.workspace}. Make one first: "
+                         f"redteam-ai init-engagement {args.workspace} --name <name> --operator <you>")
     address = ip_literal(_ask(args.address, "IP address of the Ubuntu 24.04 machine: ", "--address"))
     user = _ask(args.user, "User on it that may use sudo (the tools run as this user): ", "--user")
     port = args.port or int(_ask("" if sys.stdin.isatty() else "22", "SSH port [22]: ", "--port") or 22)
     if node := node_setup.registered_node(args.workspace, address, port):
         print(f"{address} port {port} is already {node.name} ({node.id}); updating it.")
-        return _run_setup(args.workspace, {"id": node.id}, _read_password(args.password_file, node.username, address))
+        return _run_setup(args.workspace, {"id": node.id}, args.password_file, node.username, address)
     host_key = node_setup.read_host_key(args.workspace, address, port, user)
     if args.fingerprint:
         if args.fingerprint != host_key.fingerprint:
@@ -1927,16 +1950,16 @@ def setup_node(args: argparse.Namespace) -> int:
             print("Nothing was changed.")
             return 1
     payload = {"name": args.name, "address": address, "port": port, "username": user, "host_key": host_key.key}
-    return _run_setup(args.workspace, payload, _read_password(args.password_file, user, address))
+    return _run_setup(args.workspace, payload, args.password_file, user, address)
 
 
-@managed
+@guided
 def update_node(args: argparse.Namespace) -> int:
     node = find_node(load_engagement(args.workspace), args.node_id)
-    return _run_setup(args.workspace, {"id": node.id}, _read_password(args.password_file, node.username, node.address))
+    return _run_setup(args.workspace, {"id": node.id}, args.password_file, node.username, node.address)
 
 
-@managed
+@guided
 def remove_node(args: argparse.Namespace) -> None:
     removed = node_admin.remove_node(args.workspace, args.node_id)
     node = removed["node"]

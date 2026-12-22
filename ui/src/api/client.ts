@@ -8,6 +8,10 @@ import type {
   ExecutionNode,
   NodeBody,
   NodeCheckResult,
+  NodeHostKey,
+  NodeRemoved,
+  NodeSetup,
+  NodeSetupBody,
   AutonomyStatus,
   CaseCandidate,
   CaseVerdict,
@@ -240,6 +244,26 @@ export async function saveNode(body: NodeBody): Promise<ExecutionNode> {
 /** POST /api/node-check: runs one node's health check now. */
 export function checkNode(id: string): Promise<NodeCheckResult> {
   return request<NodeCheckResult>("POST", "/api/node-check", { id });
+}
+
+/** POST /api/node-host-key: the host key a machine shows, for a person to compare; nothing is pinned or changed. */
+export function readHostKey(address: string, port: number, username: string): Promise<NodeHostKey> {
+  return request<NodeHostKey>("POST", "/api/node-host-key", { address, port, username });
+}
+
+/** POST /api/node-setup: sets a machine up as a node, or updates the node named by `id`, in the background. */
+export async function startNodeSetup(body: NodeSetupBody): Promise<NodeSetup> {
+  return (await request<{ job: NodeSetup }>("POST", "/api/node-setup", body)).job;
+}
+
+/** GET /api/node-setup: the setup this console started last, if any. */
+export async function getNodeSetup(): Promise<NodeSetup | null> {
+  return (await request<{ job: NodeSetup | null }>("GET", "/api/node-setup")).job;
+}
+
+/** POST /api/node-remove: forgets a node; the reply lists what stays on its machine. */
+export function removeNode(id: string): Promise<NodeRemoved> {
+  return request<NodeRemoved>("POST", "/api/node-remove", { id });
 }
 
 /**

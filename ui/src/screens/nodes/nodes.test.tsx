@@ -3,7 +3,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { setFallback } from "@/api/client";
-import type { ExecutionNode, HealthEntry } from "@/api/types";
+import type { ExecutionNode, HealthEntry, NodeSetup } from "@/api/types";
 import { payloadWith, renderScreen, stubFetch } from "../settings/testkit";
 import { parseHostKey } from "./form";
 import { NodesScreen } from "./NodesScreen";
@@ -97,6 +97,7 @@ describe("Nodes", () => {
     const calls = stubFetch();
     renderScreen(<NodesScreen />, withNodes());
     fireEvent.click(screen.getByRole("button", { name: "Add node" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enter a prepared node by hand" }));
     fill("Name", "kali-lab-02");
     fill("Address", "kali.lab.example");
     fill("SSH user", "redteam");
@@ -111,6 +112,7 @@ describe("Nodes", () => {
     const calls = stubFetch(() => ({ body: { node: node({ id: "EXN-0002", name: "kali-lab-02" }) } }));
     const view = renderScreen(<NodesScreen />, withNodes());
     fireEvent.click(screen.getByRole("button", { name: "Add node" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enter a prepared node by hand" }));
     fill("Name", "kali-lab-02");
     fill("Address", "203.0.113.30");
     fill("SSH port", "2222");
@@ -173,6 +175,7 @@ describe("Nodes", () => {
     stubFetch(() => ({ status: 400, body: { error: "The SSH key file /x does not exist on the console host." } }));
     renderScreen(<NodesScreen />, withNodes());
     fireEvent.click(screen.getByRole("button", { name: "Add node" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enter a prepared node by hand" }));
     fill("Name", "n");
     fill("Address", "203.0.113.31");
     fill("SSH user", "redteam");
@@ -180,6 +183,97 @@ describe("Nodes", () => {
     fill("Host key", KEY);
     fireEvent.click(within(screen.getByRole("form", { name: "Add node" })).getByRole("button", { name: "Add node" }));
     expect((await screen.findByRole("alert")).textContent).toBe("The SSH key file /x does not exist on the console host.");
+  });
+});
+
+function setup(extra: Partial<NodeSetup> = {}): NodeSetup {
+  return {
+    kind: "add",
+    name: "node-01",
+    started_at: "2026-11-06T10:00:00+00:00",
+    state: "running",
+    step: 2,
+    steps: ["Sign in and check the machine", "Copy the setup files", "Install the tools", "Check the node"],
+    detail: "Installing nmap 7.94 (3 of 21)",
+    error: "",
+    failed: [],
+    node_id: "",
+    ready: false,
+    warnings: [],
+    next_step: "Tools stay off until you turn on Allow tool execution.",
+    ...extra,
+  };
+}
+
+const MACHINE = { key: KEY, fingerprint: "SHA256:abc", compare: "ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub", changes: ["installs Docker"], name: "node-01" };
+
+/** Opens Add node and gets as far as the fingerprint and password. */
+async function reachPassword() {
+  fireEvent.click(screen.getByRole("button", { name: "Add node" }));
+  fill("Address", "203.0.113.30");
+  fill("User", "tester");
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  await screen.findByText("SHA256:abc");
+}
+
+describe("Node setup", () => {
+  it("shows the fingerprint and the changes before it sends a password, then follows the setup", async () => {
+    const calls = stubFetch((call) => ({ body: call.path === "/api/node-host-key" ? MACHINE : { job: setup() } }));
+    renderScreen(<NodesScreen />, withNodes());
+    await reachPassword();
+    expect(calls).toEqual([{ method: "POST", path: "/api/node-host-key", body: { address: "203.0.113.30", port: 22, username: "tester" } }]);
+    expect(screen.getByText("installs Docker")).toBeTruthy();
+    fill("Password of tester", "typed once");
+    fireEvent.click(screen.getByRole("button", { name: "It matches: set up" }));
+    await screen.findByText(/Installing nmap 7\.94/);
+    expect(calls[1]).toEqual({
+      method: "POST",
+      path: "/api/node-setup",
+      body: { name: "node-01", address: "203.0.113.30", port: 22, username: "tester", host_key: KEY, password: "typed once" },
+    });
+    expect((screen.getByLabelText("Password of tester") as HTMLInputElement).value).toBe("");
+  });
+
+  it("keeps the form for another try when the machine refused the password", async () => {
+    const error = "The machine did not accept that password for tester. Check the user and type it again.";
+    stubFetch((call) => ({ body: call.path === "/api/node-host-key" ? MACHINE : { job: setup({ state: "failed", step: 0, error }) } }));
+    renderScreen(<NodesScreen />, withNodes());
+    await reachPassword();
+    fireEvent.click(screen.getByRole("button", { name: "It matches: set up" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(error);
+    expect(screen.getByText("SHA256:abc")).toBeTruthy();
+  });
+
+  it("shows a setup from the payload with what did not install, and closes it", () => {
+    const job = setup({ state: "done", step: 3, node_id: "EXN-0001", failed: ["nuclei: download failed"], warnings: ["nuclei: node manifest entry differs."] });
+    renderScreen(<NodesScreen />, payloadWith((payload) => {
+      payload.engagement.execution_nodes = [node()];
+      payload.node_setup = job;
+    }));
+    expect(screen.getByText("node-01 is not ready")).toBeTruthy();
+    expect(screen.getByText("Not installed: nuclei: download failed")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByText("node-01 is not ready")).toBeNull();
+  });
+
+  it("updates a node with its id and password only", async () => {
+    const calls = stubFetch(() => ({ body: { job: setup({ kind: "update", name: "kali-lab-01", node_id: "EXN-0001" }) } }));
+    renderScreen(<NodesScreen />, withNodes(node({ status: "mismatch" })));
+    fireEvent.click(screen.getByRole("button", { name: "Update kali-lab-01" }));
+    fill("Password of redteam", "typed once");
+    fireEvent.click(screen.getByRole("button", { name: "Update" }));
+    expect(await screen.findByText("Updating kali-lab-01")).toBeTruthy();
+    expect(calls).toEqual([{ method: "POST", path: "/api/node-setup", body: { id: "EXN-0001", password: "typed once" } }]);
+  });
+
+  it("removes a node only after a confirmation and lists what stays on the machine", async () => {
+    const calls = stubFetch(() => ({ body: { node: node(), left: [{ what: "The tools", clear: "sudo rm -rf /opt/redteam" }] } }));
+    renderScreen(<NodesScreen />, withNodes(node()));
+    fireEvent.click(screen.getByRole("button", { name: "Remove kali-lab-01" }));
+    expect(calls).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Remove node" }));
+    expect(await screen.findByText("sudo rm -rf /opt/redteam")).toBeTruthy();
+    expect(calls).toEqual([{ method: "POST", path: "/api/node-remove", body: { id: "EXN-0001" } }]);
   });
 });
 

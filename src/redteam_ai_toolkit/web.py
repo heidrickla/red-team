@@ -1400,6 +1400,7 @@ def engagement_payload(workspace: Path) -> dict[str, Any]:
         "attack_paths": [path.to_json() for path in AttackPathPlanner().plan(engagement)],
         "coverage": dashboard_coverage(engagement),
         "tool_runs": tool_runs,
+        "node_setup": node_setup.setup_status(workspace),
         "workflow": workflow_snapshot(engagement, tool_runs),
         "report_preview": (engagement.guided_workflow.report_markdown
                            if engagement.guided_workflow.checkpoints.get("generated_report") == workflow_signatures(engagement)["report"] else ""),
@@ -1528,8 +1529,7 @@ def create_server(workspace: Path, host: str, port: int, static_dir: Path | None
                 self._send_json({"runs": LiveTools(workspace).list()})
                 return
             if parsed.path == "/api/node-setup":
-                self._send_json({"job": node_setup.setup_status(workspace), "changes": node_setup.CHANGES,
-                                 "default_name": node_setup.default_name(workspace)})
+                self._send_json({"job": node_setup.setup_status(workspace)})
                 return
             if parsed.path == "/api/autonomy":
                 self._send_json({"status": autonomy_status(workspace)})
@@ -1662,8 +1662,10 @@ def create_server(workspace: Path, host: str, port: int, static_dir: Path | None
                     self._send_json({"node": save_node(workspace, payload)})
                     return
                 if parsed.path == "/api/node-host-key":
-                    self._send_json(node_setup.host_key_json(node_setup.read_host_key(
-                        workspace, str(payload.get("address", "")), payload.get("port", 22), str(payload.get("username", "")))))
+                    host_key = node_setup.read_host_key(workspace, str(payload.get("address", "")), payload.get("port", 22),
+                                                        str(payload.get("username", "")))
+                    self._send_json({**asdict(host_key), "compare": node_setup.compare_command(host_key),
+                                     "changes": node_setup.CHANGES, "name": node_setup.default_name(workspace)})
                     return
                 if parsed.path == "/api/node-setup":
                     password = str(payload.pop("password", ""))

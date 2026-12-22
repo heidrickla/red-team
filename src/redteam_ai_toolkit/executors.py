@@ -739,9 +739,10 @@ class SshTarget:
             "-i", self.identity_file,
         ]
 
-    def ssh_argv(self, script: str) -> list[str]:
+    def ssh_argv(self, script: str, first: tuple[str, ...] = ()) -> list[str]:
+        # ssh keeps the first value it is given for an option, so `first` overrides the ones below; only setup uses it.
         # sshd hands the remote command to the login shell as one string, so it is exactly one shell-quoted word list.
-        return [*client("ssh"), *self.options(), "-T", "-p", str(self.port), "--", f"{self.user}@{self.address}",
+        return [*client("ssh"), *first, *self.options(), "-T", "-p", str(self.port), "--", f"{self.user}@{self.address}",
                 shlex.join(["sh", "-c", script])]
 
     def scp_argv(self, sources: list[str], target: str) -> list[str]:

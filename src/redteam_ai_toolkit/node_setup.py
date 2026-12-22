@@ -47,7 +47,6 @@ CHANGES = (
 NEXT_STEP = ("Tools stay off until you turn on Allow tool execution, and Allow network actions for tools that send "
              "traffic, under Settings, Agent autonomy.")
 
-# ssh uses the first value it is given for an option, so these go in front of the pinned connection's own.
 PASSWORD_LOGIN = ("-o", "BatchMode=no", "-o", "PubkeyAuthentication=no", "-o", "NumberOfPasswordPrompts=1",
                   "-o", "PreferredAuthentications=password,keyboard-interactive")
 
@@ -67,6 +66,10 @@ if ! said=$(LC_ALL=C sudo -k -S -p '' true 2>&1); then echo "$said"; exit {NO_SU
 
 class SetupError(ValueError):
     """A setup that stopped, with the one sentence that says what to do."""
+
+
+class PasswordRefused(SetupError):
+    """The machine or its sudo refused the password; nothing was changed and another can be tried."""
 
 
 class KeyNeeded(SetupError):
@@ -132,7 +135,7 @@ def _password(value: str) -> str:
 def _ssh(target: executors.SshTarget, script: str, *, password: str | None = None, stdin: bytes = b"",
          timeout: int = SIGN_IN_TIMEOUT) -> subprocess.CompletedProcess[bytes]:
     """Run a script on the machine, signing in with the console's key, or with the password when one is given."""
-    argv = target.ssh_argv(script)
+    argv = target.ssh_argv(script, () if password is None else PASSWORD_LOGIN)
 
     def run(extra_env: dict[str, str]) -> subprocess.CompletedProcess[bytes]:
         try:
@@ -144,7 +147,6 @@ def _ssh(target: executors.SshTarget, script: str, *, password: str | None = Non
 
     if password is None:
         return run({})
-    argv[1:1] = PASSWORD_LOGIN
     with _askpass(password) as extra_env:
         return run(extra_env)
 
@@ -206,10 +208,6 @@ def compare_command(host_key: HostKey) -> str:
     return f"ssh-keygen -lf /etc/ssh/ssh_host_{name}_key.pub"
 
 
-def host_key_json(host_key: HostKey) -> dict[str, str]:
-    return {**asdict(host_key), "compare": compare_command(host_key)}
-
-
 def _refuse_registered(workspace: Path, address: str, port: int) -> None:
     if node := registered_node(workspace, address, port):
         raise ValueError(f"{address} port {port} is already {node.name} ({node.id}). Update that node instead.")
@@ -223,8 +221,8 @@ def read_host_key(workspace: Path, address: str, port: Any, username: str) -> Ho
     with tempfile.TemporaryDirectory(prefix="redteam-hostkey-") as folder:
         known_hosts = Path(folder) / "known_hosts"
         target = executors.SshTarget(address, port, username, str(Path(folder) / "none"), str(known_hosts), DEFAULT_ROOT)
-        argv = target.ssh_argv("true")
-        argv[1:1] = ("-o", "StrictHostKeyChecking=accept-new", "-o", "HashKnownHosts=no", "-o", "PreferredAuthentications=none")
+        argv = target.ssh_argv("true", ("-o", "StrictHostKeyChecking=accept-new", "-o", "HashKnownHosts=no",
+                                        "-o", "PreferredAuthentications=none"))
         completed = subprocess.run(argv, stdin=subprocess.DEVNULL, capture_output=True, timeout=SIGN_IN_TIMEOUT,
                                    check=False, env=executors.client_env(), shell=False)
         tokens = known_hosts.read_text(encoding="utf-8").split() if known_hosts.is_file() else []
@@ -277,10 +275,10 @@ def _check_machine(target: executors.SshTarget, password: str, *, sign_in: bool,
         if "sudoers" in said or "not allowed" in said:
             raise SetupError(f"{target.user} may not use sudo there. On the machine, an administrator can run: "
                              f"sudo usermod -aG sudo {target.user}")
-        raise SetupError(f"sudo did not accept that password for {target.user}. Type the password again."
-                         if password else f"sudo asks {target.user} for a password. Type it and try again.")
+        raise PasswordRefused(f"sudo did not accept that password for {target.user}. Type it again."
+                              if password else f"sudo asks {target.user} for a password. Type it and try again.")
     if sign_in and _refused(completed):
-        raise SetupError(f"The machine did not accept that password for {target.user}. Check the user and type it again.")
+        raise PasswordRefused(f"The machine did not accept that password for {target.user}. Check the user and type it again.")
     if completed.returncode == 255:
         raise _connection_error(target, completed)
     raise SetupError(f"The machine could not be checked: {said[-300:]}")
@@ -488,8 +486,10 @@ def start_setup(workspace: Path, payload: dict[str, Any], password: str) -> dict
         try:
             result = set_up(workspace, {**payload, "name": name}, password, report)
         except Exception as exc:  # the page has to learn of every ending
+            node = None if node_id else registered_node(workspace, str(payload["address"]), payload.get("port", 22))
             with _jobs_guard:
                 job.state, job.error = "failed", str(exc) or type(exc).__name__
+                job.node_id = node.id if node else node_id
             return
         with _jobs_guard:
             job.state, job.node_id, job.ready = "done", result["node"]["id"], result["result"]["ok"]

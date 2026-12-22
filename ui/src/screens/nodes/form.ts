@@ -36,7 +36,7 @@ export function valuesOf(node?: ExecutionNode): NodeValues {
   };
 }
 
-const USER_RE = /^[a-z_][a-z0-9_-]{0,31}$/;
+export const USER_RE = /^[a-z_][a-z0-9_-]{0,31}$/;
 const ROOT_RE = /^\/[A-Za-z0-9._/-]{1,200}$/;
 
 /** An address is an IP literal: a hostname is never resolved, so none is accepted. */

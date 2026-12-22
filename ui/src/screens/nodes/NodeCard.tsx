@@ -1,4 +1,4 @@
-import { Pencil, RefreshCw } from "lucide-react";
+import { Download, Pencil, RefreshCw, Trash2 } from "lucide-react";
 
 import type { ExecutionNode, NodeStatus } from "@/api/types";
 import { Button } from "@/libs/origin/ui/button";
@@ -35,11 +35,15 @@ export function NodeCard({
   checking,
   onCheck,
   onEdit,
+  onUpdate,
+  onRemove,
 }: {
   node: ExecutionNode;
   checking: boolean;
   onCheck: () => void;
   onEdit: () => void;
+  onUpdate: () => void;
+  onRemove: () => void;
 }) {
   const history = node.health_history;
   const matched = Object.keys(node.available_tools ?? {}).length;
@@ -59,7 +63,7 @@ export function NodeCard({
               {node.id} · {node.username}@{node.address}:{node.port} · {node.os_label}
             </p>
           </div>
-          <div className="flex shrink-0 gap-2">
+          <div className="flex shrink-0 flex-wrap justify-end gap-2">
             <Button type="button" size="sm" variant="secondary" disabled={checking} onClick={onCheck} aria-label={`Check ${node.name} now`}>
               <RefreshCw className={cn("size-3.5", checking && "animate-spin")} aria-hidden="true" />
               {checking ? "Checking" : "Check now"}
@@ -67,6 +71,14 @@ export function NodeCard({
             <Button type="button" size="sm" variant="outline" onClick={onEdit} aria-label={`Edit ${node.name}`}>
               <Pencil className="size-3.5" aria-hidden="true" />
               Edit
+            </Button>
+            <Button type="button" size="sm" variant={node.status === "mismatch" ? "default" : "outline"} onClick={onUpdate} aria-label={`Update ${node.name}`}>
+              <Download className="size-3.5" aria-hidden="true" />
+              Update
+            </Button>
+            <Button type="button" size="sm" variant="outline" onClick={onRemove} aria-label={`Remove ${node.name}`}>
+              <Trash2 className="size-3.5" aria-hidden="true" />
+              Remove
             </Button>
           </div>
         </header>
@@ -93,7 +105,7 @@ export function NodeCard({
           </div>
         </dl>
         {missing ? (
-          <p className="text-[12px] text-subtle">Missing: {node.missing_tools.join(", ")}</p>
+          <p className="text-[12px] text-subtle">Missing: {node.missing_tools.join(", ")}. Update installs the versions this console expects.</p>
         ) : null}
       </article>
     </Card>
