@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+Node setup.
+
+- Add node on the Nodes page, and `redteam-ai setup`, turn a clean Ubuntu 24.04 machine into a ready execution node: they show its host key fingerprint, use its password once without keeping it, make an SSH key, run the provisioner, register the node and check it. Update and `update-node` bring a node to the tool versions this console expects. Remove and `remove-node` forget a node and list what stays on the machine with the command that clears each. A node entered by hand is still possible.
+- The wheel holds the provisioner and its pins as well as the node manifest.
+- The node manifest lists Ghidra and the Java 25 JDK, which the provisioner installs. Without them `check-node` reported a mismatch on every node provisioned since Ghidra was added. A node without them needs Update.
+- A node ID is never given out twice in an engagement, so a removed node's runs keep their own.
+
 Capabilities ported from artex, each bound by the engagement's authorization.
 
 - Traffic store: a SQLite file under `<workspace>/traffic` holds every recorded HTTP exchange, with substring search over request and response bodies (FTS5 trigram index). `traffic-search` and `traffic-get`, and the Traffic screen.
@@ -25,7 +32,7 @@ Security fixes.
 
 - Webhook notifications and the Ollama chat and health calls no longer follow a redirect. A followed one sent the webhook's bearer token to the new host and skipped the private-host check. These calls and the hosted provider now share one function, `outbound.open_url`, which opens only http and https URLs and refuses redirects.
 - The Repeater and webhook notifications connect to the address their guard checked. They looked the name up a second time to connect, so a host that changed its DNS answer in between could move the request onto loopback or the metadata service. The Host header, SNI and certificate check still use the hostname. A webhook without `--allow-local` now connects directly and ignores the `http_proxy` and `https_proxy` variables, since a proxy would look the name up again.
-- sslyze 7.0.1 (cryptography 51.0.1), filelock 4.7.0 in the prowler lock, pytest 9.2.0 and parse5 8.1.1 replace versions with published advisories. A node provisioned before this change shows drift for prowler and sslyze until `packaging/node/provision.sh` runs again.
+- sslyze 7.0.1 (cryptography 51.0.1), filelock 4.7.0 in the prowler lock, pytest 9.2.0 and parse5 8.1.1 replace versions with published advisories. A node provisioned before this change shows drift for prowler and sslyze until Update runs on it.
 
 ## 0.8.0
 

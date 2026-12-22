@@ -58,7 +58,7 @@ What the engagement may touch. It holds the objective, the authorized targets as
 
 ![Nodes](screenshots/nodes.png)
 
-The execution nodes registered for this engagement. Each card shows the node's address, user and operating system, its state, and the last 30 health checks as a strip, with the checks passed and the tools that matched the manifest. Check now runs the health check, Edit changes the node's connection, and Add node registers another with its pinned host key.
+The execution nodes registered for this engagement. Each card shows the node's address, user and operating system, its state, and the last 30 health checks as a strip, with the checks passed and the tools that matched the manifest. Check now runs the health check, Edit changes the node's connection, Update installs the tool versions this console expects, and Remove forgets the node and lists what stays on the machine. Add node sets up another: it shows the machine's fingerprint and what will change, takes the password once, and then shows each step until the node is ready.
 
 ## Audit log
 

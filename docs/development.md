@@ -9,7 +9,7 @@ How to build, test and change the Red Team AI Toolkit. Issues and pull requests 
 | `src/redteam_ai_toolkit/` | the Python package: CLI, scope, managed runs, executors, adapters, sweeps, the console server |
 | `src/redteam_ai_toolkit/static/dist/` | the built console, committed so the package needs no Node at install |
 | `ui/` | the console's sources (React, Vite, Tailwind CSS); `ui/README.md` covers the build and the vendored components |
-| `packaging/node/` | the execution-node provisioner, its tool pin files and the node manifest |
+| `packaging/node/` | the execution-node provisioner, its tool pin files and the node manifest, shipped in the wheel as `redteam_ai_toolkit/node/` |
 | `packaging/windows/`, `packaging/usb/` | the Windows and USB installer bundles |
 | `contrib/` | an example sweep definition and the systemd units that run a sweep monthly |
 | `scripts/` | release build and verification, and `verify_console.py` for checking the running console |

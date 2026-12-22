@@ -344,7 +344,7 @@ def _install(target: executors.SshTarget, folder: str, password: str, log: Path,
         with suppress(BrokenPipeError):
             process.stdin.write(password.encode("utf-8") + b"\n")
             process.stdin.close()
-        with log.open("w", encoding="utf-8") as saved:
+        with log.open("w", encoding="utf-8", buffering=1) as saved:
             for raw in process.stdout:
                 line = raw.decode("utf-8", "replace").rstrip()
                 saved.write(line + "\n")

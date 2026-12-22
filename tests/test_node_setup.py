@@ -4,7 +4,6 @@ from __future__ import annotations
 import json
 import os
 import re
-import shutil
 import stat
 import subprocess
 import sys
@@ -12,6 +11,7 @@ from pathlib import Path
 
 import pytest
 from ssh_fakes import HOST_KEY, manifest_fixture, ssh_node
+from test_console_session import call, console
 
 from redteam_ai_toolkit import execution_nodes, executors, node_admin, node_setup
 from redteam_ai_toolkit.cli import main
@@ -269,9 +269,9 @@ def test_setup_needs_the_admin_and_an_active_engagement(lab):
     engagement = load_engagement(workspace)
     engagement.agent_controls.frozen = True
     save_engagement(workspace, engagement)
-    for call in (lambda: set_up(workspace), lambda: node_setup.read_host_key(workspace, ADDRESS, 22, "tester")):
+    for change in (lambda: set_up(workspace), lambda: node_setup.read_host_key(workspace, ADDRESS, 22, "tester")):
         with pytest.raises(PermissionError, match="frozen"):
-            call()
+            change()
     engagement = load_engagement(workspace)
     engagement.agent_controls.frozen, engagement.admin_authority.admin_name = False, "someone"
     save_engagement(workspace, engagement)
@@ -333,7 +333,6 @@ def test_the_command_line_setup_needs_a_matching_fingerprint_and_reads_the_passw
     assert main(["update-node", str(workspace), "EXN-0001", "--password-file", str(secret)]) == 0
 
 
-@pytest.mark.skipif(shutil.which("sh") is None, reason="needs sh")
 def test_a_background_setup_reports_its_end_and_never_the_password(lab):
     workspace, _ = lab
     node_setup.start_setup(workspace, payload(), PASSWORD)
@@ -342,3 +341,45 @@ def test_a_background_setup_reports_its_end_and_never_the_password(lab):
     status = node_setup.setup_status(workspace)
     assert status["state"] == "done" and status["ready"] and status["node_id"] == "EXN-0001"
     assert PASSWORD not in json.dumps(status)
+
+
+def test_the_console_sets_a_node_up_updates_it_and_removes_it(lab):
+    workspace, _ = lab
+    with console(workspace) as server:
+        def post(path: str, body: dict, token: str = "") -> tuple[int, dict]:
+            status, _headers, text = call(server, "POST", path, body, {"X-RedTeam-Token": token or server.session_token})
+            assert PASSWORD not in text and json.dumps(PASSWORD)[1:-1] not in text
+            return status, json.loads(text)
+
+        def ended() -> dict:
+            for thread in [item for item in node_setup.threading.enumerate() if item.name == "node-setup"]:
+                thread.join(timeout=60)
+            text = call(server, "GET", "/api/node-setup", headers={"X-RedTeam-Token": server.session_token})[2]
+            return json.loads(text)["job"]
+
+        where = {"address": ADDRESS, "port": 22, "username": "tester"}
+        assert post("/api/node-setup", payload(password=PASSWORD), token="wrong")[0] == 401
+        status, shown = post("/api/node-host-key", where)
+        assert status == 200 and shown["key"] == HOST_KEY and shown["name"] == "node-01"
+        assert post("/api/node-setup", payload(password=PASSWORD))[0] == 200
+        assert ended()["state"] == "done"
+        assert post("/api/node-setup", {"id": "EXN-0001", "password": PASSWORD})[0] == 200
+        assert (ended()["kind"], ended()["ready"]) == ("update", True)
+        status, removed = post("/api/node-remove", {"id": "EXN-0001"})
+        assert status == 200 and removed["left"][0]["clear"] == "sudo rm -rf /opt/redteam"
+
+
+def test_the_console_takes_no_password_from_another_host(lab, monkeypatch):
+    workspace, machine = lab
+    with console(workspace) as server:
+        handler = server.RequestHandlerClass
+        setup = handler.setup
+
+        def from_elsewhere(self) -> None:
+            self.client_address = ("192.0.2.77", 50000)
+            setup(self)
+        monkeypatch.setattr(handler, "setup", from_elsewhere)
+        status, _headers, text = call(server, "POST", "/api/node-setup", payload(password=PASSWORD),
+                                      {"X-RedTeam-Token": server.session_token})
+    assert status == 400 and "not taken over the network" in text and PASSWORD not in text
+    assert node_setup.setup_status(workspace) is None and not (machine.folder / "calls.jsonl").exists()

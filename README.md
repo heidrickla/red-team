@@ -10,32 +10,42 @@ The sample inventory review shows a completed checksum record, linked evidence, 
 
 ## Install
 
+On Ubuntu 24.04 or Debian 12 and newer:
+
 ```bash
-pip install git+https://github.com/heidrickla/red-team
+sudo apt-get install pipx
+pipx install https://github.com/heidrickla/red-team/archive/refs/heads/main.zip
+pipx ensurepath
 ```
 
-This installs the `redteam-ai` command and the console. The package uses only the Python standard library at runtime, and the built console ships inside it.
+Open a new terminal afterwards, so that it finds `redteam-ai`. On Windows, install [Python](https://www.python.org/downloads/windows/) 3.11 or newer and run in PowerShell:
 
-## Requirements
+```powershell
+py -m pip install https://github.com/heidrickla/red-team/archive/refs/heads/main.zip
+```
 
-| | |
-| --- | --- |
-| Console | Python 3.11 or newer on Linux or Windows, and a browser |
-| Execution node | optional: Ubuntu 24.04 amd64 reachable over SSH, provisioned with `packaging/node/provision.sh` |
-| Development | Python 3.12 and Node 22 for the checks and the console build |
+The package uses only the Python standard library at runtime, and the built console ships inside it. Installing again with `pipx install --force` or `py -m pip install --force-reinstall` updates it; engagements are kept in your own folders.
 
 ## Open the console
-
-Create an empty example workspace and start the local console.
 
 ```bash
 redteam-ai init-engagement engagements/example --name Example --operator analyst
 redteam-ai serve-ui engagements/example
 ```
 
-Open the URL printed by `serve-ui`. Tasks summarizes the engagement. Scope shows its objective and authorized targets. Under Oversight, Goals, Planner, and Worker show the recorded activity. The new workspace starts empty. Browse the [sample screenshots](docs/CONSOLE.md) to see those pages with data.
+On Windows, write `py -m redteam_ai_toolkit.cli` in place of `redteam-ai`. Open the URL that `serve-ui` prints. The new workspace starts empty: write your authorization and targets on the Scope page first. If port 8765 is in use, append `--port 8766`. Ctrl+C stops the console.
 
-If port 8765 is already in use, append `--port 8766` to the `serve-ui` command and open the new URL. Ctrl+C stops the console.
+## Add a node
+
+The console runs a few built-in checks itself. The scanners run on an execution node: an Ubuntu 24.04 machine (amd64, 25 GB free) that you own, that runs an SSH server and has a user who may use sudo.
+
+1. On the Nodes page, press Add node and give the machine's IP address, user and SSH port.
+2. Compare the fingerprint it shows with the one the machine itself prints.
+3. Type that user's password. It is used once and not kept.
+
+The console makes its own SSH key, installs the pinned tools and checks the node, which takes about half an hour. `redteam-ai setup engagements/example` does the same in a terminal. Tools stay off until you turn on Allow tool execution under Settings, Agent autonomy.
+
+Update on the node's card installs the versions a newer console expects. Remove forgets the node and lists what stays on the machine, with the command that clears each. The [usage guide](docs/USAGE.md#execution-node) covers machines without password sign-in and setting up a node by hand.
 
 ## Features
 
@@ -58,7 +68,7 @@ If port 8765 is already in use, append `--port 8766` to the `serve-ui` command a
 - Finding retests: replay a finding's proof request through the Repeater and record reproduced, fixed or inconclusive, with a control request so one miss never proves a fix
 - The console includes Tasks, Runs, Approvals, Evidence, Findings, Traffic, OAST, Report, Scope, Nodes, Audit log, Library, and Settings. Oversight adds read-only Goals, Planner, and Worker views for objective status, review decisions, and run history. The console uses a per-launch token and opens in the dark theme.
 - AI assistance supports planning and review through local Ollama or an OpenAI-compatible provider. The hosted provider reads its key from an environment variable. Chat commands use the same runtime as the CLI.
-- Windows and USB installer bundles built and verified from the tree.
+- `scripts/build_release.py` builds a Windows installer bundle and an offline USB bundle from the tree.
 
 ## Documentation
 

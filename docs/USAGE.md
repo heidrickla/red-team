@@ -17,17 +17,10 @@ python -m redteam_ai_toolkit.cli serve-ui .\engagements\example
 
 In the console, turn on Allow tool execution, and Allow network actions for tools that send traffic, under Settings, Agent autonomy.
 
-Provision a node, then register and check it. Copy the manifest the provisioner wrote into `packaging/node/node_manifest.toml` when the pins change.
-
-```bash
-scp -r packaging/node redteam@192.0.2.20:~/node
-ssh redteam@192.0.2.20 'cd ~/node && bash provision.sh'
-```
+Set up an execution node, here or with Add node on the Nodes page. [Execution node](#execution-node) explains each step.
 
 ```powershell
-ssh-keyscan -t ed25519 -p 22 192.0.2.20 > .\node-hostkey.txt
-python -m redteam_ai_toolkit.cli add-node .\engagements\example --name node-01 --address 192.0.2.20 --user redteam --identity-file .\keys\redteam_ed25519 --host-key-file .\node-hostkey.txt
-python -m redteam_ai_toolkit.cli check-node .\engagements\example EXN-0001
+python -m redteam_ai_toolkit.cli setup .\engagements\example
 python -m redteam_ai_toolkit.cli list-nodes .\engagements\example
 ```
 
@@ -159,19 +152,60 @@ An import never expands the authorized scope and changes nothing when it fails. 
 
 An execution node is an Ubuntu 24.04 amd64 machine that the console drives over SSH. The console registers it by IP literal (hostnames are never resolved), a port, a user and a key file on the console host, and pins its host key under the engagement at `execution-nodes/<node-id>/known_hosts`.
 
-`packaging/node/provision.sh` provisions the node. Copy `packaging/node` to the node and run `bash provision.sh` as an unprivileged sudo-capable user. It checks the OS and architecture, validates every pin file before changing the host, installs docker, Python and the base packages, creates `/opt/redteam`, and runs `packaging/node/node_tools.py` to install each tool from its pin file in `packaging/node/tools/*.toml`. It is safe to run again and writes `/opt/redteam/node_manifest.toml` on the node.
+### Set up, update and remove
+
+Add node on the Nodes page and `redteam-ai setup <workspace>` do the same work. Both need the admin and an engagement that is not frozen or stopped.
+
+1. You give the IP address, a user who may use sudo (not root) and the SSH port.
+2. The console reads the machine's host key and shows its fingerprint, the command that prints it on the machine itself, and what setup will change. Nothing changes before your yes.
+3. You type the user's password. It signs in and answers sudo, then it is gone: it is never stored, logged, or put on a command line or in the environment. The page takes it only from a browser on the console's own host.
+4. The console makes an SSH key for this node under `execution-nodes/keys/`, adds its public half to the user's `authorized_keys`, checks the machine (Ubuntu 24.04 amd64, 25 GB free, sudo), copies the provisioner to a temporary folder, runs it and checks the node.
+
+When a check fails, setup takes its key back and registers nothing. When the installation itself stops, the node stays registered as not checked; Update carries on from there. The provisioner's output is in `execution-nodes/<node-id>/setup.log`.
+
+For a machine that takes no passwords over SSH, setup prints one line with the console's public key. Add it to the user's `~/.ssh/authorized_keys` on the machine and start the setup again.
+
+Without a terminal, give every answer as an option. The password comes from a file, or from none when sudo asks for none:
+
+```bash
+redteam-ai setup engagements/example --address 192.0.2.20 --user redteam --port 22 --fingerprint SHA256:... --password-file /run/secrets/node
+```
+
+`redteam-ai update-node <workspace> <node-id>`, or Update on the node's card, installs the tool versions this console expects and checks the node again. Tools that already match are kept, and nothing runs on the node until it is ready. Running `setup` again on the same address and port does the same.
+
+`redteam-ai remove-node <workspace> <node-id>`, or Remove on the card, forgets the node and deletes the key the console made for it. It does not contact the machine: it lists what stays there, with the command that clears each. Runs and evidence are kept.
+
+Setup never touches the authorization, the scope, the approvals or the Agent autonomy settings.
+
+### Set up by hand
+
+Run the provisioner on the node, then register and check it. `Enter a prepared node by hand` under Add node takes the same details as `add-node`.
+
+```bash
+scp -r packaging/node redteam@192.0.2.20:~/node
+ssh -t redteam@192.0.2.20 'cd ~/node && bash provision.sh'
+ssh-keyscan -t ed25519 -p 22 192.0.2.20 > node-hostkey.txt
+redteam-ai add-node engagements/example --name node-01 --address 192.0.2.20 --user redteam --identity-file ~/.ssh/id_ed25519 --host-key-file node-hostkey.txt
+redteam-ai check-node engagements/example EXN-0001
+```
+
+Compare the scanned host key with the machine's own before you register it.
+
+### What the provisioner installs
+
+`packaging/node/provision.sh` runs as an unprivileged sudo-capable user. It checks the OS and architecture, validates every pin file before changing the host, installs docker, Python and the base packages, creates `/opt/redteam`, and runs `packaging/node/node_tools.py` to install each tool from its pin file in `packaging/node/tools/*.toml`. It is safe to run again and writes `/opt/redteam/node_manifest.toml` on the node.
 
 | Install kind | Tools | What it trusts |
 | --- | --- | --- |
-| `github-release` | ffuf, gitleaks, grype, httpx, kube-bench, naabu, nuclei, subfinder, syft, testssl, trivy | The download's pinned SHA-256 |
+| `github-release` | ffuf, ghidra, gitleaks, grype, httpx, kube-bench, naabu, nuclei, subfinder, syft, testssl, trivy | The download's pinned SHA-256 |
 | `script` | aws-cli | The pinned SHA-256 of the AWS CLI v2 bundle, then its own install script |
-| `apt` | nmap, findutils | The Ubuntu archive's signatures |
+| `apt` | nmap, findutils, openjdk-25-jdk-headless | The Ubuntu archive's signatures |
 | `pip` | bloodhound, prowler, scoutsuite, sslyze | Hash locks: each tool installs into a fresh virtual environment from `<tool>.lock.txt` with `--require-hashes`; prowler and scoutsuite first install their build tools from `<tool>.build.lock.txt` |
 | `docker` | owasp-zap | The pinned image digest |
 
 Nothing is downloaded without a pinned SHA-256, and tool data downloads carry one too.
 
-The console holds its own copy of the manifest at `packaging/node/node_manifest.toml`, shipped in the wheel as `redteam_ai_toolkit/node/node_manifest.toml`. `check-node` reads the node in one SSH call and compares it with that copy: the manifest root, header and data entries, each tool's manifest entry, the SHA-256 of each installed program and its link, its version output against the pinned signature, each image at its pinned digest, and a writable run directory. A node is ready only when everything matches; a tool that does not match is listed as missing, and readiness is shown per tool and per host.
+The console holds its own copy of the manifest at `packaging/node/node_manifest.toml`, shipped in the wheel with the provisioner and its pins under `redteam_ai_toolkit/node/`. When a pin changes, provision a clean node and copy the `/opt/redteam/node_manifest.toml` it wrote over that file. `check-node` reads the node in one SSH call and compares it with that copy: the manifest root, header and data entries, each tool's manifest entry, the SHA-256 of each installed program and its link, its version output against the pinned signature, each image at its pinned digest, and a writable run directory. A node is ready only when everything matches; a tool that does not match is listed as missing, and readiness is shown per tool and per host.
 
 ## Recurring sweeps
 
@@ -222,7 +256,7 @@ with the repository copied to `/opt/redteam/console`. The sweep runs on the node
 | Traffic | `/traffic` | Recorded HTTP exchanges with search, the Repeater and the identity diff |
 | OAST | `/oast` | Mint callback tokens and watch their callbacks |
 | Scope | `/scope` | Typed scope entries, working target, block list, agent allowlist and rules of engagement |
-| Nodes | `/nodes` | Register nodes with their host keys, check them, and see each node's health history |
+| Nodes | `/nodes` | Add, update, check and remove execution nodes, and see each node's health history |
 | Audit log | `/audit` | Every audited action, searchable and filterable |
 | Library | `/library` | The tool catalog with each tool's summary, prerequisites, safety notes and evidence outputs |
 | Settings | `/settings` | Agent autonomy, admin authority, AI provider, environment profile, log server and notification channels |
@@ -240,7 +274,7 @@ The package installs the CLI as `redteam-ai`; `python -m redteam_ai_toolkit.cli`
 | Engagement and rules | `init-engagement`, `show-engagement`, `add-asset`, `add-technique`, `forbid-action`, `set-notes`, `set-environment`, `set-admin`, `set-lab-safety`, `show-policy` |
 | Agent lists | `allow-agent-item`, `block-agent-item`, `remove-allowed-agent-item`, `remove-blocked-agent-item` |
 | AI providers | `add-ollama`, `list-ollama`, `use-ollama`, `check-ollama`, `set-hosted-provider`, `set-ai-provider` |
-| Execution nodes | `add-node`, `list-nodes`, `check-node` |
+| Execution nodes | `setup`, `update-node`, `remove-node`, `add-node`, `list-nodes`, `check-node` |
 | Managed runs | `prepare`, `start`, `approve`, `deny`, `stop`, `list-runs`, `show-run`, `plan-execution`, `list-approvals`, `sweep` |
 | Evidence and findings | `add-evidence`, `add-artifact`, `draft-finding`, `set-finding-status`, `generate-report` |
 | Assistance | `review-command`, `recommend-next-steps`, `plan-tool`, `profile-target`, `explore`, `add-observation` |
@@ -312,7 +346,9 @@ python .\scripts\build_release.py
 python .\scripts\verify_release.py
 ```
 
-`build_release.py` builds the wheel (with the built interface and the node manifest) and writes `release\redteam-ai-toolkit-0.8.0-windows-installer.zip` and `release\redteam-ai-toolkit-0.8.0-usb-installer.zip`. `verify_release.py` checks that the wheel in each bundle holds the current Python sources, the built interface and the node manifest byte for byte. Both bundles install the included wheel into a per-user virtual environment under `%LOCALAPPDATA%\RedTeamAIToolkit`; the Windows installer also upgrades pip, and the USB bundle installs without the network and carries a console launcher. Both need Python 3.11 or newer on the target Windows machine, and neither needs Node.
+`build_release.py` builds the wheel (with the built interface, the node provisioner and the node manifest) and writes `release\redteam-ai-toolkit-0.8.0-windows-installer.zip` and `release\redteam-ai-toolkit-0.8.0-usb-installer.zip`. `verify_release.py` checks that the wheel in each bundle holds the current Python sources, the built interface and the node files byte for byte. Both bundles install the included wheel into a per-user virtual environment under `%LOCALAPPDATA%\RedTeamAIToolkit`; the Windows installer also upgrades pip, and the USB bundle installs without the network and carries a console launcher. Both need Python 3.11 or newer on the target Windows machine, and neither needs Node.
+
+Pushing a tag `v<version>` to GitHub runs `.github/workflows/release.yml`: it checks that the tag matches the package's version, builds and verifies both bundles, and attaches them with the wheel and a `SHA256SUMS` file to a draft release for a person to publish.
 
 ## Design principles
 
