@@ -316,6 +316,7 @@ def test_removing_a_node_deletes_only_the_key_the_console_made_and_says_what_sta
     said = capsys.readouterr().out
     assert files(workspace / "execution-nodes") == [] and load_engagement(workspace).execution_nodes == []
     assert "sudo rm -rf /opt/redteam" in said and "ghcr.io/zaproxy/zaproxy:2.17.0" in said
+    assert "every container and volume" in said, "purging docker.io deletes what Docker holds for anyone"
     clear = next(line.strip() for line in said.splitlines() if "authorized_keys" in line and "sed" in line)
     subprocess.run(["sh", "-c", clear], env={**os.environ, "HOME": str(machine.folder)}, check=True)
     assert machine.keys() == ""

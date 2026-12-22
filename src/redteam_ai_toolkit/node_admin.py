@@ -223,7 +223,7 @@ def left_on_machine(workspace: Path, node: ExecutionNode) -> list[dict[str, str]
         {"what": "The vulnerability databases of trivy and grype, several gigabytes", "clear": "rm -rf ~/.cache/trivy ~/.cache/grype"},
         {"what": "The downloaded container images", "clear": f"sudo docker image rm {images}"},
         {"what": f"{node.username}'s membership of the docker group", "clear": f"sudo gpasswd -d {node.username} docker"},
-        {"what": "Ubuntu packages you may use for other things",
+        {"what": "Docker with every container and volume on that machine, nmap and Java; skip this if you use them for other things",
          "clear": "sudo apt-get purge docker.io nmap openjdk-25-jdk-headless && sudo apt-get autoremove --purge"},
     ]
     return left
