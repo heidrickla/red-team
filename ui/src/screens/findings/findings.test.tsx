@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { fixtures } from "@/api/fixtures";
 import { reviewScenario } from "@/api/review-scenario";
+import type { FindingCase } from "@/api/types";
+import { CasePanel } from "@/screens/findings/CasePanel";
 import { FindingsScreen } from "@/screens/findings/FindingsScreen";
 import { renderScreen } from "@/screens/report/harness";
 import { readingScenario } from "@/screens/report/reading-fixture";
@@ -61,6 +63,67 @@ const titles: Record<string, string> = {
 };
 
 describe("Finding cases", () => {
+  it("keeps severity provisional and requires evidence for a supported review", async () => {
+    const payload = reviewScenario(fixtures.engagement);
+    payload.engagement.finding_cases = [{
+      id: "CASE-0001", title: "Shared configuration", reason: "Same application setting",
+      member_ids: ["FND-0001", "FND-0002"], severity: "High", severity_reason: "", report: "",
+      version: 1, report_version: 0, created_at: "", needs_report: true,
+    }];
+    payload.case_evidence = {
+      "CASE-0001": { context: "current-evidence", current: false, evidence: [{ id: "EVD-0001", title: "Config snapshot" }] },
+    };
+    const calls: unknown[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.method === "POST") calls.push(JSON.parse(String(init.body)));
+      return new Response(JSON.stringify({ candidates: [], engagement: payload.engagement }), {
+        status: 200, headers: { "content-type": "application/json" },
+      });
+    }));
+    renderScreen(<FindingsScreen />, payload);
+    expect(screen.getByText("High · Provisional")).toBeTruthy();
+    const form = within(screen.getByRole("form", { name: "Evidence review" }));
+    fireEvent.change(form.getByLabelText("Evidence outcome"), { target: { value: "supported" } });
+    fireEvent.change(form.getByLabelText("What the evidence establishes"), { target: { value: "Configuration confirms the setting." } });
+    const save = form.getByRole<HTMLButtonElement>("button", { name: "Save evidence review" });
+    expect(save.disabled).toBe(true);
+    fireEvent.click(form.getByRole("checkbox", { name: "EVD-0001 Config snapshot" }));
+    fireEvent.click(save);
+    await waitFor(() => expect(calls).toEqual([{
+      action: "evidence-review", case_id: "CASE-0001", version: 1, context: "current-evidence",
+      outcome: "supported", summary: "Configuration confirms the setting.", evidence_ids: ["EVD-0001"],
+    }]));
+  });
+
+  it("keeps an unsaved report draft when an evidence review is saved, and drops it when the report changes", () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ candidates: [] }), { status: 200, headers: { "content-type": "application/json" } })));
+    const finding = reviewScenario(fixtures.engagement).engagement.findings[0];
+    const held = {
+      id: "CASE-0001", title: "Shared configuration", reason: "Same application setting", member_ids: [finding.id, "FND-0002"],
+      severity: "High", severity_reason: "", report: "", version: 1, report_version: 0, created_at: "", needs_report: true,
+    };
+    const panel = (own: FindingCase, context: string, current: boolean) => (
+      <CasePanel finding={finding} cases={[own]} caseEvidence={{ "CASE-0001": { context, current, evidence: [] } }} onChanged={() => undefined} />
+    );
+    const report = () => screen.getByLabelText<HTMLTextAreaElement>("Unified report", { selector: "textarea" }).value;
+    const { rerender } = render(panel(held, "first", false));
+    fireEvent.change(screen.getByLabelText("Unified report", { selector: "textarea" }), { target: { value: "Draft text" } });
+
+    const reviewed: FindingCase = {
+      ...held, version: 2,
+      evidence_review: { outcome: "supported", summary: "Shown by the probe.", evidence_ids: [], reviewer: "analyst", reviewed_at: "2026-12-07T00:00:00Z" },
+    };
+    rerender(panel(reviewed, "first", true));
+    expect(screen.getByText("High · Evidence reviewed")).toBeTruthy();
+    expect(screen.getByLabelText<HTMLTextAreaElement>("What the evidence establishes").value).toBe("Shown by the probe.");
+    expect(report()).toBe("Draft text");
+
+    rerender(panel({ ...reviewed, version: 3, report_version: 3, report: "Saved elsewhere" }, "second", false));
+    expect(report()).toBe("Saved elsewhere");
+    expect(screen.getByText("High · Provisional")).toBeTruthy();
+    expect(screen.getByText(/changed. Review it again/)).toBeTruthy();
+  });
+
   it("lists candidates and merges the ones picked with a reason", async () => {
     const calls: Array<{ method: string; path: string; body: unknown }> = [];
     vi.stubGlobal(

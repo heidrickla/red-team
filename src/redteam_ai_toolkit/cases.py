@@ -16,8 +16,10 @@ the admin, and saves it.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import re
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from typing import Any
 
 from redteam_ai_toolkit.audit import AuditEvent
@@ -26,7 +28,28 @@ from redteam_ai_toolkit.models import Engagement, Finding
 MAX_MEMBERS = 50
 MAX_REPORT = 60000
 _SEVERITY_ORDER = ["Info", "Low", "Medium", "High", "Critical"]
+_REVIEW_OUTCOMES = {"supported", "inconclusive", "contradicted"}
+# Remediation and retests move these after a review; they do not change what the finding claims.
+_REMEDIATION_FIELDS = {"status", "retest_notes", "poc_exchange_id", "control_exchange_id", "poc_marker"}
 _HOST = re.compile(r"(?:https?://)?((?:\d{1,3}\.){3}\d{1,3}|(?:[a-z0-9-]+\.)+[a-z]{2,})(?::\d+)?", re.IGNORECASE)
+
+
+@dataclass
+class CaseEvidenceReview:
+    outcome: str
+    summary: str
+    evidence_ids: list[str]
+    reviewer: str
+    reviewed_at: str
+    context: str
+
+    @classmethod
+    def from_json(cls, raw: dict[str, Any]) -> "CaseEvidenceReview":
+        return cls(
+            outcome=str(raw.get("outcome", "")), summary=str(raw.get("summary", "")),
+            evidence_ids=list(raw.get("evidence_ids", [])), reviewer=str(raw.get("reviewer", "")),
+            reviewed_at=str(raw.get("reviewed_at", "")), context=str(raw.get("context", "")),
+        )
 
 
 @dataclass
@@ -41,6 +64,7 @@ class FindingCase:
     version: int = 1
     report_version: int = 0
     created_at: str = ""
+    evidence_review: CaseEvidenceReview | None = None
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -48,16 +72,19 @@ class FindingCase:
             "severity": self.severity, "severity_reason": self.severity_reason, "report": self.report,
             "version": self.version, "report_version": self.report_version, "created_at": self.created_at,
             "needs_report": self.report_version == 0,
+            "evidence_review": asdict(self.evidence_review) if self.evidence_review else None,
         }
 
     @classmethod
     def from_json(cls, raw: dict[str, Any]) -> "FindingCase":
+        review = raw.get("evidence_review")
         return cls(
             id=str(raw["id"]), title=str(raw.get("title", "")), reason=str(raw.get("reason", "")),
             member_ids=[str(item) for item in raw.get("member_ids", [])], severity=str(raw.get("severity", "")),
             severity_reason=str(raw.get("severity_reason", "")), report=str(raw.get("report", "")),
             version=int(raw.get("version", 1)), report_version=int(raw.get("report_version", 0)),
             created_at=str(raw.get("created_at", "")),
+            evidence_review=CaseEvidenceReview.from_json(review) if isinstance(review, dict) else None,
         )
 
 
@@ -253,6 +280,51 @@ def update_report(engagement: Engagement, case_id: str, *, report: str, severity
     return case
 
 
+def evidence_review_context(engagement: Engagement, case: FindingCase) -> dict[str, Any]:
+    """Bind a review to the claims and source records the reviewer saw."""
+    member_ids = set(case.member_ids)
+    members = sorted((item for item in engagement.findings if item.id in member_ids), key=lambda item: item.id)
+    linked_ids = {evidence_id for item in members for evidence_id in item.evidence_ids}
+    evidence = sorted((item for item in engagement.evidence if item.id in linked_ids), key=lambda item: item.id)
+    subject = [
+        case.title, case.reason, case.severity, case.severity_reason, case.report, sorted(member_ids),
+        [{key: value for key, value in item.to_json().items() if key not in _REMEDIATION_FIELDS} for item in members],
+        [item.to_json() for item in evidence],
+    ]
+    context = hashlib.sha256(json.dumps(subject, sort_keys=True).encode()).hexdigest()
+    return {
+        "context": context,
+        "current": case.evidence_review is not None and case.evidence_review.context == context,
+        "evidence": [{"id": item.id, "title": item.title} for item in evidence],
+    }
+
+
+def record_evidence_review(
+    engagement: Engagement, case_id: str, *, outcome: str, summary: str, evidence_ids: list[str],
+    context: str, expected_version: int, actor: str, at: str,
+) -> FindingCase:
+    case = get_case(engagement, case_id)
+    current = evidence_review_context(engagement, case)
+    if expected_version != case.version or context != current["context"]:
+        raise ValueError(f"{case_id} or its evidence changed. Refresh the case before saving the review.")
+    if outcome not in _REVIEW_OUTCOMES:
+        raise ValueError("Choose a supported, inconclusive or contradicted outcome.")
+    summary = summary.strip()
+    if not 1 <= len(summary) <= 4000:
+        raise ValueError("Describe what the evidence establishes in 1 to 4000 characters.")
+    available = {item["id"] for item in current["evidence"]}
+    if not isinstance(evidence_ids, list) or any(
+        not isinstance(item, str) or item not in available for item in evidence_ids
+    ):
+        raise ValueError("Use only saved evidence linked to this case.")
+    if not evidence_ids and outcome != "inconclusive":
+        raise ValueError("Select linked evidence to support this outcome.")
+    case.evidence_review = CaseEvidenceReview(outcome, summary, list(dict.fromkeys(evidence_ids)), actor, at, context)
+    case.version += 1
+    _audit(engagement, actor, "case-evidence-review", case_id=case_id, outcome=outcome, severity=case.severity)
+    return case
+
+
 def distinct_defects(engagement: Engagement) -> dict[str, int]:
     """Counts a client cares about: reports as written, and defects after grouping."""
     cased = {member for case in engagement.finding_cases for member in case.member_ids}
@@ -263,5 +335,5 @@ def distinct_defects(engagement: Engagement) -> dict[str, int]:
 
 __all__ = [
     "CaseBlock", "FindingCase", "candidates", "case_of", "distinct_defects", "get_case", "is_blocked",
-    "merge", "unmerge", "update_report",
+    "evidence_review_context", "merge", "record_evidence_review", "unmerge", "update_report",
 ]

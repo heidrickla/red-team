@@ -2,12 +2,12 @@ import json
 
 import pytest
 
-from redteam_ai_toolkit import cases
+from redteam_ai_toolkit import cases, retest
 from redteam_ai_toolkit.cli import main
 from redteam_ai_toolkit.mcp_server import create_token, handle, set_enabled
 from redteam_ai_toolkit.models import Engagement, Evidence, Finding, FindingStatus, Severity
 from redteam_ai_toolkit.storage import engagement_transaction, load_engagement, save_engagement
-from redteam_ai_toolkit.web import finding_candidates, finding_case_control
+from redteam_ai_toolkit.web import engagement_payload, finding_candidates, finding_case_control
 
 
 def finding(fid, title="SQL injection in search", severity=Severity.HIGH, vuln_class="sql-injection", assets=None,
@@ -148,6 +148,15 @@ def test_cli_draft_finding_records_class_and_assets(ws):
     assert drafted.vuln_class == "idor" and drafted.asset_ids == ["a.example"]
 
 
+def test_case_report_import_accepts_utf8_bom_and_windows_line_endings(ws):
+    finding_case_control(ws, {"action": "merge", "finding_ids": ["F-1", "F-2"], "reason": "Shared setting"})
+    report = ws.parent / "report.md"
+    report.write_bytes("# Case report\r\n\r\nSaved configuration evidence.\r\n".encode("utf-8-sig"))
+    assert main(["case-report", str(ws), "CASE-0001", "--file", str(report), "--severity", "Info",
+                 "--severity-reason", "Configuration note", "--version", "1"]) == 0
+    assert load_engagement(ws).finding_cases[0].report == "# Case report\n\nSaved configuration evidence.\n"
+
+
 def test_web_routes_and_admin_gate(ws):
     out = finding_case_control(ws, {"action": "merge", "finding_ids": ["F-1", "F-2"], "reason": "same"})
     assert out["defects"]["defects"] == 4 and out["engagement"]["finding_cases"][0]["id"] == "CASE-0001"
@@ -160,6 +169,109 @@ def test_web_routes_and_admin_gate(ws):
         live.operator = "intruder"
     with pytest.raises(PermissionError):
         finding_case_control(ws, {"action": "unmerge", "case_id": "CASE-0001", "finding_id": "F-1", "reason": "r"})
+
+
+def test_case_evidence_review_requires_linked_records_for_a_supported_claim(ws):
+    with engagement_transaction(ws) as live:
+        live.findings[0].evidence_ids = ["EV-1"]
+    finding_case_control(ws, {"action": "merge", "finding_ids": ["F-1", "F-2"], "reason": "Shared setting"})
+    view = engagement_payload(ws)["case_evidence"]["CASE-0001"]
+    assert view["evidence"] == [{"id": "EV-1", "title": "login probe"}]
+    request = {"action": "evidence-review", "case_id": "CASE-0001", "version": 1, "context": view["context"],
+               "outcome": "supported", "summary": "The recorded configuration supports the case."}
+    with pytest.raises(ValueError, match="Select linked evidence"):
+        finding_case_control(ws, request)
+    with pytest.raises(ValueError, match="saved evidence linked"):
+        finding_case_control(ws, {**request, "evidence_ids": ["EV-2"]})
+    with pytest.raises(ValueError, match="Describe what the evidence establishes"):
+        finding_case_control(ws, {**request, "evidence_ids": ["EV-1"], "summary": ""})
+    assert load_engagement(ws).finding_cases[0].evidence_review is None
+
+    finding_case_control(ws, {**request, "evidence_ids": ["EV-1"]})
+    stored = load_engagement(ws)
+    case = stored.finding_cases[0]
+    assert case.version == 2 and case.severity == "Critical"
+    assert case.evidence_review is not None
+    assert case.evidence_review.outcome == "supported" and case.evidence_review.evidence_ids == ["EV-1"]
+    assert case.evidence_review.reviewer == "analyst"
+    assert stored.audit_log[-1]["action"] == "case-evidence-review"
+    assert engagement_payload(ws)["case_evidence"][case.id]["current"] is True
+    with pytest.raises(ValueError, match="Describe what the evidence establishes"):
+        finding_case_control(ws, {**request, "version": 2, "outcome": "inconclusive", "summary": ""})
+    assert load_engagement(ws).finding_cases[0] == case
+
+    with engagement_transaction(ws) as live:
+        live.evidence[1].content = "Changed evidence for a different case"
+    assert engagement_payload(ws)["case_evidence"][case.id]["current"] is True
+
+    with engagement_transaction(ws) as live:
+        live.evidence[0].content = "Updated configuration observation"
+    refreshed = engagement_payload(ws)["case_evidence"][case.id]
+    assert refreshed["current"] is False
+    with pytest.raises(ValueError, match="or its evidence changed"):
+        finding_case_control(ws, {**request, "version": 2, "evidence_ids": ["EV-1"]})
+    finding_case_control(ws, {**request, "version": 2, "outcome": "inconclusive", "context": refreshed["context"]})
+    followup = load_engagement(ws).finding_cases[0]
+    assert followup.evidence_review is not None
+    assert followup.evidence_review.outcome == "inconclusive" and followup.evidence_review.evidence_ids == []
+
+
+def test_changed_case_severity_reopens_evidence_review(eng):
+    eng.findings[0].evidence_ids = ["EV-1"]
+    case = cases.merge(eng, ["F-1", "F-2"], "A", "Shared setting", actor="a")
+    view = cases.evidence_review_context(eng, case)
+    cases.record_evidence_review(eng, case.id, outcome="supported", summary="Evidence supports the rating.",
+                                 evidence_ids=["EV-1"], context=view["context"], expected_version=1, actor="a", at="now")
+    assert cases.evidence_review_context(eng, case)["current"] is True
+    cases.update_report(eng, case.id, report="# Report", severity="Medium", severity_reason="Reduced impact.",
+                        expected_version=2, actor="a")
+    assert cases.evidence_review_context(eng, case)["current"] is False
+    assert case.evidence_review is not None and case.evidence_review.outcome == "supported"
+
+
+def test_a_retest_keeps_the_evidence_review_current(ws):
+    with engagement_transaction(ws) as live:
+        live.findings[0].evidence_ids = ["EV-1"]
+        case = cases.merge(live, ["F-1", "F-2"], "A", "Shared setting", actor="a")
+        view = cases.evidence_review_context(live, case)
+        cases.record_evidence_review(live, case.id, outcome="supported", summary="The probe shows the fault.",
+                                     evidence_ids=["EV-1"], context=view["context"], expected_version=1, actor="a", at="now")
+    retest.record_manual(ws, "F-1", "fixed", "The fault no longer occurs.", "Replayed by hand.")
+    after = load_engagement(ws)
+    assert after.findings[0].status is FindingStatus.RETESTED and after.findings[0].retest_notes
+    assert cases.evidence_review_context(after, after.finding_cases[0])["current"] is True
+
+
+def test_a_case_saved_before_evidence_reviews_loads_without_one(eng):
+    stored = cases.merge(eng, ["F-1", "F-2"], "A", "Shared setting", actor="a").to_json()
+    del stored["evidence_review"]
+    loaded = cases.FindingCase.from_json(stored)
+    assert loaded == eng.finding_cases[0] and loaded.evidence_review is None
+
+
+def test_mcp_says_whether_a_case_review_is_current(ws):
+    with engagement_transaction(ws) as live:
+        live.findings[0].evidence_ids = ["EV-1"]
+        case = cases.merge(live, ["F-1", "F-2"], "A", "Shared setting", actor="a")
+        view = cases.evidence_review_context(live, case)
+        cases.record_evidence_review(live, case.id, outcome="supported", summary="The probe shows the fault.",
+                                     evidence_ids=["EV-1"], context=view["context"], expected_version=1, actor="a", at="now")
+    set_enabled(ws, True)
+    token = create_token(ws, "reader", "read", 1)[0]
+
+    def listed(arguments):
+        body = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                "params": {"name": "list_finding_cases", "arguments": arguments}}
+        answer = handle(ws, method="POST", headers={"host": "h", "authorization": f"Bearer {token}"},
+                        body=json.dumps(body).encode(), remote="127.0.0.1").body
+        return json.loads(answer["result"]["content"][0]["text"])
+
+    assert listed({"id": "CASE-0001"})["evidence_review_current"] is True
+    with engagement_transaction(ws) as live:
+        live.evidence[0].content = "Updated observation"
+    assert listed({"id": "CASE-0001"})["evidence_review_current"] is False
+    summary = listed({})["cases"][0]
+    assert summary["evidence_review"]["outcome"] == "supported" and summary["evidence_review_current"] is False
 
 
 def test_mcp_reads_cases_but_has_no_merge_tool(ws):

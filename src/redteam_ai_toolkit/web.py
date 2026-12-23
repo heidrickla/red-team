@@ -1252,7 +1252,7 @@ def finding_candidates(workspace: Path, query: dict[str, list[str]]) -> dict[str
 
 
 def finding_case_control(workspace: Path, payload: dict[str, Any]) -> dict[str, Any]:
-    """POST /api/finding-case: action merge, unmerge or report. Admin acts; none edits a member finding."""
+    """POST /api/finding-case: review and manage cases without editing member findings."""
     action = str(payload.get("action", ""))
     if action == "review":
         # Read-only: the verdicts are proposals. Applying one is a merge, which the admin submits below.
@@ -1273,8 +1273,15 @@ def finding_case_control(workspace: Path, payload: dict[str, Any]) -> dict[str, 
                 engagement, str(payload.get("case_id", "")), report=str(payload.get("report", "")),
                 severity=str(payload.get("severity", "")), severity_reason=str(payload.get("severity_reason", "")),
                 expected_version=int(payload.get("version", 0)), actor=engagement.operator)
+        elif action == "evidence-review":
+            cases.record_evidence_review(
+                engagement, str(payload.get("case_id", "")), outcome=str(payload.get("outcome", "")),
+                summary=str(payload.get("summary") or ""), evidence_ids=payload.get("evidence_ids", []),
+                context=str(payload.get("context", "")), expected_version=int(payload.get("version", 0)),
+                actor=engagement.operator, at=utc_now(),
+            )
         else:
-            raise ValueError("action must be merge, unmerge, report or review.")
+            raise ValueError("action must be merge, unmerge, report, review or evidence-review.")
         result = engagement.to_json()
     return {"engagement": result, "defects": cases.distinct_defects(engagement)}
 
@@ -1389,6 +1396,7 @@ def engagement_payload(workspace: Path) -> dict[str, Any]:
         tool["group"], tool["group_label"] = tool["runtime"]["group"], tool["runtime"]["group_label"]
     return {
         "engagement": engagement.to_json(),
+        "case_evidence": {case.id: cases.evidence_review_context(engagement, case) for case in engagement.finding_cases},
         "tools": tools,
         "task_groups": [{"id": key, "label": label, "tools": [tool["name"] for tool in tools if tool["group"] == key]}
                         for key, label in adapters.GROUPS],

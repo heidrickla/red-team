@@ -318,6 +318,22 @@ export interface FindingRetest {
   requested_by: string;
 }
 
+export type CaseEvidenceOutcome = "supported" | "inconclusive" | "contradicted";
+
+export interface CaseEvidenceReview {
+  outcome: CaseEvidenceOutcome;
+  summary: string;
+  evidence_ids: string[];
+  reviewer: string;
+  reviewed_at: string;
+}
+
+export interface CaseEvidenceContext {
+  context: string;
+  current: boolean;
+  evidence: { id: string; title: string }[];
+}
+
 export interface FindingCase {
   id: string;
   title: string;
@@ -330,6 +346,7 @@ export interface FindingCase {
   report_version: number;
   created_at: string;
   needs_report: boolean;
+  evidence_review?: CaseEvidenceReview | null;
 }
 
 export interface CaseCandidate {
@@ -477,6 +494,7 @@ export interface Coverage {
 /** GET /api/engagement (web.py `engagement_payload`). */
 export interface EngagementPayload {
   engagement: Engagement;
+  case_evidence?: Record<string, CaseEvidenceContext>;
   tools: Tool[];
   task_groups: TaskGroup[];
   /** The target the guide works on now; network fields start with it. */

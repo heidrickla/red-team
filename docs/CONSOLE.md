@@ -34,6 +34,8 @@ The evidence records made by runs, imports and manual entry. Each record carries
 
 Drafted and reviewed findings with severity, status, evidence count and framework mappings. The detail pane holds the summary, impact, remediation, the linked evidence, and the MITRE ATT&CK, OWASP and CIS mappings.
 
+A finding in a case also shows the case's unified report and its evidence review. The review cites the evidence linked to the member findings and records what it establishes: that it supports the conclusion, is inconclusive or contradicts it. The case severity reads Provisional until a current review supports it. A change to the case, a member finding or the linked evidence reopens the review and keeps the last decision on view; a new remediation status or a retest does not.
+
 ## Traffic
 
 Every HTTP exchange the Repeater recorded, newest first, searchable by host, URL text and body text (body search needs three characters or more). Open a row to see the request and response. The Repeater sends one request exactly as typed: the path and query reach the server unchanged, the target must be in scope, network actions must be on, and a frozen or stopped engagement refuses it. The identity diff compares two recorded exchanges of the same request made as different identities; a different 200 body for one endpoint is a candidate BOLA/IDOR for a person to confirm. It sends nothing.

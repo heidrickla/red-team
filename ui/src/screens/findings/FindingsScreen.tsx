@@ -12,7 +12,7 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import { type MouseEvent, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 
 import { workflowCommand } from "@/api/client";
-import type { Evidence, Finding, FindingCase, FindingRetest } from "@/api/types";
+import type { CaseEvidenceContext, Evidence, Finding, FindingCase, FindingRetest } from "@/api/types";
 import { cn } from "@/lib/utils";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/libs/origin/ui/table";
 import { Card, Empty, FieldLabel, GhostButton, Pill, PrimaryButton, ScreenHeader, SeverityBadge, StatusPill } from "@/screens/report/shared";
@@ -105,6 +105,7 @@ function Detail({
   evidence,
   labels,
   cases,
+  caseEvidence,
   retests,
   onChanged,
   headingRef,
@@ -114,6 +115,7 @@ function Detail({
   evidence: Evidence[];
   labels: MappingLabels;
   cases: FindingCase[];
+  caseEvidence?: Record<string, CaseEvidenceContext>;
   retests: FindingRetest[];
   onChanged: () => void;
   headingRef: RefObject<HTMLHeadingElement | null>;
@@ -192,7 +194,7 @@ function Detail({
         <MappingGroup title="CIS Controls" ids={finding.cis_control_ids} known={labels.cis} />
       </div>
       <RetestPanel finding={finding} retests={retests} onChanged={onChanged} />
-      <CasePanel finding={finding} cases={cases} onChanged={onChanged} />
+      <CasePanel finding={finding} cases={cases} caseEvidence={caseEvidence} onChanged={onChanged} />
     </Card>
   );
 }
@@ -467,6 +469,7 @@ export function FindingsScreen() {
                 evidence={data.engagement.evidence}
                 labels={mappingLabels(data)}
                 cases={data.engagement.finding_cases ?? []}
+                caseEvidence={data.case_evidence}
                 retests={data.engagement.finding_retests ?? []}
                 onChanged={engagement.refresh}
                 headingRef={headingRef}

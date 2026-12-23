@@ -291,12 +291,16 @@ def _cases(workspace: Path, args: dict[str, Any]) -> Any:
     from redteam_ai_toolkit import cases
 
     engagement = load_engagement(workspace)
+
+    def view(case: cases.FindingCase) -> dict[str, Any]:
+        return {**case.to_json(), "evidence_review_current": cases.evidence_review_context(engagement, case)["current"]}
+
     wanted = _text(args, "id")
     if wanted:
         case = cases.get_case(engagement, wanted)
-        return {**case.to_json(), "report": _clip(case.report, 20000)}
+        return {**view(case), "report": _clip(case.report, 20000)}
     return {"counts": cases.distinct_defects(engagement),
-            "cases": [{key: value for key, value in case.to_json().items() if key != "report"}
+            "cases": [{key: value for key, value in view(case).items() if key != "report"}
                       for case in engagement.finding_cases]}
 
 

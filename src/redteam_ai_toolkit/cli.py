@@ -2466,7 +2466,7 @@ def case_report_command(args: argparse.Namespace) -> None:
     engagement = load_engagement(args.workspace)
     assert_admin(engagement.admin_authority, engagement.operator, "finding case changes")
     case = cases.update_report(
-        engagement, args.case_id, report=args.file.read_text(encoding="utf-8"), severity=args.severity,
+        engagement, args.case_id, report=args.file.read_text(encoding="utf-8-sig"), severity=args.severity,
         severity_reason=args.severity_reason, expected_version=args.version, actor=engagement.operator)
     save_engagement(args.workspace, engagement)
     print(f"{case.id} report saved at version {case.version}.")

@@ -2,26 +2,99 @@
 import { useEffect, useId, useState } from "react";
 
 import { changeFindingCase, getCaseCandidates, reviewCandidates } from "@/api/client";
-import type { CaseCandidate, CaseVerdict, Finding, FindingCase } from "@/api/types";
+import type { CaseCandidate, CaseEvidenceContext, CaseEvidenceOutcome, CaseVerdict, Finding, FindingCase } from "@/api/types";
 import { Button } from "@/libs/origin/ui/button";
 import { Input } from "@/libs/origin/ui/input";
+import { formatTime } from "@/screens/report/lib";
 import { Pill } from "@/screens/report/shared";
 import { controlClass, textareaClass, useSave } from "@/screens/settings/hooks";
 import { Field } from "@/screens/settings/parts";
 
 const LEVELS = ["Info", "Low", "Medium", "High", "Critical"];
 
-type Props = { finding: Finding; cases: FindingCase[]; onChanged: () => void };
+type Props = {
+  finding: Finding;
+  cases: FindingCase[];
+  caseEvidence?: Record<string, CaseEvidenceContext>;
+  onChanged: () => void;
+};
 
-/** Keyed on the finding and its case version, so the form starts from what the server holds after every change. */
-export function CasePanel(props: Props) {
-  const own = props.cases.find((item) => item.member_ids.includes(props.finding.id));
-  return <CaseForm key={`${props.finding.id}:${own?.id ?? "none"}:${own?.version ?? 0}`} {...props} />;
+const outcomeLabels: Record<CaseEvidenceOutcome, string> = {
+  supported: "Supports conclusion",
+  inconclusive: "Inconclusive",
+  contradicted: "Contradicts conclusion",
+};
+
+function EvidenceReview({ item, snapshot, busy, onSave }: {
+  item: FindingCase;
+  snapshot: CaseEvidenceContext;
+  busy: boolean;
+  onSave: (fields: Record<string, unknown>) => void;
+}) {
+  const id = useId();
+  const previous = item.evidence_review;
+  const [outcome, setOutcome] = useState<CaseEvidenceOutcome>(previous?.outcome ?? "inconclusive");
+  const [summary, setSummary] = useState(previous?.summary ?? "");
+  const [selected, setSelected] = useState(() => snapshot.evidence
+    .filter(({ id }) => previous?.evidence_ids.includes(id)).map(({ id }) => id));
+
+  return (
+    <form aria-label="Evidence review" className="space-y-2 border-t border-border pt-2" onSubmit={(event) => {
+      event.preventDefault();
+      onSave({ outcome, summary, evidence_ids: selected, context: snapshot.context });
+    }}>
+      <h4 className="text-[12px] font-medium text-subtle">Evidence review</h4>
+      {previous ? (
+        <p className="text-muted-foreground">
+          {outcomeLabels[previous.outcome]}. Reviewed by {previous.reviewer} on {formatTime(previous.reviewed_at)}.{" "}
+          {snapshot.current ? null : "The case, its findings or their evidence changed. Review it again."}
+        </p>
+      ) : null}
+      <fieldset className="space-y-1" disabled={busy}>
+        <legend>Linked evidence to cite</legend>
+        {snapshot.evidence.length ? snapshot.evidence.map(({ id: evidenceId, title }) => (
+          <label key={evidenceId} className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={selected.includes(evidenceId)}
+              onChange={(event) => {
+                const checked = event.target.checked;
+                setSelected((current) => checked ? [...current, evidenceId] : current.filter((item) => item !== evidenceId));
+              }}
+            />
+            <span>{evidenceId} {title}</span>
+          </label>
+        )) : <p className="text-muted-foreground">This case has no linked evidence records.</p>}
+      </fieldset>
+      <Field label="Evidence outcome" htmlFor={`${id}-outcome`}>
+        <select id={`${id}-outcome`} className={controlClass} value={outcome} onChange={(event) => setOutcome(event.target.value as CaseEvidenceOutcome)}>
+          {Object.entries(outcomeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </Field>
+      <Field label="What the evidence establishes" htmlFor={`${id}-summary`}>
+        <textarea id={`${id}-summary`} className={textareaClass} rows={3} maxLength={4000} value={summary} onChange={(event) => setSummary(event.target.value)} />
+      </Field>
+      <Button type="submit" size="sm" disabled={busy || !summary.trim() || (outcome !== "inconclusive" && selected.length === 0)}>
+        Save evidence review
+      </Button>
+    </form>
+  );
 }
 
-function CaseForm({ finding, cases, onChanged }: Props) {
+/**
+ * Keyed on what the forms edit, so they start from what the server holds after a merge, a split or a report.
+ * Saving an evidence review changes none of it and keeps an unsaved report draft.
+ */
+export function CasePanel(props: Props) {
+  const own = props.cases.find((item) => item.member_ids.includes(props.finding.id));
+  const held = own ? [own.id, own.member_ids, own.reason, own.report_version] : [];
+  return <CaseForm key={JSON.stringify([props.finding.id, ...held])} {...props} />;
+}
+
+function CaseForm({ finding, cases, caseEvidence, onChanged }: Props) {
   const id = useId();
   const own = cases.find((item) => item.member_ids.includes(finding.id));
+  const snapshot = own && caseEvidence?.[own.id];
   const [candidates, setCandidates] = useState<CaseCandidate[]>([]);
   const [picked, setPicked] = useState<string[]>([]);
   const [reason, setReason] = useState("");
@@ -59,7 +132,7 @@ function CaseForm({ finding, cases, onChanged }: Props) {
         <div className="space-y-2">
           <p>
             <span className="font-mono text-[12px] text-subtle">{own.id}</span> {own.title}{" "}
-            <Pill>{own.severity}</Pill>
+            <Pill>{own.severity} · {snapshot?.current && own.evidence_review?.outcome === "supported" ? "Evidence reviewed" : "Provisional"}</Pill>
           </p>
           <p className="text-muted-foreground">Root cause: {own.reason}</p>
           <p>Members: {own.member_ids.join(", ")}</p>
@@ -87,13 +160,22 @@ function CaseForm({ finding, cases, onChanged }: Props) {
                 ))}
               </select>
             </Field>
-            <Field label="Severity reason" htmlFor={`${id}-sevr`} hint="Based on the verified impact, not the highest member.">
+            <Field label="Severity reason" htmlFor={`${id}-sevr`} hint="Explain the rating. A change calls for a fresh evidence review.">
               <Input id={`${id}-sevr`} value={severityReason} onChange={(event) => setSeverityReason(event.target.value)} />
             </Field>
             <Button type="submit" size="sm" disabled={save.saving || !report.trim() || !severityReason.trim()}>
               Save report
             </Button>
           </form>
+          {snapshot ? (
+            <EvidenceReview
+              key={`${snapshot.context}:${own.evidence_review?.reviewed_at ?? ""}`}
+              item={own}
+              snapshot={snapshot}
+              busy={save.saving}
+              onSave={(fields) => void act({ action: "evidence-review", case_id: own.id, version: own.version, ...fields }, "Evidence review saved.")}
+            />
+          ) : null}
         </div>
       ) : (
         <p className="text-muted-foreground">This finding is not in a case.</p>
