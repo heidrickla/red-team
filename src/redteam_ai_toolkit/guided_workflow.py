@@ -27,6 +27,7 @@ class GuidedWorkflowState:
     selected_target: str = ""
     report_evidence_ids: list[str] = field(default_factory=list)
     evidence_targets: dict[str, str] = field(default_factory=dict)
+    redact_report_headers: bool = True
 
     def to_json(self) -> dict:
         return asdict(self)
@@ -45,6 +46,7 @@ def workflow_from_json(raw: dict | None) -> GuidedWorkflowState:
         selected_target=str(raw.get("selected_target", "")),
         report_evidence_ids=list(dict.fromkeys(str(item) for item in raw.get("report_evidence_ids", []))),
         evidence_targets={str(k): str(v) for k, v in raw.get("evidence_targets", {}).items()},
+        redact_report_headers=raw.get("redact_report_headers") is not False,
     )
 
 
@@ -93,7 +95,8 @@ def workflow_signatures(engagement: Engagement) -> dict[str, str]:
                         [item.to_json() for item in engagement.evidence_artifacts], state.evidence_targets])
     findings = _digest([evidence, [item.to_json() for item in engagement.findings]])
     report = _digest([findings, engagement.name, engagement.operator,
-                      engagement.attack_surface.to_json(), engagement.lab_safety.to_json(), state.report_evidence_ids])
+                      engagement.attack_surface.to_json(), engagement.lab_safety.to_json(),
+                      state.report_evidence_ids, state.redact_report_headers])
     return {"scope": scope, "evidence": evidence, "findings": findings, "report": report}
 
 

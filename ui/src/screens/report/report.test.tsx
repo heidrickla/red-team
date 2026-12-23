@@ -32,7 +32,7 @@ describe("Report", () => {
     expect(boxes.filter((box) => box.checked)).toHaveLength(2);
   });
 
-  it("Generate asks the server for a fresh report and shows what it returns", async () => {
+  it("Generate asks the server for a fresh report and refreshes the saved preview", async () => {
     const payload = reviewScenario(fixtures.engagement);
     payload.report_preview = "";
     const calls = mockFetch({
@@ -43,8 +43,7 @@ describe("Report", () => {
     fireEvent.click(screen.getByRole("button", { name: "Generate" }));
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0]).toEqual({ path: "/api/chat", body: { message: "/generate-report" } });
-    expect(await screen.findByRole("heading", { name: "Findings" })).toBeTruthy();
-    expect(refresh).toHaveBeenCalled();
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
   });
 
   it("Download saves the preview as report.md", () => {
@@ -94,6 +93,21 @@ describe("Report", () => {
     fireEvent.click(boxes[0]);
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0].body).toEqual({ kind: "report-evidence", fields: { evidence_id: "EVD-0001", included: true } });
+  });
+
+  it("defaults to redaction and applies the server's stale preview when changed", async () => {
+    const previous = reviewScenario(fixtures.engagement);
+    const updated = structuredClone(previous);
+    updated.engagement.guided_workflow.redact_report_headers = false;
+    updated.report_preview = "";
+    const calls = mockFetch({ "/api/workflow-save": updated });
+    const { apply } = renderScreen(<ReportScreen />, previous);
+    const option = screen.getByRole<HTMLInputElement>("checkbox", { name: /Redact HTTP credential headers/ });
+    expect(option.checked).toBe(true);
+    fireEvent.click(option);
+    expect((screen.getByRole("button", { name: "Download" }) as HTMLButtonElement).disabled).toBe(true);
+    await waitFor(() => expect(apply).toHaveBeenCalledWith(updated));
+    expect(calls[0].body).toEqual({ kind: "report-options", fields: { redact_report_headers: false } });
   });
 
   it("holds Generate while stopped but keeps the preview readable", () => {

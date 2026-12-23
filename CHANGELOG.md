@@ -9,6 +9,10 @@ Node setup.
 - The node manifest lists Ghidra and the Java 25 JDK, so `check-node` accepts a node that the provisioner has just set up. A node set up before Ghidra was added shows a mismatch, and its tools do not run, until you press Update on its card or run `update-node`.
 - A node ID is never given out twice in an engagement, so a removed node's runs keep their own.
 
+Reports.
+
+- The report masks the values of HTTP credential headers in the evidence it quotes. The option is on by default, and the Report screen turns it off. The stored evidence keeps the values. A report generated before this change shows as stale until it is generated again.
+
 Capabilities ported from artex, each bound by the engagement's authorization.
 
 - Traffic store: a SQLite file under `<workspace>/traffic` holds every recorded HTTP exchange, with substring search over request and response bodies (FTS5 trigram index). `traffic-search` and `traffic-get`, and the Traffic screen.

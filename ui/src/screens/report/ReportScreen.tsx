@@ -1,5 +1,5 @@
 import { Download } from "lucide-react";
-import { type MouseEvent, useEffect, useRef, useState } from "react";
+import { type MouseEvent, useEffect, useRef } from "react";
 
 import { saveWorkflowCard, sendChat, workflowCommand } from "@/api/client";
 import type { Finding } from "@/api/types";
@@ -69,8 +69,6 @@ export function ReportScreen() {
   const { engagement, go } = useShell();
   const { data, apply } = engagement;
   const { busy, run } = useAction();
-  // The text a Generate just returned, shown until the polled payload carries the same report.
-  const [generated, setGenerated] = useState("");
   const restored = useRef(false);
   const loaded = Boolean(data);
 
@@ -96,7 +94,7 @@ export function ReportScreen() {
   }
 
   const blocked = gateReason(data);
-  const preview = currentReport(data) || generated;
+  const preview = currentReport(data);
   const stale = !preview;
   const workflow = data.engagement.guided_workflow;
   const included = new Set(workflow.report_evidence_ids);
@@ -111,12 +109,16 @@ export function ReportScreen() {
       if (response.mode !== "report") {
         throw new Error([response.summary, ...response.warnings].join(" "));
       }
-      setGenerated(response.next_steps.join("\n"));
     });
 
   const toggle = (id: string, value: boolean) =>
     void run(`include-${id}`, "Report selection refused", async () => {
       apply(await saveWorkflowCard("report-evidence", { evidence_id: id, included: value }));
+    });
+
+  const redactHeaders = (value: boolean) =>
+    void run("report-options", "Report option refused", async () => {
+      apply(await saveWorkflowCard("report-options", { redact_report_headers: value }));
     });
 
   return (
@@ -125,12 +127,12 @@ export function ReportScreen() {
         title="Report"
         subtitle={
           stale
-            ? "No current report. Generate one to preview it; any change to evidence or findings makes the last one stale."
+            ? "No current report. Generate one to preview it; any change to evidence, findings or the redaction option makes the last one stale."
             : "Preview of the generated Markdown."
         }
         actions={
           <>
-            <GhostButton disabled={stale} onClick={() => downloadReport(preview)}>
+            <GhostButton disabled={stale || Boolean(busy)} onClick={() => downloadReport(preview)}>
               <Download aria-hidden="true" className="size-4" />
               Download
             </GhostButton>
@@ -166,6 +168,19 @@ export function ReportScreen() {
               <FieldLabel>Findings</FieldLabel>
               <dd>{findings.length ? `${findings.length} in the report` : "None drafted"}</dd>
             </dl>
+            <label className="mt-3 flex cursor-pointer items-start gap-2.5 text-[13px]">
+              <input
+                type="checkbox"
+                className="mt-0.5 size-4 shrink-0 accent-white"
+                checked={workflow.redact_report_headers !== false}
+                disabled={Boolean(busy) || Boolean(blocked)}
+                onChange={(event) => redactHeaders(event.target.checked)}
+              />
+              <span className="min-w-0">
+                <span className="block leading-snug">Redact HTTP credential headers</span>
+                <span className="block text-[12.5px] text-muted-foreground">In the evidence the report quotes. The stored records keep the values.</span>
+              </span>
+            </label>
             {blocked ? <p className="mt-3 text-[12.5px] text-muted-foreground">{blocked}</p> : null}
           </Card>
           <RemediationStatus findings={findings} onOpen={openFinding} />

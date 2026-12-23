@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+from collections.abc import Iterator
 from typing import Any
 
 from redteam_ai_toolkit.adapters.base import counted
@@ -8,6 +10,27 @@ from redteam_ai_toolkit.cis import CisRegistry, coverage as cis_coverage
 from redteam_ai_toolkit.models import Engagement
 from redteam_ai_toolkit.owasp import OwaspRegistry, coverage as owasp_coverage
 from redteam_ai_toolkit.reporting import COLOURS, COULD_NOT_RUN, group_for, headline_for, level_for, published
+
+
+_CREDENTIAL_HEADER = re.compile(
+    r"(?i)^(?P<indent>[ \t]*)(?:[<>][ \t]+)?"
+    r"(?:authorization|proxy-authorization|cookie|set-cookie|x-api-key|x-csrf-token|x-xsrf-token)[ \t]*:"
+)
+
+
+def _redact_report_headers(lines: list[str]) -> Iterator[str]:
+    """Mask text HTTP header values and their indented continuation lines."""
+    header_indent = None
+    for line in lines:
+        header = _CREDENTIAL_HEADER.match(line)
+        if header:
+            header_indent = len(header["indent"])
+            yield f"{header[0]} [redacted]"
+        elif header_indent is not None and line.strip() and len(line) - len(line.lstrip(" \t")) > header_indent:
+            continue
+        else:
+            header_indent = None
+            yield line
 
 
 def dashboard_coverage(engagement: Engagement) -> dict[str, Any]:
@@ -168,17 +191,20 @@ def generate_markdown_report(engagement: Engagement, runs: list[dict[str, Any]] 
     lines.extend(["", "## Discoveries", ""])
     for note in engagement.attack_surface.discovery_notes:
         lines.append(f"- {note.id} {note.title} ({note.confidence.value}): {note.detail}")
-    selected = set(engagement.guided_workflow.report_evidence_ids)
+    workflow = engagement.guided_workflow
+    selected = set(workflow.report_evidence_ids)
     if selected:
         lines.extend(["", "## Selected Evidence", "", "Operator-selected observations; inclusion does not confirm a vulnerability.", ""])
         for evidence in engagement.evidence:
             if evidence.id not in selected:
                 continue
             lines.extend([f"### {evidence.id} {evidence.title}", "", f"Source: {evidence.source}", ""])
-            target = engagement.guided_workflow.evidence_targets.get(evidence.id)
+            target = workflow.evidence_targets.get(evidence.id)
             if target:
                 lines.extend([f"Target: {target}", ""])
-            lines.extend("> " + line for line in evidence.content.splitlines())
+            excerpt = evidence.content.splitlines()
+            evidence_lines = _redact_report_headers(excerpt) if workflow.redact_report_headers else excerpt
+            lines.extend("> " + line for line in evidence_lines)
             lines.append("")
     registry = AttackRegistry()
     owasp_registry = OwaspRegistry()

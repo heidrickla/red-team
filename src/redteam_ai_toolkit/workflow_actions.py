@@ -277,6 +277,7 @@ def save_workflow_card(workspace: Path, payload: dict) -> dict:
         "evidence": {"title", "source", "content", "tags", "target"},
         "finding": {"title", "severity", "evidence_ids"},
         "report-evidence": {"evidence_id", "included"},
+        "report-options": {"redact_report_headers"},
     }
     fields = payload.get("fields", {})
     if kind not in schemas or not isinstance(fields, dict) or fields.keys() - schemas[kind]:
@@ -346,6 +347,12 @@ def save_workflow_card(workspace: Path, payload: dict) -> dict:
         notify_finding(engagement, finding)
         saved_id = finding.id
         message = f"Saved draft finding {saved_id}; this does not confirm a vulnerability."
+    elif kind == "report-options":
+        redact = fields.get("redact_report_headers")
+        if not isinstance(redact, bool):
+            raise ValueError("redact_report_headers must be true or false.")
+        state.redact_report_headers = redact
+        message = "Report options saved."
     else:
         evidence_id = _text(fields, "evidence_id", required=True)
         if not any(item.id == evidence_id for item in engagement.evidence):

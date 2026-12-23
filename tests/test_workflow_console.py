@@ -5,13 +5,13 @@ from copy import deepcopy
 
 import pytest
 
-from redteam_ai_toolkit.guided_workflow import current_target, target_choices, workflow_signatures, workflow_snapshot
+from redteam_ai_toolkit.guided_workflow import current_target, target_choices, workflow_from_json, workflow_signatures, workflow_snapshot
 from redteam_ai_toolkit.inventory import Asset, AssetType
 from redteam_ai_toolkit.live_tools import LiveTools
 from redteam_ai_toolkit.models import Engagement
 from redteam_ai_toolkit.report_generator import generate_markdown_report
 from redteam_ai_toolkit.storage import load_engagement, save_engagement
-from redteam_ai_toolkit.web import create_server
+from redteam_ai_toolkit.web import _generate_guided_report, create_server, engagement_payload
 from redteam_ai_toolkit.workflow_actions import save_workflow_card
 
 
@@ -151,6 +151,56 @@ def test_invalid_evidence_links_do_not_create_findings(workspace):
     with pytest.raises(ValueError):
         save(workspace,'report-evidence',evidence_id='EVD-missing',included=True)
     assert not load_engagement(workspace).findings
+
+
+def test_report_header_redaction_is_optional_and_reopens_report_review(workspace):
+    content = (
+        "HTTP/1.1 200 OK\r\n"
+        "Authorization: Bearer synthetic-value\r\n"
+        "\tsynthetic-continuation\r\n"
+        "  cOoKiE: synthetic-cookie\r\n"
+        "  Content-Type: text/plain\r\n"
+        "< Set-Cookie: synthetic-session\r\n"
+        "> X-API-KEY: synthetic-key\r\n"
+        "\r\n"
+        "Response observation"
+    )
+    evidence_id = save(workspace, "evidence", title="HTTP transcript", source="QA", content=content)["saved_id"]
+    save(workspace, "report-evidence", evidence_id=evidence_id, included=True)
+    original = load_engagement(workspace)
+    assert original.guided_workflow.redact_report_headers is True
+    before = workflow_signatures(original)
+    _generate_guided_report(workspace)
+    preview = engagement_payload(workspace)["report_preview"]
+    assert "synthetic-" not in preview
+    assert "Authorization: [redacted]" in preview
+    assert "cOoKiE: [redacted]" in preview
+    assert "< Set-Cookie: [redacted]" in preview
+    assert "> X-API-KEY: [redacted]" in preview
+    assert "Content-Type: text/plain" in preview and "Response observation" in preview
+
+    with pytest.raises(ValueError, match="true or false"):
+        save(workspace, "report-options", redact_report_headers="false")
+    assert engagement_payload(workspace)["report_preview"] == preview
+
+    save(workspace, "report-options", redact_report_headers=False)
+    after = load_engagement(workspace)
+    assert after.guided_workflow.redact_report_headers is False
+    assert after.evidence[0].content == content
+    signatures = workflow_signatures(after)
+    assert signatures["report"] != before["report"]
+    assert {key: signatures[key] for key in ("scope", "evidence", "findings")} == {
+        key: before[key] for key in ("scope", "evidence", "findings")
+    }
+    assert engagement_payload(workspace)["report_preview"] == ""
+    _generate_guided_report(workspace)
+    assert "Authorization: Bearer synthetic-value" in engagement_payload(workspace)["report_preview"]
+
+
+def test_an_engagement_saved_before_the_redaction_option_loads_with_it_on():
+    stored = Engagement("Older", "admin").guided_workflow.to_json()
+    del stored["redact_report_headers"]
+    assert workflow_from_json(stored).redact_report_headers is True
 
 
 def test_server_settings_cards_do_not_activate_connections(workspace):

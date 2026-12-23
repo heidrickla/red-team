@@ -396,6 +396,7 @@ export interface GuidedWorkflowState {
   conversation: unknown[];
   selected_target: string;
   report_evidence_ids: string[];
+  redact_report_headers?: boolean;
   evidence_targets: Record<string, string>;
 }
 

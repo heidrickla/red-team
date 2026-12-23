@@ -48,6 +48,8 @@ Mint a callback token with a label and a lifetime, plant its URL in a payload, a
 
 Generate builds the Markdown report from the findings and the evidence ticked on the right, and the preview shows it, tables included. The report leads with red and amber results and the findings, then lists each task that ran, the tasks that could not run with their reasons, and the tasks that were not run. Any change to evidence or findings marks the report stale until it is generated again. Download saves the Markdown, and Mark reviewed records the review.
 
+Redact HTTP credential headers is on by default. In the evidence the report quotes, it masks the values of lines that start with an Authorization, Proxy-Authorization, Cookie, Set-Cookie, X-API-Key, X-CSRF-Token or X-XSRF-Token header, and leaves the stored evidence as it is. `generate-report` follows the same setting. Changing it marks the report stale. Credentials elsewhere, such as in a URL, a body, a command line or an attached file, are not masked, so check those before sharing. The option follows the [evidence hygiene](https://github.com/elementalsouls/Claude-BugHunter/blob/8b56fdbe5334fda245c56c46b57da7f3c22b44fb/skills/evidence-hygiene/SKILL.md) guidance in Claude-BugHunter.
+
 ## Scope
 
 ![Scope](screenshots/scope.png)
