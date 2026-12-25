@@ -219,8 +219,9 @@ def _read_json(path: Path) -> dict:
 
 
 class LiveTools:
-    def __init__(self, workspace: Path):
+    def __init__(self, workspace: Path, slots: int = 1):
         self.workspace = workspace.resolve()
+        self.slots = slots  # how many runs `start` lets be live at once in this workspace
         self.directory = self.workspace / "tool-runs"
 
     def _path(self, job_id: str) -> Path:
@@ -367,7 +368,7 @@ class LiveTools:
             if engagement.agent_controls.frozen:
                 raise PermissionError("Resume the engagement before starting a tool run.")
             runs = self.list(limit=None)
-            if any(item["status"] in ACTIVE for item in runs):
+            if sum(item["status"] in ACTIVE for item in runs) >= self.slots:
                 raise ValueError("A tool is already running. Wait for it or use Stop.")
             if any(item["status"] == "approved" for item in runs):
                 raise ValueError("Approved runs are queued for the slot; approve this run to queue it behind them.")

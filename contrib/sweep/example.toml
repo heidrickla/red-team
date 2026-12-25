@@ -5,6 +5,8 @@
 [engagement]
 name = "example"
 operator = "sweep"
+# How many devices testssl and nuclei check at once (1 to 8, 1 by default); never two endpoints of one device.
+parallel = 4
 
 [[ranges]]
 name = "Servers"
@@ -27,6 +29,12 @@ reason = "Printer that resets under a port scan"
 ports = [22, 25, 53, 80, 110, 143, 443, 445, 993, 3389, 8000, 8080, 8443]
 intensity = 2
 timing = "3"
+
+# A device that answers at several addresses. nmap scans each address; each web service is checked once.
+[[devices]]
+name = "Router"
+addresses = ["192.0.2.1", "198.51.100.1"]
+record = "router.md"
 
 # The name each address's certificate is issued for. testssl and nuclei still connect to the address and send the
 # name as SNI (nuclei also as the Host header), so a certificate issued for the name passes the name check.

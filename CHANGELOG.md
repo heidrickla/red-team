@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+Sweeps.
+
+- A sweep checks several devices at once: `parallel` in the definition's `[engagement]` sets how many (1 to 8, 1 by default), and never two web endpoints of one device. `[[devices]]` names a device that answers at several addresses, and each of its web services is checked once.
+
 Node setup.
 
 - Add node on the Nodes page, and `redteam-ai setup`, turn a clean Ubuntu 24.04 machine into a ready execution node: they show its host key fingerprint, use its password once without keeping it, make an SSH key, run the provisioner, register the node and check it. Update and `update-node` bring a node to the tool versions this console expects. Remove and `remove-node` forget a node and list what stays on the machine with the command that clears each. A node entered by hand is still possible.

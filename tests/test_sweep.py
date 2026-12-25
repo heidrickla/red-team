@@ -4,6 +4,7 @@ import ipaddress
 import json
 import os
 import sys
+import time
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -560,3 +561,98 @@ def test_a_sweep_with_names_limits_and_known_states_still_never_touches_an_exclu
     assert calls and not [token for call in calls for token in call if covers_excluded(token)]
     jobs = LiveTools(workspace).list(limit=None)
     assert not [target for job in jobs for target in job["targets"] if covers_excluded(target["value"])]
+
+
+# --- Devices checked at once ----------------------------------------------------------------------------------
+
+DEVICES = """
+[[devices]]
+name = "Gateway"
+addresses = ["192.0.2.1", "192.0.2.3"]
+"""
+THREE_WEB_HOSTS = {address: [[443, "http", "nginx", "", "ssl"], [8080, "http", "nginx", "", ""]]
+                   for address in ("192.0.2.1", "192.0.2.2", "192.0.2.3", "192.0.2.4")}
+
+
+def parallel_definition(tmp_path, parallel=3, more=DEVICES) -> sweep.Definition:
+    path = tmp_path / "estate.toml"
+    path.write_text(definition_text().replace("[engagement]", f"[engagement]\nparallel = {parallel}", 1) + more, encoding="utf-8")
+    return sweep.load_definition(path)
+
+
+def test_devices_are_checked_at_once_but_never_two_endpoints_of_one(tmp_path, fakes):
+    fakes.answer(THREE_WEB_HOSTS, cert="AA" * 32, nuclei=[])
+    (fakes.directory / "nuclei-seconds.txt").write_text("0.6", encoding="utf-8")
+    plan = parallel_definition(tmp_path)
+    workspace = tmp_path / "engagement"
+    record = sweep.Sweep(workspace, plan, say=lambda text: None).execute()
+    assert (record["status"], record["failed"]) == ("completed", 0)
+    checks = [(plan.device(job["targets"][0]["value"]), job["started_at"], job["finished_at"])
+              for job in LiveTools(workspace).list(limit=None) if job["tool"] in ("testssl", "nuclei")]
+    overlapping = {tuple(sorted((a, c))) for i, (a, start, end) in enumerate(checks) for c, begin, stop in checks[i + 1:]
+                   if start < stop and begin < end}
+    assert any(a != b for a, b in overlapping)
+    assert not [pair for pair in overlapping if pair[0] == pair[1]]
+
+
+def test_a_device_with_several_addresses_has_each_web_service_checked_once(tmp_path, fakes):
+    hosts = {**THREE_WEB_HOSTS, "192.0.2.3": [*THREE_WEB_HOSTS["192.0.2.3"], [9443, "http", "nginx", "", "ssl"]]}
+    fakes.answer(hosts, cert="AA" * 32, nuclei=[])
+    workspace = tmp_path / "engagement"
+    record = sweep.Sweep(workspace, parallel_definition(tmp_path), say=lambda text: None).execute()
+    folder = workspace / "sweeps" / record["id"]
+    snapshot = json.loads((folder / "snapshot.json").read_text(encoding="utf-8"))
+    nuclei = sorted(item["target"] for item in record["runs"] if item["tool"] == "nuclei")
+    assert nuclei == ["192.0.2.1:443", "192.0.2.1:8080", "192.0.2.2:443", "192.0.2.2:8080", "192.0.2.3:9443",
+                      "192.0.2.4:443", "192.0.2.4:8080"]
+    assert set(snapshot["hosts"]) == set(hosts)  # nmap still reads every address
+    assert [(item["endpoint"], item["checked"]) for item in snapshot["repeated"]] == [
+        ("192.0.2.3:443", "192.0.2.1:443"), ("192.0.2.3:8080", "192.0.2.1:8080")]
+    assert "- Gateway: 2 web endpoints at its other addresses not checked again" in (folder / "report.md").read_text(encoding="utf-8")
+
+
+def test_the_order_devices_finish_in_does_not_change_the_snapshot(tmp_path, fakes):
+    fakes.answer(THREE_WEB_HOSTS, cert="AA" * 32, nuclei=MEDIUM)
+    found = []
+    for parallel in (1, 3):
+        workspace = tmp_path / f"engagement-{parallel}"
+        record = sweep.Sweep(workspace, parallel_definition(tmp_path, parallel), say=lambda text: None).execute()
+        snapshot = json.loads((workspace / "sweeps" / record["id"] / "snapshot.json").read_text(encoding="utf-8"))
+        found.append({key: value for key, value in snapshot.items() if key not in ("id", "definition")})
+    assert found[0] == found[1] and found[0]["findings"]
+
+
+def test_an_interrupted_sweep_stops_every_run_it_started(tmp_path, fakes, monkeypatch):
+    fakes.answer(THREE_WEB_HOSTS, cert="AA" * 32, nuclei=[])
+    (fakes.directory / "nuclei-seconds.txt").write_text("60", encoding="utf-8")
+    workspace = tmp_path / "engagement"
+    running = sweep.Sweep(workspace, parallel_definition(tmp_path), say=lambda text: None)
+
+    def interrupted(future, timeout=None):
+        live = lambda: [job for job in running.runs.list(limit=None) if job["tool"] == "nuclei" and job["status"] == "running"]  # noqa: E731
+        while len(live()) < 3:
+            time.sleep(0.05)
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(sweep.Future, "result", interrupted)
+    with pytest.raises(KeyboardInterrupt):
+        running.execute()
+    jobs = [job for job in LiveTools(workspace).list(limit=None) if job["tool"] == "nuclei"]
+    assert len(jobs) == 3 and {job["status"] for job in jobs} == {"cancelled"}
+
+
+@pytest.mark.parametrize(("parallel", "more", "message"), [
+    ("0", "", "engagement.parallel"), ("9", "", "engagement.parallel"), ("true", "", "engagement.parallel"),
+    ("2", '[[devices]]\nname = "Gateway"\naddresses = ["192.0.2.1"]\n', "two or more"),
+    ("2", '[[devices]]\naddresses = ["192.0.2.1", "192.0.2.2"]\n', "a name of its own"),
+    ("2", '[[devices]]\nname = "Gateway"\naddresses = ["192.0.2.1", "192.0.2.5"]\n', "not an address the sweep scans"),
+    ("2", DEVICES + DEVICES.replace("Gateway", "Other"), "named twice"),
+])
+def test_a_definition_refuses_devices_it_cannot_tell_apart(tmp_path, parallel, more, message):
+    with pytest.raises(ValueError, match=message):
+        parallel_definition(tmp_path, parallel, more)
+
+
+def test_the_example_definition_names_a_device_and_checks_several_at_once():
+    example = sweep.load_definition(EXAMPLE)
+    assert example.parallel == 4 and example.device("198.51.100.1") == example.device("192.0.2.1") == "Router"

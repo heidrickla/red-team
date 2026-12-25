@@ -2,7 +2,8 @@
 
 A definition file names the ranges, the addresses that must never be touched, and the scan options. A sweep splits
 each range around the excluded addresses, so no tool is ever given one, runs an nmap-services scan of every block,
-then testssl and nuclei on each web endpoint found, all as ordinary managed runs in one engagement. Each sweep keeps
+then testssl and nuclei on each web endpoint found, all as ordinary managed runs in one engagement. The endpoints of
+several devices can be checked at once, never two of one device. Each sweep keeps
 a snapshot under <engagement>/sweeps/<id>/, and its report is the difference from the last completed sweep: ports
 opened or closed, services that changed, and certificates that changed.
 
@@ -16,8 +17,10 @@ import hashlib
 import ipaddress
 import json
 import os
+import threading
 import tomllib
-from contextlib import contextmanager
+from concurrent.futures import Future, ThreadPoolExecutor, wait
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from fnmatch import fnmatchcase
@@ -29,13 +32,14 @@ from redteam_ai_toolkit.adapters.base import counted, parse_xml
 from redteam_ai_toolkit.adapters.web import NUCLEI_MAX_SECONDS, NUCLEI_SECONDS
 from redteam_ai_toolkit.audit import AuditEvent
 from redteam_ai_toolkit.host_checks import load_checks, report_lines
-from redteam_ai_toolkit.live_tools import LiveTools
+from redteam_ai_toolkit.live_tools import ACTIVE, LiveTools
 from redteam_ai_toolkit.models import Engagement, EnvironmentProfile
 from redteam_ai_toolkit.storage import (_lock_file, _unlock_file, atomic_json, load_engagement, save_engagement,
                                        workspace_lock)
 
 Network = ipaddress.IPv4Network | ipaddress.IPv6Network
 MAX_BLOCK = 256
+MAX_PARALLEL = 8
 MAX_INTENSITY = 3
 TIMINGS = ("2", "3")
 MEDIUM_OR_ABOVE = frozenset({"medium", "high", "critical"})
@@ -182,6 +186,15 @@ def load_known(path: Path) -> KnownList:
 
 
 @dataclass(frozen=True)
+class Device:
+    """One device answering at several addresses, such as a gateway on each VLAN. nmap scans every address; each web
+    service is checked once, at the first address it was found on."""
+
+    name: str
+    addresses: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class TimeLimit:
     hosts: Addresses
     ports: tuple[int, ...]
@@ -205,6 +218,9 @@ class Definition:
     ca_bundle: str = ""
     nuclei_seconds: int = NUCLEI_SECONDS
     nuclei_limits: tuple[TimeLimit, ...] = ()
+    devices: tuple[Device, ...] = ()
+    # How many devices are checked at once after the nmap scans
+    parallel: int = 1
     # Read from known.toml beside the definition; not part of `digest`.
     known: KnownList = field(default_factory=KnownList)
 
@@ -217,6 +233,10 @@ class Definition:
 
     def server_name(self, address: str) -> str:
         return dict(self.hostnames).get(address, "")
+
+    def device(self, address: str) -> str:
+        """The device an address belongs to: its [[devices]] name, else the address itself."""
+        return next((item.name for item in self.devices if address in item.addresses), address)
 
     def nuclei_limit(self, address: str, port: int) -> int:
         """The time limit of nuclei on one endpoint: the last matching override, else the definition's default."""
@@ -233,14 +253,39 @@ def _seconds(value: Any, label: str) -> int:
     return value
 
 
+def _scanned_address(value: Any, ranges: tuple[Range, ...], exclusions: tuple[Exclusion, ...], label: str) -> str:
+    """One address inside a range and outside every exclusion, in canonical form."""
+    ip = ipaddress.ip_address(str(value))
+    if not any(ip in entry.network for entry in ranges) or any(ip in entry.network for entry in exclusions):
+        raise ValueError(f"{label}: {ip} is not an address the sweep scans.")
+    return str(ip)
+
+
+def _devices(raw: list[Any], ranges: tuple[Range, ...], exclusions: tuple[Exclusion, ...]) -> tuple[Device, ...]:
+    devices: list[Device] = []
+    seen: set[str] = set()
+    for item in raw:
+        _keys(item, {"name", "addresses", "record"}, "devices")
+        name, listed = str(item.get("name", "")).strip(), item.get("addresses")
+        if not name or name in {device.name for device in devices}:
+            raise ValueError("devices: every device needs a name of its own.")
+        if not isinstance(listed, list) or len(listed) < 2:
+            raise ValueError(f"devices {name}: addresses lists the two or more addresses the device answers at.")
+        _record(item.get("record"), f"devices {name}")
+        addresses = tuple(_scanned_address(value, ranges, exclusions, f"devices {name}") for value in listed)
+        for address in addresses:
+            if address in seen:
+                raise ValueError(f"devices: {address} is named twice.")
+            seen.add(address)
+        devices.append(Device(name, addresses))
+    return tuple(devices)
+
+
 def _hostnames(raw: list[Any], ranges: tuple[Range, ...], exclusions: tuple[Exclusion, ...]) -> tuple[tuple[str, str], ...]:
     names: dict[str, str] = {}
     for item in raw:
         _keys(item, {"address", "name", "record"}, "hostnames")
-        address = str(ipaddress.ip_address(str(item.get("address", ""))))
-        ip = ipaddress.ip_address(address)
-        if not any(ip in entry.network for entry in ranges) or any(ip in entry.network for entry in exclusions):
-            raise ValueError(f"hostnames: {address} is not an address the sweep scans.")
+        address = _scanned_address(item.get("address", ""), ranges, exclusions, "hostnames")
         if address in names:
             raise ValueError(f"hostnames: {address} is named twice.")
         _record(item.get("record"), f"hostnames {address}")
@@ -273,6 +318,9 @@ def load_definition(path: Path, known: Path | None = None) -> Definition:
         raise ValueError(f"nmap.intensity must be 0 to {MAX_INTENSITY}.")
     if timing not in TIMINGS:
         raise ValueError("nmap.timing must be 2 or 3; nothing faster than T3.")
+    parallel = engagement.get("parallel", 1)
+    if not isinstance(parallel, int) or isinstance(parallel, bool) or not 1 <= parallel <= MAX_PARALLEL:
+        raise ValueError(f"engagement.parallel must be 1 to {MAX_PARALLEL} devices.")
     testssl_table, nuclei_table = raw.get("testssl", {}), raw.get("nuclei", {})
     _keys(testssl_table, {"checks", "ca_bundle"}, "testssl")
     _keys(nuclei_table, {"profile", "max_seconds", "time_limits"}, "nuclei")
@@ -293,6 +341,7 @@ def load_definition(path: Path, known: Path | None = None) -> Definition:
                       ranges, exclusions, ports, intensity, timing, testssl, nuclei, hashlib.sha256(data).hexdigest(),
                       _hostnames(raw.get("hostnames", []), ranges, exclusions), ca_bundle,
                       _seconds(nuclei_table.get("max_seconds", NUCLEI_SECONDS), "nuclei.max_seconds"), tuple(limits),
+                      _devices(raw.get("devices", []), ranges, exclusions), parallel,
                       load_known(known if known is not None else path.with_name(KNOWN_FILE)))
 
 
@@ -563,6 +612,14 @@ def render_report(snapshot: dict[str, Any], difference: dict[str, Any], known: K
         lines += ["", "</details>", ""]
     if "host_checks" in snapshot:
         lines.extend(report_lines(snapshot["host_checks"]))
+    repeated: dict[str, int] = {}
+    for item in snapshot.get("repeated", []):
+        repeated[item["device"]] = repeated.get(item["device"], 0) + 1
+    if repeated:
+        lines += ["## Devices with several addresses", ""]
+        lines += [f"- {device}: {counted(total, 'web endpoint')} at its other addresses not checked again"
+                  for device, total in repeated.items()]
+        lines.append("")
     failed = snapshot.get("failed", [])
     lines += [f"## Runs that did not complete ({len(failed)})", ""]
     lines += [f"- {item['tool']} {item['target']}: {item['status']}, {item['error']}" for item in failed] or ["None."]
@@ -607,18 +664,67 @@ class Sweep:
     say: Callable[[str], None] = print
     check_manifest: Path | None = None
     runs: LiveTools = field(init=False)
+    _ended: threading.Event = field(init=False, default_factory=threading.Event)
 
     def __post_init__(self) -> None:
         self.workspace = self.workspace.resolve()
-        self.runs = LiveTools(self.workspace)
+        self.runs = LiveTools(self.workspace, self.definition.parallel)
 
     def _run(self, tool: str, **options: Any) -> dict[str, Any]:
         """Prepare and start one managed run; a refusal is returned as a failed record, never raised."""
         try:
+            if self._ended.is_set():
+                raise ValueError("The sweep was ended.")
             job = self.runs.prepare(tool, "run", self.node_id, **options)
             return self.runs.start(job["id"], background=False)
         except (PermissionError, ValueError) as exc:
             return {"id": "", "tool": tool, "status": "refused", "error": str(exc), "options": options}
+
+    def _check(self, address: str, port: int, tls: bool,
+               note: Callable[[dict[str, Any], str], bool]) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
+        """testssl, where the service speaks TLS, then nuclei on one web endpoint: its certificate and findings."""
+        key, name = endpoint_key(address, port), self.definition.server_name(address)
+        certificate: dict[str, Any] | None = None
+        findings: list[dict[str, str]] = []
+        if tls:
+            job = self._run("testssl", target=address, port=str(port), checks=self.definition.testssl_checks,
+                            server_name=name, ca_bundle=self.definition.ca_bundle)
+            if note(job, key):
+                certificate = job["result"].get("summary", {}).get("certificate", {})
+                findings += [{"tool": "testssl", "endpoint": key, "id": str(row.get("id", "")),
+                              "severity": str(row.get("severity", "")).casefold(),
+                              "finding": str(row.get("finding", ""))[:300]}
+                             for row in job["result"].get("evidence", [])]
+        job = self._run("nuclei", origin=origin(address, port, tls), profile=self.definition.nuclei_profile,
+                        server_name=name, max_seconds=str(self.definition.nuclei_limit(address, port)))
+        if note(job, key):
+            findings += _nuclei_findings(self.runs.directory / job["id"] / "nuclei.jsonl", key)
+        return certificate, findings
+
+    def _check_devices(self, by_device: dict[str, list[tuple[str, int, bool]]], note: Callable[[dict[str, Any], str], bool],
+                       ) -> dict[str, tuple[dict[str, Any] | None, list[dict[str, str]]]]:
+        """Check every endpoint, `parallel` devices at a time and one endpoint of a device at a time. The devices with
+        the most endpoints go first, so none is left running alone at the end."""
+        def device(items: list[tuple[str, int, bool]]) -> dict[str, Any]:
+            return {endpoint_key(address, port): self._check(address, port, tls, note)
+                    for address, port, tls in items if not self._ended.is_set()}
+
+        results: dict[str, Any] = {}
+        with ThreadPoolExecutor(self.definition.parallel, thread_name_prefix="redteam-sweep") as pool:
+            waiting: list[Future[dict[str, Any]]] = [pool.submit(device, items) for items in sorted(by_device.values(), key=len, reverse=True)]
+            try:
+                for future in waiting:
+                    results.update(future.result())
+            except BaseException:
+                # The pool waits for its threads, so nothing more starts and what runs is stopped.
+                self._ended.set()
+                while wait(waiting, timeout=0.2).not_done:
+                    for job in self.runs.list(limit=None):
+                        if job["status"] in ACTIVE:
+                            with suppress(ValueError):  # it finished in the meantime
+                                self.runs.stop(job["id"])
+                raise
+        return results
 
     def execute(self, now: datetime | None = None) -> dict[str, Any]:
         """One sweep. Only one runs per engagement; what an earlier sweep left unfinished is closed first."""
@@ -648,18 +754,21 @@ class Sweep:
         snapshot: dict[str, Any] = {
             "id": sweep_id, "definition": self.definition.digest, "scanned": [],
             "excluded": [str(item.network) for item in self.definition.exclusions],
-            "hosts": {}, "web": [], "certificates": {}, "findings": [], "failed": []}
+            "hosts": {}, "web": [], "repeated": [], "certificates": {}, "findings": [], "failed": []}
+
+        noting = threading.Lock()  # devices checked at once share the record and the snapshot
 
         def note(job: dict[str, Any], target: str) -> bool:
-            record["runs"].append({"id": job.get("id", ""), "tool": job["tool"], "target": target,
-                                   "status": job["status"]})
-            atomic_json(directory / "sweep.json", record)
-            if job["status"] != "completed":
-                snapshot["failed"].append({"tool": job["tool"], "target": target, "status": job["status"],
-                                           "error": str(job.get("error", ""))[:300]})
-                self.say(f"{job['tool']} {target}: {job['status']}")
-                return False
-            return True
+            with noting:
+                record["runs"].append({"id": job.get("id", ""), "tool": job["tool"], "target": target,
+                                       "status": job["status"]})
+                atomic_json(directory / "sweep.json", record)
+                if job["status"] != "completed":
+                    snapshot["failed"].append({"tool": job["tool"], "target": target, "status": job["status"],
+                                               "error": str(job.get("error", ""))[:300]})
+                    self.say(f"{job['tool']} {target}: {job['status']}")
+                    return False
+                return True
 
         planned = blocks(self.definition)
         endpoints: list[tuple[str, int, bool]] = []
@@ -677,25 +786,25 @@ class Sweep:
             endpoints += found
             self.say(f"[{index}/{len(planned)}] {name} {block}: {counted(len(hosts), 'host')}, "
                      f"{counted(sum(map(len, hosts.values())), 'open port')}, {counted(len(found), 'web endpoint')}")
+        by_device: dict[str, list[tuple[str, int, bool]]] = {}
+        checked: dict[tuple[str, int], str] = {}
         for address, port, tls in endpoints:
             snapshot["web"].append({"address": address, "port": port, "tls": tls})
+            device, key = self.definition.device(address), endpoint_key(address, port)
+            first = checked.setdefault((device, port), key)
+            if first == key:
+                by_device.setdefault(device, []).append((address, port, tls))
+            else:
+                snapshot["repeated"].append({"endpoint": key, "device": device, "checked": first})
+        results = self._check_devices(by_device, note)
+        for address, port, _ in endpoints:
             key = endpoint_key(address, port)
-            name = self.definition.server_name(address)
-            if tls:
-                job = self._run("testssl", target=address, port=str(port), checks=self.definition.testssl_checks,
-                                server_name=name, ca_bundle=self.definition.ca_bundle)
-                if note(job, key):
-                    result = job["result"]
-                    snapshot["certificates"][key] = result.get("summary", {}).get("certificate", {})
-                    snapshot["findings"] += [{"tool": "testssl", "endpoint": key, "id": str(row.get("id", "")),
-                                              "severity": str(row.get("severity", "")).casefold(),
-                                              "finding": str(row.get("finding", ""))[:300]}
-                                             for row in result.get("evidence", [])]
-            job = self._run("nuclei", origin=origin(address, port, tls), profile=self.definition.nuclei_profile,
-                            server_name=name, max_seconds=str(self.definition.nuclei_limit(address, port)))
-            if note(job, key):
-                snapshot["findings"] += _nuclei_findings(self.runs.directory / job["id"] / "nuclei.jsonl", key)
-        self.say(f"{counted(len(endpoints), 'web endpoint')} checked")
+            if key in results:
+                certificate, findings = results[key]
+                if certificate is not None:
+                    snapshot["certificates"][key] = certificate
+                snapshot["findings"] += findings
+        self.say(f"{counted(len(results), 'web endpoint')} checked")
         if self.check_manifest is not None:
             snapshot["host_checks"] = load_checks(self.check_manifest, moment)
         difference = compare(previous_snapshot(self.workspace, sweep_id), snapshot)
