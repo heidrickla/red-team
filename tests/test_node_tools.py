@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+import sys
 from dataclasses import replace
 from pathlib import Path
 
@@ -176,6 +177,7 @@ def _pip_lab(node_tools, monkeypatch, tmp_path):
         calls.append([str(item) for item in argv])
         if argv[1:3] == ["-m", "venv"]:
             (Path(argv[3]) / "bin").mkdir(parents=True)
+            (Path(argv[3]) / "lib" / f"python{sys.version_info.major}.{sys.version_info.minor}" / "site-packages").mkdir(parents=True)
             (Path(argv[3]) / "bin" / "python").write_text("", encoding="utf-8")
         elif "install" in argv:
             (Path(argv[0]).parent / "fake-pip").write_text("#!/bin/sh\n", encoding="utf-8")
@@ -199,14 +201,14 @@ def test_pip_tools_install_only_from_their_lock_with_hashes_required(node_tools,
     venv, pip = calls
     assert venv[1:3] == ["-m", "venv"]
     assert pip[1:] == ["install", "--disable-pip-version-check", "--no-input", "-q", "--require-hashes",
-                       "--no-build-isolation", "-r", str(lock)]
+                       "--no-deps", "--no-build-isolation", "-r", str(lock)]
     # Recorded with LF endings, so a CRLF checkout records the same value as the repository's file.
     assert result.entries[0]["source_sha256"] == hashlib.sha256(f"fakepip==5.4.0 --hash=sha256:{'e' * 64}\n".encode()).hexdigest()
     # The same lock reuses the venv; a changed lock rebuilds it from nothing.
     installer.install([pin], with_docker=False)
     assert len(calls) == 2
     stale = tmp_path / "root" / "venvs" / "fakepip" / "lib" / "unpinned.py"
-    stale.parent.mkdir(parents=True)
+    stale.parent.mkdir(parents=True, exist_ok=True)
     stale.write_text("", encoding="utf-8")
     lock.write_text(f"fakepip==5.4.0 --hash=sha256:{'e' * 64} --hash=sha256:{'f' * 64}\n", encoding="utf-8")
     assert installer.install([pin], with_docker=False).failures == []
@@ -228,7 +230,7 @@ def test_sdists_build_against_hash_pinned_build_tools_installed_first(node_tools
     common = ["install", "--disable-pip-version-check", "--no-input", "-q", "--require-hashes"]
     assert venv[1:3] == ["-m", "venv"]
     assert tools[1:] == [*common, "--only-binary=:all:", "-r", str(build)]
-    assert rest[1:] == [*common, "--no-build-isolation", "-r", str(lock)]
+    assert rest[1:] == [*common, "--no-deps", "--no-build-isolation", "-r", str(lock)]
     assert tools[0] == rest[0]  # both into the tool's own venv
     texts = [path.read_bytes().replace(b"\r\n", b"\n") for path in (lock, build)]
     assert result.entries[0]["source_sha256"] == hashlib.sha256(b"\0".join(texts)).hexdigest()
@@ -238,6 +240,31 @@ def test_sdists_build_against_hash_pinned_build_tools_installed_first(node_tools
     assert len(calls) == 6
     build.write_text("setuptools>=60\n", encoding="utf-8")
     with pytest.raises(ValueError, match="lock line 1"):
+        node_tools.load_pins(tmp_path, ROOT)
+
+
+def test_a_stand_in_replaces_a_package_the_lock_leaves_out(node_tools, monkeypatch, tmp_path):
+    calls = _pip_lab(node_tools, monkeypatch, tmp_path)
+    write_pin(tmp_path, "fakepip", (FIXTURES / "fakepip.toml").read_text(encoding="utf-8").split("\n", 2)[2]
+              + 'stand_ins = ["sqlitedict"]\n')
+    lock, stand_in = tmp_path / "fakepip.lock.txt", tmp_path / "fakepip.sqlitedict.py"
+    lock.write_text(f"FakePip==5.4.0 --hash=sha256:{'e' * 64}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="needs fakepip.sqlitedict.py"):
+        node_tools.load_pins(tmp_path, ROOT)
+    stand_in.write_text("class SqliteDict: ...\n", encoding="utf-8")
+    (pin,) = node_tools.load_pins(tmp_path, ROOT)
+    site = (tmp_path / "root" / "venvs" / "fakepip" / "lib"
+            / f"python{sys.version_info.major}.{sys.version_info.minor}" / "site-packages")
+    installer = node_tools.Installer(tmp_path / "root", "")
+    result = installer.install([pin], with_docker=False)
+    assert result.failures == [] and (site / "sqlitedict.py").read_bytes() == stand_in.read_bytes()
+    assert result.entries[0]["source_sha256"] == hashlib.sha256(lock.read_bytes() + b"\0" + stand_in.read_bytes()).hexdigest()
+    # A changed stand-in rebuilds the venv, as a changed lock does.
+    stand_in.write_text("class SqliteDict: pass\n", encoding="utf-8")
+    assert installer.install([pin], with_docker=False).failures == []
+    assert len(calls) == 4 and (site / "sqlitedict.py").read_bytes() == stand_in.read_bytes()
+    lock.write_text(f"FakePip==5.4.0 --hash=sha256:{'e' * 64}\nsqlitedict==2.1.0 --hash=sha256:{'1' * 64}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="installs sqlitedict, which stand_ins replaces"):
         node_tools.load_pins(tmp_path, ROOT)
 
 

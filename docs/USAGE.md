@@ -200,7 +200,7 @@ Compare the scanned host key with the machine's own before you register it.
 | `github-release` | ffuf, ghidra, gitleaks, grype, httpx, kube-bench, naabu, nuclei, subfinder, syft, testssl, trivy | The download's pinned SHA-256 |
 | `script` | aws-cli | The pinned SHA-256 of the AWS CLI v2 bundle, then its own install script |
 | `apt` | nmap, findutils, openjdk-25-jdk-headless | The Ubuntu archive's signatures |
-| `pip` | bloodhound, prowler, scoutsuite, sslyze | Hash locks: each tool installs into a fresh virtual environment from `<tool>.lock.txt` with `--require-hashes`; prowler and scoutsuite first install their build tools from `<tool>.build.lock.txt` |
+| `pip` | bloodhound, prowler, scoutsuite, sslyze | Hash locks: each tool installs into a fresh virtual environment from `<tool>.lock.txt` with `--require-hashes`; prowler and scoutsuite first install their build tools from `<tool>.build.lock.txt`. The locks override dependency pins that have known vulnerabilities, and scoutsuite's `sqlitedict` is replaced by a stand-in, so this ScoutSuite writes JSON reports only |
 | `docker` | owasp-zap | The pinned image digest |
 
 Nothing is downloaded without a pinned SHA-256, and tool data downloads carry one too.

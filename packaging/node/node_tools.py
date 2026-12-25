@@ -32,6 +32,7 @@ BINARY_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]{0,63}")
 SHA_RE = re.compile(r"[0-9a-f]{64}")
 DIGEST_RE = re.compile(r"sha256:[0-9a-f]{64}")
 IMAGE_RE = re.compile(r"[a-z0-9][a-z0-9._/-]*(?::[0-9]+)?(?:/[a-z0-9._-]+)*:[A-Za-z0-9._-]{1,128}")
+MODULE_RE = re.compile(r"[a-z_][a-z0-9_]{0,63}")
 PYPI_RE = re.compile(r"https://pypi\.org/project/([A-Za-z0-9._-]+)/")
 DATA_DOWNLOAD_RE = re.compile(r"(?P<name>[A-Za-z0-9._-]+) (?P<version>v?[A-Za-z0-9._-]+) under (?P<path>/[^\s,(]+),? "
                               r"\((?P<url>https://[^)\s,]+)(?:,? sha256 (?P<sha256>[^)\s]+))?\)")
@@ -78,6 +79,7 @@ class Pin:
     notes: tuple[str, ...] = ()
     lock: Path | None = None
     build_lock: Path | None = None
+    stand_ins: tuple[tuple[str, Path], ...] = ()  # (module, file) put where a package the lock leaves out would be
     after: str = ""  # a pin whose program this one's verification runs, so it installs only after that pin
 
     @property
@@ -198,7 +200,21 @@ def load_pin(path: Path, root: str) -> Pin:
             if build.is_file():
                 parse_lock(build.read_text(encoding="utf-8"))
                 pin = replace(pin, build_lock=build)
+            pin = replace(pin, stand_ins=load_stand_ins(path, pin.name, tool.get("stand_ins", []), lock))
     return pin
+
+
+def load_stand_ins(path: Path, name: str, modules: Any, lock: Path) -> tuple[tuple[str, Path], ...]:
+    """`stand_ins = ["<module>"]` names modules the tool imports but never needs here; <name>.<module>.py replaces each."""
+    if not isinstance(modules, list) or not all(isinstance(item, str) and MODULE_RE.fullmatch(item) for item in modules):
+        raise ValueError(f"{path.name}: stand_ins must be a list of module names")
+    locked = parse_lock(lock.read_text(encoding="utf-8"))
+    for module in modules:
+        if canonical(module) in locked:
+            raise ValueError(f"{path.name}: {lock.name} installs {module}, which stand_ins replaces")
+        if not path.with_name(f"{name}.{module}.py").is_file():
+            raise ValueError(f"{path.name}: stand_ins needs {name}.{module}.py beside it")
+    return tuple((module, path.with_name(f"{name}.{module}.py")) for module in modules)
 
 
 def load_pins(directory: Path, root: str) -> list[Pin]:
@@ -386,8 +402,8 @@ class Installer:
                 raise ValueError(f"no hash lock {pin.name}.lock.txt; pip tools install only from a lock")
             venv = self.root / "venvs" / pin.name
             # Hashed with LF endings, so the recorded value does not depend on how the checkout was copied.
-            locks = [lock for lock in (pin.lock, pin.build_lock) if lock is not None]
-            source_sha = hashlib.sha256(b"\0".join(lock.read_bytes().replace(b"\r\n", b"\n") for lock in locks)).hexdigest()
+            sources = [path for path in (pin.lock, pin.build_lock, *(file for _, file in pin.stand_ins)) if path is not None]
+            source_sha = hashlib.sha256(b"\0".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)).hexdigest()
             marker = venv / ".rt-source"
             if not marker.is_file() or marker.read_text(encoding="utf-8").strip() != source_sha:
                 # A fresh venv per lock, so nothing installed outside the lock stays behind.
@@ -400,7 +416,12 @@ class Installer:
                     # pip does not hash-check what it fetches into an isolated build environment, so the sdists
                     # build without isolation against these hash-pinned build tools.
                     run([*pip, "--only-binary=:all:", "-r", str(pin.build_lock)])
-                run([*pip, "--no-build-isolation", "-r", str(pin.lock)])
+                # The lock lists every distribution, so pip need not resolve, and --no-deps lets the lock override a
+                # version a dependency pins when that version is vulnerable.
+                run([*pip, "--no-deps", "--no-build-isolation", "-r", str(pin.lock)])
+                site = venv / "lib" / f"python{sys.version_info.major}.{sys.version_info.minor}" / "site-packages"
+                for module, file in pin.stand_ins:
+                    shutil.copyfile(file, site / f"{module}.py")
                 marker.write_text(source_sha + "\n", encoding="utf-8")
             path = venv / "bin" / pin.binary
             if not path.is_file():
