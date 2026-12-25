@@ -412,14 +412,15 @@ def nmap_ports(path: Path) -> dict[str, dict[str, dict[str, str]]]:
             if state is not None and state.get("state") != "open":
                 continue
             service = port.find("service")
-            get = (lambda key: service.get(key, "")) if service is not None else (lambda key: "")
-            name = get("name")
+            told = service.attrib if service is not None else {}
+            name = told.get("name", "")
             # A service nmap could not name, whose fingerprint shows it answering a request with an HTTP status line
             # (Gitea on 3000 reads as the port table's "ppp"), is a web service.
-            if get("method") == "table" and HTTP_ANSWER in get("servicefp"):
+            if told.get("method") == "table" and HTTP_ANSWER in told.get("servicefp", ""):
                 name = "http"
             ports[f"{port.get('portid', '')}/{port.get('protocol', 'tcp')}"] = {
-                "service": name, "product": get("product"), "version": get("version"), "tunnel": get("tunnel")}
+                "service": name, "product": told.get("product", ""), "version": told.get("version", ""),
+                "tunnel": told.get("tunnel", "")}
     return hosts
 
 

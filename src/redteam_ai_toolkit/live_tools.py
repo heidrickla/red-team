@@ -640,7 +640,7 @@ class LiveTools:
                     raise ValueError("The adapter's steps changed since this run was prepared; prepare it again.")
                 executor.stage(job["id"], directory, list(job["inputs"]))
                 result["steps"] = []
-                for index, (spec, step) in enumerate(zip(specs, job["steps"])):
+                for index, (spec, step) in enumerate(zip(specs, job["steps"], strict=True)):
                     if index:
                         self._checkpoint(job)
                     counting = _Counting(executor)
